@@ -1,0 +1,96 @@
+/*
+ * Bulma 1.x is driven by CSS custom properties, so the theme is a handful of
+ * variable overrides rather than a SASS rebuild. Bulma derives its light and
+ * dark palettes from these automatically.
+ */
+
+:root {
+  --bulma-primary-h: 265deg;
+  --bulma-primary-s: 62%;
+  --bulma-primary-l: 55%;
+
+  --bulma-link-h: 265deg;
+  --bulma-link-s: 62%;
+  --bulma-link-l: 55%;
+
+  --bulma-family-primary: 'Inter', system-ui, -apple-system, 'Segoe UI', roboto,
+    sans-serif;
+  --bulma-family-code: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', menlo,
+    monospace;
+}
+
+/* The hero on the landing page: a soft wash of the brand hue behind the copy. */
+.hero.is-landing {
+  background:
+    radial-gradient(
+      ellipse 80% 60% at 50% -10%,
+      hsl(var(--bulma-primary-h) var(--bulma-primary-s) 55% / 0.22),
+      transparent 70%
+    ),
+    var(--bulma-scheme-main);
+}
+
+/* Feature cards lift slightly on hover to read as a single interactive set. */
+.feature-card {
+  height: 100%;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.feature-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--bulma-shadow);
+}
+
+.feature-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--bulma-radius);
+  background: hsl(var(--bulma-primary-h) var(--bulma-primary-s) 55% / 0.14);
+  color: hsl(var(--bulma-primary-h) var(--bulma-primary-s) 55%);
+  font-size: 1.25rem;
+}
+
+/* The generated-Lua sample beside the hero. */
+.code-preview {
+  border-radius: var(--bulma-radius-large);
+  border: 1px solid var(--bulma-border-weak);
+  overflow: hidden;
+}
+
+.code-preview pre {
+  margin: 0;
+  border-radius: 0;
+  font-size: 0.8rem;
+  line-height: 1.7;
+  overflow-x: auto;
+}
+
+.code-preview-bar {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.6rem 0.9rem;
+  background: var(--bulma-scheme-main-bis);
+  border-bottom: 1px solid var(--bulma-border-weak);
+}
+
+.code-preview-dot {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--bulma-border);
+}
+
+/* Keep the auth forms narrow enough to read as a single column. */
+.auth-card {
+  max-width: 27rem;
+  margin: 0 auto;
+}
+
+.page-footer {
+  border-top: 1px solid var(--bulma-border-weak);
+}
