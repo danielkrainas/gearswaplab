@@ -50,10 +50,16 @@ func (c *Catalog) All() []api.FrameworkTarget {
 	return out
 }
 
-// Lookup finds a target by id and version.
+// Lookup finds a target by reference.
 func (c *Catalog) Lookup(ref api.FrameworkRef) (api.FrameworkTarget, bool) {
+	return c.Find(ref.Id, ref.Version)
+}
+
+// Find looks a target up by id and version. Callers that only need to know
+// whether a target is supported can use it without depending on the API types.
+func (c *Catalog) Find(id, version string) (api.FrameworkTarget, bool) {
 	for _, t := range c.targets {
-		if t.Id == ref.Id && t.Version == ref.Version {
+		if t.Id == id && t.Version == version {
 			return t, true
 		}
 	}

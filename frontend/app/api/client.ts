@@ -14,6 +14,7 @@ export type User = components['schemas']['User']
 export type AuthTokens = components['schemas']['AuthTokens']
 export type ApiError = components['schemas']['Error']
 export type FrameworkTarget = components['schemas']['FrameworkTarget']
+export type Project = components['schemas']['Project']
 
 /** Creates a client with no credentials attached. */
 export function createApiClient(baseUrl: string): ApiClient {

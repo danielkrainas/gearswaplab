@@ -18,12 +18,20 @@ func registerTestUser(t *testing.T, email string) (http.Handler, api.AuthTokens)
 	t.Helper()
 
 	h := newTestServer(t)
+	return h, registerUser(t, h, email)
+}
+
+// registerUser signs an account up on an existing server, so a test can have
+// more than one user in the same world.
+func registerUser(t *testing.T, h http.Handler, email string) api.AuthTokens {
+	t.Helper()
+
 	rec := do(t, h, http.MethodPost, "/v1/auth/register",
 		fmt.Sprintf(`{"email":%q,"password":%q}`, email, testPassword))
 	if rec.Code != http.StatusCreated {
-		t.Fatalf("register: status = %d, want 201 (body %q)", rec.Code, rec.Body.String())
+		t.Fatalf("register %s: status = %d, want 201 (body %q)", email, rec.Code, rec.Body.String())
 	}
-	return h, decodeTokens(t, rec)
+	return decodeTokens(t, rec)
 }
 
 func decodeTokens(t *testing.T, rec *httptest.ResponseRecorder) api.AuthTokens {

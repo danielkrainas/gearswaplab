@@ -16,8 +16,11 @@ import (
 	"github.com/danielkrainas/gearswaplab/backend/internal/auth"
 	"github.com/danielkrainas/gearswaplab/backend/internal/config"
 	"github.com/danielkrainas/gearswaplab/backend/internal/database"
+	"github.com/danielkrainas/gearswaplab/backend/internal/frameworks"
 	"github.com/danielkrainas/gearswaplab/backend/internal/handlers"
+	"github.com/danielkrainas/gearswaplab/backend/internal/projects"
 	"github.com/danielkrainas/gearswaplab/backend/internal/server"
+	"github.com/danielkrainas/gearswaplab/backend/internal/store"
 	"github.com/danielkrainas/gearswaplab/backend/internal/store/postgres"
 )
 
@@ -46,7 +49,14 @@ func run() error {
 	}
 	defer pool.Close()
 
-	authService, err := newAuthService(cfg, logger, pool)
+	dataStore := postgres.New(pool)
+
+	authService, err := newAuthService(cfg, logger, dataStore)
+	if err != nil {
+		return err
+	}
+
+	projectService, err := projects.NewService(dataStore, frameworks.Default())
 	if err != nil {
 		return err
 	}
@@ -55,10 +65,11 @@ func run() error {
 		Config: cfg,
 		Logger: logger,
 		Handler: handlers.New(handlers.Options{
-			Config: cfg,
-			Logger: logger,
-			Auth:   authService,
-			Checks: []handlers.Check{databaseCheck(pool)},
+			Config:   cfg,
+			Logger:   logger,
+			Auth:     authService,
+			Projects: projectService,
+			Checks:   []handlers.Check{databaseCheck(pool)},
 		}),
 		Verifier: authService,
 	})
@@ -108,7 +119,7 @@ func run() error {
 
 // newAuthService assembles token issuance, the user store, and — when it is
 // configured — the Discord provider.
-func newAuthService(cfg config.Config, logger *slog.Logger, pool *pgxpool.Pool) (*auth.Service, error) {
+func newAuthService(cfg config.Config, logger *slog.Logger, dataStore store.Store) (*auth.Service, error) {
 	issuer, err := auth.NewTokenIssuer(auth.TokenIssuerConfig{
 		Secret:     cfg.Auth.JWTSecret,
 		Issuer:     cfg.Auth.Issuer,
@@ -138,7 +149,7 @@ func newAuthService(cfg config.Config, logger *slog.Logger, pool *pgxpool.Pool) 
 	}
 
 	return auth.NewService(auth.ServiceConfig{
-		Store:   postgres.New(pool),
+		Store:   dataStore,
 		Issuer:  issuer,
 		Logger:  logger,
 		Discord: discord,

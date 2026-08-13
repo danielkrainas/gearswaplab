@@ -73,6 +73,90 @@ type UserUpdate struct {
 	AvatarURL   *string
 }
 
+// Visibility controls who can read a project.
+type Visibility string
+
+// Visibility values.
+const (
+	VisibilityPrivate Visibility = "private"
+	VisibilityPublic  Visibility = "public"
+)
+
+// Valid reports whether v is a known visibility.
+func (v Visibility) Valid() bool {
+	return v == VisibilityPrivate || v == VisibilityPublic
+}
+
+// FrameworkRef pins a project to a code generation target.
+type FrameworkRef struct {
+	ID      string
+	Version string
+}
+
+// Project is one complete GearSwap configuration — one generated Lua file.
+// Tree is the composition tree, stored and returned as an opaque JSON
+// document; its shape belongs to the framework target, not to this layer.
+type Project struct {
+	ID           uuid.UUID
+	OwnerID      uuid.UUID
+	Name         string
+	Description  *string
+	Job          *string
+	Visibility   Visibility
+	Framework    FrameworkRef
+	ForkedFromID *uuid.UUID
+	Tree         map[string]any
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+// NewProject describes a project to create.
+type NewProject struct {
+	OwnerID      uuid.UUID
+	Name         string
+	Description  *string
+	Job          *string
+	Visibility   Visibility
+	Framework    FrameworkRef
+	ForkedFromID *uuid.UUID
+	Tree         map[string]any
+}
+
+// ProjectUpdate carries the fields a caller asked to change. Nil fields are
+// left alone.
+type ProjectUpdate struct {
+	Name        *string
+	Description *string
+	Job         *string
+	Visibility  *Visibility
+	Framework   *FrameworkRef
+	Tree        map[string]any
+}
+
+// ProjectCursor is the position of a keyset page, taken from the last row of
+// the previous page.
+type ProjectCursor struct {
+	UpdatedAt time.Time
+	ID        uuid.UUID
+}
+
+// ProjectQuery selects a page of projects.
+type ProjectQuery struct {
+	// ViewerID is the caller. Their own projects are always visible to them.
+	ViewerID uuid.UUID
+	// OwnerID restricts to one owner. Combined with ViewerID this still only
+	// returns rows the viewer may see.
+	OwnerID *uuid.UUID
+	// Visibility narrows to one visibility.
+	Visibility *Visibility
+	// Limit is the maximum number of rows to return.
+	Limit int
+	// Cursor continues a previous page.
+	Cursor *ProjectCursor
+	// IncludeTree loads the composition tree. List views leave it off.
+	IncludeTree bool
+}
+
 // RefreshToken is one issued refresh token. Only the hash of the token value
 // is stored.
 type RefreshToken struct {
@@ -112,6 +196,20 @@ type Store interface {
 	LinkIdentity(ctx context.Context, identity Identity) error
 	// IdentitiesForUser lists a user's linked providers.
 	IdentitiesForUser(ctx context.Context, userID uuid.UUID) ([]Identity, error)
+
+	// CreateProject inserts a project.
+	CreateProject(ctx context.Context, in NewProject) (*Project, error)
+	// ProjectByID returns a project including its tree, or ErrNotFound. It
+	// applies no visibility rules; the caller decides who may see it.
+	ProjectByID(ctx context.Context, id uuid.UUID) (*Project, error)
+	// ListProjects returns a page of projects the viewer may see, most
+	// recently updated first.
+	ListProjects(ctx context.Context, query ProjectQuery) ([]Project, error)
+	// UpdateProject applies the non-nil fields of upd and returns the result,
+	// or ErrNotFound.
+	UpdateProject(ctx context.Context, id uuid.UUID, upd ProjectUpdate) (*Project, error)
+	// DeleteProject removes a project, or returns ErrNotFound.
+	DeleteProject(ctx context.Context, id uuid.UUID) error
 
 	// CreateRefreshToken records an issued token.
 	CreateRefreshToken(ctx context.Context, token RefreshToken) error

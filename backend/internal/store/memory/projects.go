@@ -1,0 +1,199 @@
+package memory
+
+import (
+	"context"
+	"maps"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/danielkrainas/gearswaplab/backend/internal/store"
+)
+
+// CreateProject implements store.Store.
+func (s *Store) CreateProject(_ context.Context, in store.NewProject) (*store.Project, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	visibility := in.Visibility
+	if visibility == "" {
+		visibility = store.VisibilityPrivate
+	}
+	tree := in.Tree
+	if tree == nil {
+		tree = map[string]any{}
+	}
+
+	now := s.tick()
+	project := &store.Project{
+		ID:           uuid.New(),
+		OwnerID:      in.OwnerID,
+		Name:         in.Name,
+		Description:  clone(in.Description),
+		Job:          clone(in.Job),
+		Visibility:   visibility,
+		Framework:    in.Framework,
+		ForkedFromID: cloneUUID(in.ForkedFromID),
+		Tree:         maps.Clone(tree),
+		CreatedAt:    now,
+		UpdatedAt:    now,
+	}
+	s.projects[project.ID] = project
+	return copyProject(project, true), nil
+}
+
+// ProjectByID implements store.Store.
+func (s *Store) ProjectByID(_ context.Context, id uuid.UUID) (*store.Project, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	project, ok := s.projects[id]
+	if !ok {
+		return nil, store.ErrNotFound
+	}
+	return copyProject(project, true), nil
+}
+
+// ListProjects implements store.Store.
+func (s *Store) ListProjects(_ context.Context, query store.ProjectQuery) ([]store.Project, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	matches := make([]*store.Project, 0, len(s.projects))
+	for _, project := range s.projects {
+		if !visibleTo(project, query.ViewerID) {
+			continue
+		}
+		if query.OwnerID != nil && project.OwnerID != *query.OwnerID {
+			continue
+		}
+		if query.Visibility != nil && project.Visibility != *query.Visibility {
+			continue
+		}
+		matches = append(matches, project)
+	}
+
+	// Most recently updated first, breaking ties by id so paging is stable.
+	slices.SortFunc(matches, func(a, b *store.Project) int {
+		if !a.UpdatedAt.Equal(b.UpdatedAt) {
+			return b.UpdatedAt.Compare(a.UpdatedAt)
+		}
+		return strings.Compare(b.ID.String(), a.ID.String())
+	})
+
+	if query.Cursor != nil {
+		matches = slices.DeleteFunc(matches, func(p *store.Project) bool {
+			return !afterCursor(p, *query.Cursor)
+		})
+	}
+	if query.Limit > 0 && len(matches) > query.Limit {
+		matches = matches[:query.Limit]
+	}
+
+	page := make([]store.Project, 0, len(matches))
+	for _, project := range matches {
+		page = append(page, *copyProject(project, query.IncludeTree))
+	}
+	return page, nil
+}
+
+// UpdateProject implements store.Store.
+func (s *Store) UpdateProject(_ context.Context, id uuid.UUID, upd store.ProjectUpdate) (*store.Project, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	project, ok := s.projects[id]
+	if !ok {
+		return nil, store.ErrNotFound
+	}
+
+	if upd.Name != nil {
+		project.Name = *upd.Name
+	}
+	if upd.Description != nil {
+		project.Description = clone(upd.Description)
+	}
+	if upd.Job != nil {
+		project.Job = clone(upd.Job)
+	}
+	if upd.Visibility != nil {
+		project.Visibility = *upd.Visibility
+	}
+	if upd.Framework != nil {
+		project.Framework = *upd.Framework
+	}
+	if upd.Tree != nil {
+		project.Tree = maps.Clone(upd.Tree)
+	}
+	project.UpdatedAt = s.tick()
+
+	return copyProject(project, true), nil
+}
+
+// DeleteProject implements store.Store.
+func (s *Store) DeleteProject(_ context.Context, id uuid.UUID) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if _, ok := s.projects[id]; !ok {
+		return store.ErrNotFound
+	}
+	delete(s.projects, id)
+
+	// A deleted project leaves its forks in place; they just lose the link,
+	// which is what the schema's ON DELETE SET NULL does.
+	for _, project := range s.projects {
+		if project.ForkedFromID != nil && *project.ForkedFromID == id {
+			project.ForkedFromID = nil
+		}
+	}
+	return nil
+}
+
+// tick returns a timestamp that is always strictly greater than the last one
+// handed out. Real time is too coarse here: a test that writes several
+// projects in the same microsecond would otherwise get an unstable order,
+// where PostgreSQL's now() advances between statements.
+func (s *Store) tick() time.Time {
+	now := time.Now().UTC()
+	if !now.After(s.lastTick) {
+		now = s.lastTick.Add(time.Microsecond)
+	}
+	s.lastTick = now
+	return now
+}
+
+func visibleTo(project *store.Project, viewer uuid.UUID) bool {
+	return project.OwnerID == viewer || project.Visibility == store.VisibilityPublic
+}
+
+// afterCursor reports whether the project sorts strictly after the cursor
+// position, matching the tuple comparison the SQL implementation uses.
+func afterCursor(project *store.Project, cursor store.ProjectCursor) bool {
+	if !project.UpdatedAt.Equal(cursor.UpdatedAt) {
+		return project.UpdatedAt.Before(cursor.UpdatedAt)
+	}
+	return strings.Compare(project.ID.String(), cursor.ID.String()) < 0
+}
+
+func copyProject(p *store.Project, withTree bool) *store.Project {
+	copied := *p
+	copied.Description = clone(p.Description)
+	copied.Job = clone(p.Job)
+	copied.ForkedFromID = cloneUUID(p.ForkedFromID)
+	copied.Tree = nil
+	if withTree {
+		copied.Tree = maps.Clone(p.Tree)
+	}
+	return &copied
+}
+
+func cloneUUID(id *uuid.UUID) *uuid.UUID {
+	if id == nil {
+		return nil
+	}
+	v := *id
+	return &v
+}

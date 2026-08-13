@@ -11,32 +11,6 @@ import (
 // each stub as its slice of the backend lands (see DESIGN.md §11) rather than
 // deleting it from the spec.
 
-// ------------------------------------------------------------ projects ----
-
-func (h *Handler) ListProjects(context.Context, api.ListProjectsRequestObject) (api.ListProjectsResponseObject, error) {
-	return nil, api.ErrNotImplemented
-}
-
-func (h *Handler) CreateProject(context.Context, api.CreateProjectRequestObject) (api.CreateProjectResponseObject, error) {
-	return nil, api.ErrNotImplemented
-}
-
-func (h *Handler) GetProject(context.Context, api.GetProjectRequestObject) (api.GetProjectResponseObject, error) {
-	return nil, api.ErrNotImplemented
-}
-
-func (h *Handler) UpdateProject(context.Context, api.UpdateProjectRequestObject) (api.UpdateProjectResponseObject, error) {
-	return nil, api.ErrNotImplemented
-}
-
-func (h *Handler) DeleteProject(context.Context, api.DeleteProjectRequestObject) (api.DeleteProjectResponseObject, error) {
-	return nil, api.ErrNotImplemented
-}
-
-func (h *Handler) ForkProject(context.Context, api.ForkProjectRequestObject) (api.ForkProjectResponseObject, error) {
-	return nil, api.ErrNotImplemented
-}
-
 // --------------------------------------------------------------- modes ----
 
 func (h *Handler) ListProjectModes(context.Context, api.ListProjectModesRequestObject) (api.ListProjectModesResponseObject, error) {

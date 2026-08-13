@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { errorMessage } from '~/api/client'
+import { errorMessage, type Project } from '~/api/client'
 
 definePageMeta({ middleware: 'auth' })
 useHead({ title: 'Your account' })
@@ -9,29 +9,26 @@ const api = useApi()
 
 const signingOutEverywhere = ref(false)
 
-/**
- * A call through the authenticated client, proving the token plumbing works
- * end to end. Projects are not implemented on the backend yet, so this is
- * expected to come back 501 for now — which is itself worth showing.
- */
-const projectsState = ref<'idle' | 'loading' | 'ok' | 'not-implemented' | 'error'>('idle')
+/** The caller's own projects, newest first. */
+const projectsState = ref<'loading' | 'ok' | 'error'>('loading')
 const projectsError = ref('')
+const projects = ref<Project[]>([])
 
 async function loadProjects() {
   projectsState.value = 'loading'
   projectsError.value = ''
 
-  const { error, response } = await api.GET('/projects', { params: { query: { limit: 5 } } })
-  if (!error) {
-    projectsState.value = 'ok'
+  const { data, error } = await api.GET('/projects', {
+    params: { query: { owner: 'me', limit: 10 } },
+  })
+  if (error) {
+    projectsState.value = 'error'
+    projectsError.value = errorMessage(error, 'Could not load projects')
     return
   }
-  if (response.status === 501) {
-    projectsState.value = 'not-implemented'
-    return
-  }
-  projectsState.value = 'error'
-  projectsError.value = errorMessage(error, 'Could not load projects')
+
+  projects.value = data.items
+  projectsState.value = 'ok'
 }
 
 onMounted(loadProjects)
@@ -119,17 +116,33 @@ const memberSince = computed(() => {
             <h2 class="title is-6">Your projects</h2>
 
             <p v-if="projectsState === 'loading'" class="has-text-grey">Loading…</p>
-            <p v-else-if="projectsState === 'not-implemented'" class="has-text-grey">
-              The projects API is defined in the contract but not built yet — the
-              request was authenticated and reached the backend, which answered
-              <code>501 not_implemented</code>.
-            </p>
             <p v-else-if="projectsState === 'error'" class="has-text-danger">
               {{ projectsError }}
             </p>
-            <p v-else-if="projectsState === 'ok'" class="has-text-grey">
-              No projects yet.
+            <p v-else-if="projects.length === 0" class="has-text-grey">
+              No projects yet. Each one becomes a single GearSwap Lua file.
             </p>
+            <table v-else class="table is-fullwidth is-narrow">
+              <tbody>
+                <tr v-for="project in projects" :key="project.id">
+                  <td>
+                    <span class="has-text-weight-medium">{{ project.name }}</span>
+                    <span v-if="project.job" class="tag is-light ml-2">{{ project.job }}</span>
+                  </td>
+                  <td class="has-text-grey">
+                    {{ project.framework.id }} {{ project.framework.version }}
+                  </td>
+                  <td>
+                    <span
+                      class="tag"
+                      :class="project.visibility === 'public' ? 'is-info is-light' : 'is-light'"
+                    >
+                      {{ project.visibility }}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
 

@@ -1,0 +1,459 @@
+package server_test
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/danielkrainas/gearswaplab/backend/internal/api"
+)
+
+// snugswap is the one target in the built-in catalog.
+const snugswap = `{"id":"snugswap","version":"1.0.0"}`
+
+func decodeProject(t *testing.T, rec *httptest.ResponseRecorder) api.Project {
+	t.Helper()
+
+	var project api.Project
+	if err := json.Unmarshal(rec.Body.Bytes(), &project); err != nil {
+		t.Fatalf("decode project from %q: %v", rec.Body.String(), err)
+	}
+	return project
+}
+
+func decodePage(t *testing.T, rec *httptest.ResponseRecorder) api.ProjectPage {
+	t.Helper()
+
+	var page api.ProjectPage
+	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
+		t.Fatalf("decode page from %q: %v", rec.Body.String(), err)
+	}
+	return page
+}
+
+// createProject makes a project and fails the test if it could not.
+func createProject(t *testing.T, h http.Handler, token, name string, extra string) api.Project {
+	t.Helper()
+
+	body := fmt.Sprintf(`{"name":%q,"framework":%s%s}`, name, snugswap, extra)
+	rec := doAuthed(t, h, http.MethodPost, "/v1/projects", body, token)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create %q: status = %d, want 201 (body %q)", name, rec.Code, rec.Body.String())
+	}
+	return decodeProject(t, rec)
+}
+
+func TestCreateProject(t *testing.T) {
+	h, tokens := registerTestUser(t, "owner@example.com")
+
+	project := createProject(t, h, tokens.AccessToken, "WHM Endgame", `,"job":"WHM","description":"cure sets"`)
+
+	if project.Name != "WHM Endgame" {
+		t.Errorf("name = %q", project.Name)
+	}
+	if project.Visibility != api.Private {
+		t.Errorf("visibility = %q, want private by default", project.Visibility)
+	}
+	if project.Job == nil || *project.Job != "WHM" {
+		t.Errorf("job = %v, want WHM", project.Job)
+	}
+	if project.Framework.Id != "snugswap" || project.Framework.Version != "1.0.0" {
+		t.Errorf("framework = %+v", project.Framework)
+	}
+	if project.ForkedFromId != nil {
+		t.Errorf("forked_from_id = %v, want none", project.ForkedFromId)
+	}
+	if project.CreatedAt.IsZero() || project.UpdatedAt.IsZero() {
+		t.Error("timestamps not set")
+	}
+}
+
+// A project can only target a framework the service can actually generate for.
+func TestCreateProjectRejectsUnknownFramework(t *testing.T) {
+	h, tokens := registerTestUser(t, "framework@example.com")
+
+	rec := doAuthed(t, h, http.MethodPost, "/v1/projects",
+		`{"name":"Nope","framework":{"id":"snugswap","version":"99.0.0"}}`, tokens.AccessToken)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400 (body %q)", rec.Code, rec.Body.String())
+	}
+	if got := decodeError(t, rec).Code; got != api.CodeBadRequest {
+		t.Errorf("code = %q, want %q", got, api.CodeBadRequest)
+	}
+}
+
+func TestCreateProjectRejectsBlankName(t *testing.T) {
+	h, tokens := registerTestUser(t, "blank@example.com")
+
+	rec := doAuthed(t, h, http.MethodPost, "/v1/projects",
+		fmt.Sprintf(`{"name":"   ","framework":%s}`, snugswap), tokens.AccessToken)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400 (body %q)", rec.Code, rec.Body.String())
+	}
+}
+
+// The tree is the point of a project: it round-trips through PATCH and GET
+// exactly as sent.
+func TestUpdateProjectStoresTheCompositionTree(t *testing.T) {
+	h, tokens := registerTestUser(t, "tree@example.com")
+	project := createProject(t, h, tokens.AccessToken, "RDM", "")
+
+	tree := `{"version":1,"registrations":[{"phase":"midcast","key":"Cure","gear":{"kind":"named_gearset","name":"cure"}}]}`
+	rec := doAuthed(t, h, http.MethodPatch, "/v1/projects/"+project.Id.String(),
+		fmt.Sprintf(`{"tree":%s}`, tree), tokens.AccessToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("patch: status = %d, want 200 (body %q)", rec.Code, rec.Body.String())
+	}
+
+	rec = doAuthed(t, h, http.MethodGet, "/v1/projects/"+project.Id.String(), "", tokens.AccessToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("get: status = %d, want 200", rec.Code)
+	}
+
+	fetched := decodeProject(t, rec)
+	if fetched.Tree == nil {
+		t.Fatal("tree missing from the fetched project")
+	}
+
+	var want, got map[string]any
+	if err := json.Unmarshal([]byte(tree), &want); err != nil {
+		t.Fatalf("decode expected tree: %v", err)
+	}
+	roundTripped, err := json.Marshal(*fetched.Tree)
+	if err != nil {
+		t.Fatalf("re-encode tree: %v", err)
+	}
+	if err := json.Unmarshal(roundTripped, &got); err != nil {
+		t.Fatalf("decode stored tree: %v", err)
+	}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("tree round-tripped as %v, want %v", got, want)
+	}
+}
+
+func TestUpdateProjectLeavesOmittedFieldsAlone(t *testing.T) {
+	h, tokens := registerTestUser(t, "partial@example.com")
+	project := createProject(t, h, tokens.AccessToken, "BLM", `,"job":"BLM","description":"nuking"`)
+
+	rec := doAuthed(t, h, http.MethodPatch, "/v1/projects/"+project.Id.String(),
+		`{"name":"BLM Reworked"}`, tokens.AccessToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200 (body %q)", rec.Code, rec.Body.String())
+	}
+
+	updated := decodeProject(t, rec)
+	if updated.Name != "BLM Reworked" {
+		t.Errorf("name = %q", updated.Name)
+	}
+	if updated.Job == nil || *updated.Job != "BLM" {
+		t.Errorf("job = %v, want it untouched", updated.Job)
+	}
+	if updated.Description == nil || *updated.Description != "nuking" {
+		t.Errorf("description = %v, want it untouched", updated.Description)
+	}
+}
+
+func TestDeleteProject(t *testing.T) {
+	h, tokens := registerTestUser(t, "delete@example.com")
+	project := createProject(t, h, tokens.AccessToken, "SAM", "")
+
+	rec := doAuthed(t, h, http.MethodDelete, "/v1/projects/"+project.Id.String(), "", tokens.AccessToken)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("delete: status = %d, want 204 (body %q)", rec.Code, rec.Body.String())
+	}
+
+	rec = doAuthed(t, h, http.MethodGet, "/v1/projects/"+project.Id.String(), "", tokens.AccessToken)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("get after delete: status = %d, want 404", rec.Code)
+	}
+}
+
+// A private project must be invisible to everyone but its owner, and
+// "invisible" has to mean 404 rather than 403 — a 403 would confirm it exists.
+func TestPrivateProjectIsInvisibleToOthers(t *testing.T) {
+	h, owner := registerTestUser(t, "private-owner@example.com")
+	stranger := registerUser(t, h, "stranger@example.com")
+
+	project := createProject(t, h, owner.AccessToken, "Secret WAR", "")
+	path := "/v1/projects/" + project.Id.String()
+
+	for name, call := range map[string]struct {
+		method string
+		body   string
+	}{
+		"get":    {http.MethodGet, ""},
+		"patch":  {http.MethodPatch, `{"name":"Stolen"}`},
+		"delete": {http.MethodDelete, ""},
+		"fork":   {http.MethodPost, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			target := path
+			if name == "fork" {
+				target = path + "/fork"
+			}
+			rec := doAuthed(t, h, call.method, target, call.body, stranger.AccessToken)
+			if rec.Code != http.StatusNotFound {
+				t.Fatalf("status = %d, want 404 (body %q)", rec.Code, rec.Body.String())
+			}
+		})
+	}
+}
+
+// A public project is readable by anyone but still only editable by its owner,
+// and there a 403 is the honest answer: the caller can already see it.
+func TestPublicProjectIsReadableButNotEditableByOthers(t *testing.T) {
+	h, owner := registerTestUser(t, "public-owner@example.com")
+	stranger := registerUser(t, h, "reader@example.com")
+
+	project := createProject(t, h, owner.AccessToken, "Shared PLD", `,"visibility":"public"`)
+	path := "/v1/projects/" + project.Id.String()
+
+	rec := doAuthed(t, h, http.MethodGet, path, "", stranger.AccessToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("get: status = %d, want 200 (body %q)", rec.Code, rec.Body.String())
+	}
+
+	rec = doAuthed(t, h, http.MethodPatch, path, `{"name":"Hijacked"}`, stranger.AccessToken)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("patch: status = %d, want 403 (body %q)", rec.Code, rec.Body.String())
+	}
+	if got := decodeError(t, rec).Code; got != api.CodeForbidden {
+		t.Errorf("code = %q, want %q", got, api.CodeForbidden)
+	}
+
+	rec = doAuthed(t, h, http.MethodDelete, path, "", stranger.AccessToken)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("delete: status = %d, want 403", rec.Code)
+	}
+}
+
+func TestForkCopiesIntoTheCallersAccount(t *testing.T) {
+	h, owner := registerTestUser(t, "fork-source@example.com")
+	forker := registerUser(t, h, "forker@example.com")
+
+	source := createProject(t, h, owner.AccessToken, "Community DRK", `,"visibility":"public","job":"DRK"`)
+
+	tree := `{"version":1,"registrations":[]}`
+	rec := doAuthed(t, h, http.MethodPatch, "/v1/projects/"+source.Id.String(),
+		fmt.Sprintf(`{"tree":%s}`, tree), owner.AccessToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("seed tree: status = %d", rec.Code)
+	}
+
+	rec = doAuthed(t, h, http.MethodPost, "/v1/projects/"+source.Id.String()+"/fork",
+		`{"name":"My DRK"}`, forker.AccessToken)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("fork: status = %d, want 201 (body %q)", rec.Code, rec.Body.String())
+	}
+
+	fork := decodeProject(t, rec)
+	if fork.Id == source.Id {
+		t.Fatal("fork reused the source id")
+	}
+	if fork.OwnerId == source.OwnerId {
+		t.Error("fork is still owned by the source owner")
+	}
+	if fork.Name != "My DRK" {
+		t.Errorf("name = %q, want the requested name", fork.Name)
+	}
+	// A fork of a public project is private: publishing is the new owner's call.
+	if fork.Visibility != api.Private {
+		t.Errorf("visibility = %q, want private", fork.Visibility)
+	}
+	if fork.ForkedFromId == nil || *fork.ForkedFromId != source.Id {
+		t.Errorf("forked_from_id = %v, want %v", fork.ForkedFromId, source.Id)
+	}
+	if fork.Job == nil || *fork.Job != "DRK" {
+		t.Errorf("job = %v, want it copied", fork.Job)
+	}
+	if fork.Tree == nil || len(*fork.Tree) == 0 {
+		t.Error("fork did not copy the composition tree")
+	}
+
+	// The source is untouched.
+	rec = doAuthed(t, h, http.MethodGet, "/v1/projects/"+source.Id.String(), "", owner.AccessToken)
+	if decodeProject(t, rec).Visibility != api.Public {
+		t.Error("forking changed the source project")
+	}
+}
+
+// Forking your own project is how you duplicate one.
+func TestForkOwnProject(t *testing.T) {
+	h, tokens := registerTestUser(t, "duplicate@example.com")
+	source := createProject(t, h, tokens.AccessToken, "NIN v1", "")
+
+	rec := doAuthed(t, h, http.MethodPost, "/v1/projects/"+source.Id.String()+"/fork", "", tokens.AccessToken)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("status = %d, want 201 (body %q)", rec.Code, rec.Body.String())
+	}
+
+	fork := decodeProject(t, rec)
+	if fork.Name != source.Name {
+		t.Errorf("name = %q, want the source name by default", fork.Name)
+	}
+	if fork.Id == source.Id {
+		t.Error("fork reused the source id")
+	}
+}
+
+func TestListProjects(t *testing.T) {
+	h, owner := registerTestUser(t, "lister@example.com")
+	stranger := registerUser(t, h, "other-lister@example.com")
+
+	createProject(t, h, owner.AccessToken, "Mine private", "")
+	createProject(t, h, owner.AccessToken, "Mine public", `,"visibility":"public"`)
+	createProject(t, h, stranger.AccessToken, "Theirs private", "")
+	createProject(t, h, stranger.AccessToken, "Theirs public", `,"visibility":"public"`)
+
+	t.Run("shows own and public projects", func(t *testing.T) {
+		rec := doAuthed(t, h, http.MethodGet, "/v1/projects", "", owner.AccessToken)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200 (body %q)", rec.Code, rec.Body.String())
+		}
+
+		names := map[string]bool{}
+		for _, project := range decodePage(t, rec).Items {
+			names[project.Name] = true
+		}
+		for _, want := range []string{"Mine private", "Mine public", "Theirs public"} {
+			if !names[want] {
+				t.Errorf("%q missing from the listing", want)
+			}
+		}
+		if names["Theirs private"] {
+			t.Error("another user's private project appeared in the listing")
+		}
+	})
+
+	t.Run("owner=me restricts to the caller", func(t *testing.T) {
+		rec := doAuthed(t, h, http.MethodGet, "/v1/projects?owner=me", "", owner.AccessToken)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", rec.Code)
+		}
+		for _, project := range decodePage(t, rec).Items {
+			if project.Name != "Mine private" && project.Name != "Mine public" {
+				t.Errorf("%q is not the caller's project", project.Name)
+			}
+		}
+	})
+
+	t.Run("visibility filter narrows further", func(t *testing.T) {
+		rec := doAuthed(t, h, http.MethodGet, "/v1/projects?visibility=public", "", owner.AccessToken)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", rec.Code)
+		}
+		for _, project := range decodePage(t, rec).Items {
+			if project.Visibility != api.Public {
+				t.Errorf("%q is %q, want only public", project.Name, project.Visibility)
+			}
+		}
+	})
+
+	// Listing many trees would be wasteful and is never what a list needs.
+	t.Run("omits the composition tree", func(t *testing.T) {
+		rec := doAuthed(t, h, http.MethodGet, "/v1/projects", "", owner.AccessToken)
+		for _, project := range decodePage(t, rec).Items {
+			if project.Tree != nil {
+				t.Errorf("%q carried a tree in the listing", project.Name)
+			}
+		}
+	})
+}
+
+func TestListProjectsPaginates(t *testing.T) {
+	h, tokens := registerTestUser(t, "pager@example.com")
+
+	const total = 5
+	for i := range total {
+		createProject(t, h, tokens.AccessToken, fmt.Sprintf("Project %d", i), "")
+	}
+
+	seen := map[string]bool{}
+	cursor := ""
+	pages := 0
+
+	for {
+		target := "/v1/projects?owner=me&limit=2"
+		if cursor != "" {
+			target += "&cursor=" + cursor
+		}
+
+		rec := doAuthed(t, h, http.MethodGet, target, "", tokens.AccessToken)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("page %d: status = %d (body %q)", pages, rec.Code, rec.Body.String())
+		}
+
+		page := decodePage(t, rec)
+		if len(page.Items) > 2 {
+			t.Fatalf("page %d returned %d items, want at most 2", pages, len(page.Items))
+		}
+		for _, project := range page.Items {
+			if seen[project.Id.String()] {
+				t.Fatalf("%q appeared on two pages", project.Name)
+			}
+			seen[project.Id.String()] = true
+		}
+
+		pages++
+		if pages > total {
+			t.Fatal("paging did not terminate")
+		}
+		if page.NextCursor == nil {
+			break
+		}
+		cursor = *page.NextCursor
+	}
+
+	if len(seen) != total {
+		t.Errorf("saw %d projects across %d pages, want %d", len(seen), pages, total)
+	}
+}
+
+func TestListProjectsRejectsGarbageCursor(t *testing.T) {
+	h, tokens := registerTestUser(t, "cursor@example.com")
+
+	rec := doAuthed(t, h, http.MethodGet, "/v1/projects?cursor=not-a-cursor", "", tokens.AccessToken)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400 (body %q)", rec.Code, rec.Body.String())
+	}
+}
+
+func TestProjectEndpointsRequireAuthentication(t *testing.T) {
+	h := newTestServer(t)
+	id := "00000000-0000-0000-0000-000000000000"
+
+	calls := []struct {
+		method string
+		target string
+		body   string
+	}{
+		{http.MethodGet, "/v1/projects", ""},
+		{http.MethodPost, "/v1/projects", fmt.Sprintf(`{"name":"x","framework":%s}`, snugswap)},
+		{http.MethodGet, "/v1/projects/" + id, ""},
+		{http.MethodPatch, "/v1/projects/" + id, `{"name":"x"}`},
+		{http.MethodDelete, "/v1/projects/" + id, ""},
+		{http.MethodPost, "/v1/projects/" + id + "/fork", ""},
+	}
+
+	for _, call := range calls {
+		rec := do(t, h, call.method, call.target, call.body)
+		if rec.Code != http.StatusUnauthorized {
+			t.Errorf("%s %s: status = %d, want 401", call.method, call.target, rec.Code)
+		}
+	}
+}
+
+func TestMissingProjectIsNotFound(t *testing.T) {
+	h, tokens := registerTestUser(t, "missing@example.com")
+
+	rec := doAuthed(t, h, http.MethodGet,
+		"/v1/projects/11111111-2222-3333-4444-555555555555", "", tokens.AccessToken)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404 (body %q)", rec.Code, rec.Body.String())
+	}
+	if got := decodeError(t, rec).Code; got != api.CodeNotFound {
+		t.Errorf("code = %q, want %q", got, api.CodeNotFound)
+	}
+}

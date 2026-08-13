@@ -35,6 +35,7 @@ internal/config/            environment configuration
 internal/database/          pgx connection pool
 internal/frameworks/        catalog of codegen targets
 internal/handlers/          implementation of the generated interface
+internal/projects/          project lifecycle and who may do what to one
 internal/server/            chi stack: middleware, validation, routing
 internal/store/             persistence boundary (postgres + memory for tests)
 ```
@@ -93,6 +94,37 @@ only when Discord reports it as verified.
 assigned manually) and travel in the access token. Handlers gate on them with
 `auth.RequireRole`; `admin` satisfies every check.
 
+## Projects
+
+A project is one complete GearSwap configuration, corresponding one-to-one with
+a single generated Lua file. The composition tree lives in one JSONB column
+because it is always read and written whole, its shape belongs to the framework
+target rather than to the database, and codegen emits it as one self-contained
+file.
+
+Visibility follows two rules:
+
+- **A project you cannot see does not exist.** A private project you do not own
+  answers `404` to every operation, including edits. Answering `403` there
+  would confirm it exists, which is exactly what someone probing for private
+  projects wants to know.
+- **A project you can see but do not own answers `403` to edits.** You already
+  know it exists, so there is nothing left to protect by pretending otherwise.
+
+Forking copies the source — tree and metadata — into a new project owned by the
+caller, always private whatever the source was, with `forked_from_id` pointing
+back. Anything you can see can be forked, including your own projects, which
+makes fork the way to duplicate one. Deleting a source leaves its forks alone;
+they just lose the backreference.
+
+Listing is keyset paginated on `(updated_at, id)` and omits the composition
+tree — a page of trees would be large and no list view needs one. Pass a page's
+`next_cursor` back as `cursor` to continue.
+
+Writes are last-one-wins: two clients editing the same project will not notice
+each other. That is fine while the editor is one tab per project, and is the
+first thing to revisit if it stops being true.
+
 ## Testing
 
 ```sh
@@ -112,11 +144,12 @@ back.
 ## Current state
 
 Implemented: the HTTP stack, spec-driven routing and validation, health and
-readiness probes, the framework catalog, and the whole authentication system
-(register, login, logout, refresh, `/me`, Discord OAuth, RBAC helpers).
+readiness probes, the framework catalog, the whole authentication system
+(register, login, logout, refresh, `/me`, Discord OAuth, RBAC helpers), and
+project CRUD including visibility, forking, and paging.
 
-Everything else — projects, modes, gearsets, recipes, linter, smart import — is
-declared in the spec and answers `501 not_implemented` from
+Everything else — modes, gearsets, recipes, linter, smart import — is declared
+in the spec and answers `501 not_implemented` from
 `internal/handlers/stubs.go`. Replace each stub as its slice lands
 (DESIGN.md §11).
 

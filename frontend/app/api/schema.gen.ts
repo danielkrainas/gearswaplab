@@ -190,7 +190,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List projects visible to the caller */
+        /**
+         * List projects visible to the caller
+         * @description Returns the caller's own projects plus the public projects of others,
+         *     most recently updated first. `tree` is omitted here — a list of
+         *     composition trees would be large and is never what a list view needs;
+         *     fetch a single project to get it.
+         *
+         *     Paging is by opaque cursor: pass the `next_cursor` of a page back as
+         *     `cursor`. A missing `next_cursor` means the end of the results.
+         */
         get: operations["listProjects"];
         put?: never;
         /** Create a project */
@@ -233,7 +242,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Copy a public project into the caller's account */
+        /**
+         * Copy a public project into the caller's account
+         * @description Copies the source project — its tree and metadata — into a new project
+         *     owned by the caller, always `private` regardless of the source's
+         *     visibility, with `forked_from_id` pointing back at the source.
+         *
+         *     Any project the caller can see may be forked, including their own,
+         *     which makes this the way to duplicate a project.
+         */
         post: operations["forkProject"];
         delete?: never;
         options?: never;
@@ -517,6 +534,12 @@ export interface components {
             id: string;
             version: string;
         };
+        /**
+         * @description One complete GearSwap configuration: a project corresponds one-to-one
+         *     with a single generated Lua file, typically for one job. Everything the
+         *     file needs — modes, gearsets, and the composition tree — belongs to the
+         *     project, and codegen emits it as one self-contained document.
+         */
         Project: {
             /** Format: uuid */
             id: string;
@@ -543,7 +566,11 @@ export interface components {
             visibility?: components["schemas"]["Visibility"];
             framework: components["schemas"]["FrameworkRef"];
         };
-        /** @description Only the supplied fields are changed. */
+        /**
+         * @description Only the supplied fields are changed; omitted fields keep their current
+         *     value. Writes are last-one-wins — the API does not detect two clients
+         *     editing the same project at once.
+         */
         UpdateProjectRequest: {
             name?: string;
             description?: string;
@@ -1006,6 +1033,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectPage"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
         };
     };
@@ -1055,6 +1083,7 @@ export interface operations {
                     "application/json": components["schemas"]["Project"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
         };
@@ -1077,6 +1106,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
         };
@@ -1106,6 +1136,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
         };
@@ -1134,7 +1165,8 @@ export interface operations {
                     "application/json": components["schemas"]["Project"];
                 };
             };
-            403: components["responses"]["Forbidden"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
     };

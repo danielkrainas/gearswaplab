@@ -14,6 +14,7 @@ import (
 	"github.com/danielkrainas/gearswaplab/backend/internal/auth"
 	"github.com/danielkrainas/gearswaplab/backend/internal/config"
 	"github.com/danielkrainas/gearswaplab/backend/internal/frameworks"
+	"github.com/danielkrainas/gearswaplab/backend/internal/projects"
 )
 
 // Check is a readiness probe for one dependency.
@@ -25,11 +26,12 @@ type Check struct {
 // Handler answers API requests. Dependencies (project store, LLM client) are
 // added as fields as they land.
 type Handler struct {
-	cfg     config.Config
-	logger  *slog.Logger
-	auth    *auth.Service
-	catalog *frameworks.Catalog
-	checks  []Check
+	cfg      config.Config
+	logger   *slog.Logger
+	auth     *auth.Service
+	projects *projects.Service
+	catalog  *frameworks.Catalog
+	checks   []Check
 }
 
 // Options are the Handler's dependencies.
@@ -38,6 +40,8 @@ type Options struct {
 	Logger *slog.Logger
 	// Auth backs the authentication endpoints.
 	Auth *auth.Service
+	// Projects backs the project endpoints.
+	Projects *projects.Service
 	// Checks are run by the readiness probe.
 	Checks []Check
 }
@@ -48,11 +52,12 @@ func New(opts Options) *Handler {
 		opts.Logger = slog.Default()
 	}
 	return &Handler{
-		cfg:     opts.Config,
-		logger:  opts.Logger,
-		auth:    opts.Auth,
-		catalog: frameworks.Default(),
-		checks:  opts.Checks,
+		cfg:      opts.Config,
+		logger:   opts.Logger,
+		auth:     opts.Auth,
+		projects: opts.Projects,
+		catalog:  frameworks.Default(),
+		checks:   opts.Checks,
 	}
 }
 

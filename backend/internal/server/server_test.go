@@ -15,8 +15,11 @@ import (
 	"github.com/danielkrainas/gearswaplab/backend/internal/api"
 	"github.com/danielkrainas/gearswaplab/backend/internal/auth"
 	"github.com/danielkrainas/gearswaplab/backend/internal/config"
+	"github.com/danielkrainas/gearswaplab/backend/internal/frameworks"
 	"github.com/danielkrainas/gearswaplab/backend/internal/handlers"
+	"github.com/danielkrainas/gearswaplab/backend/internal/projects"
 	"github.com/danielkrainas/gearswaplab/backend/internal/server"
+	"github.com/danielkrainas/gearswaplab/backend/internal/store"
 	"github.com/danielkrainas/gearswaplab/backend/internal/store/memory"
 )
 
@@ -44,8 +47,8 @@ func discardLogger() *slog.Logger {
 	return slog.New(slog.NewTextHandler(io.Discard, nil))
 }
 
-// newTestService builds an auth service over an in-memory store.
-func newTestService(t *testing.T, cfg config.Config) *auth.Service {
+// newTestService builds an auth service over the given store.
+func newTestService(t *testing.T, cfg config.Config, st store.Store) *auth.Service {
 	t.Helper()
 
 	issuer, err := auth.NewTokenIssuer(auth.TokenIssuerConfig{
@@ -59,7 +62,7 @@ func newTestService(t *testing.T, cfg config.Config) *auth.Service {
 	}
 
 	service, err := auth.NewService(auth.ServiceConfig{
-		Store:  memory.New(),
+		Store:  st,
 		Issuer: issuer,
 		Logger: discardLogger(),
 		// Cheap hashing: these tests exercise the flow, not the cost factor.
@@ -75,16 +78,24 @@ func newTestServer(t *testing.T, checks ...handlers.Check) http.Handler {
 	t.Helper()
 
 	cfg := testConfig()
-	service := newTestService(t, cfg)
+	// Both services share one store, the way they share one database.
+	dataStore := memory.New()
+	service := newTestService(t, cfg, dataStore)
+
+	projectService, err := projects.NewService(dataStore, frameworks.Default())
+	if err != nil {
+		t.Fatalf("project service: %v", err)
+	}
 
 	h, err := server.New(server.Options{
 		Config: cfg,
 		Logger: discardLogger(),
 		Handler: handlers.New(handlers.Options{
-			Config: cfg,
-			Logger: discardLogger(),
-			Auth:   service,
-			Checks: checks,
+			Config:   cfg,
+			Logger:   discardLogger(),
+			Auth:     service,
+			Projects: projectService,
+			Checks:   checks,
 		}),
 		Verifier: service,
 	})
@@ -174,7 +185,7 @@ func TestListFrameworks(t *testing.T) {
 // than a bare Go error string.
 func TestUnimplementedOperationReturns501(t *testing.T) {
 	h, tokens := registerTestUser(t, "stub@example.com")
-	rec := doAuthed(t, h, http.MethodGet, "/v1/projects", "", tokens.AccessToken)
+	rec := doAuthed(t, h, http.MethodGet, "/v1/gearsets", "", tokens.AccessToken)
 	if rec.Code != http.StatusNotImplemented {
 		t.Fatalf("status = %d, want 501 (body %q)", rec.Code, rec.Body.String())
 	}

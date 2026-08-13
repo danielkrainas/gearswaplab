@@ -21,6 +21,9 @@ type Store struct {
 	users      map[uuid.UUID]*store.User
 	identities map[identityKey]*store.Identity
 	tokens     map[uuid.UUID]*store.RefreshToken
+	projects   map[uuid.UUID]*store.Project
+	// lastTick keeps generated timestamps strictly increasing; see tick.
+	lastTick time.Time
 }
 
 type identityKey struct {
@@ -34,6 +37,7 @@ func New() *Store {
 		users:      map[uuid.UUID]*store.User{},
 		identities: map[identityKey]*store.Identity{},
 		tokens:     map[uuid.UUID]*store.RefreshToken{},
+		projects:   map[uuid.UUID]*store.Project{},
 	}
 }
 
