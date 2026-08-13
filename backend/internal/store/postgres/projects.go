@@ -86,6 +86,12 @@ func (s *Store) ListProjects(ctx context.Context, query store.ProjectQuery) ([]s
 		args = append(args, *query.OwnerID)
 		where = append(where, fmt.Sprintf(`p.owner_id = $%d`, len(args)))
 	}
+	if query.StarredBy != nil {
+		args = append(args, *query.StarredBy)
+		where = append(where, fmt.Sprintf(
+			`EXISTS (SELECT 1 FROM project_stars s2 WHERE s2.project_id = p.id AND s2.user_id = $%d)`,
+			len(args)))
+	}
 	if query.Visibility != nil {
 		args = append(args, *query.Visibility)
 		where = append(where, fmt.Sprintf(`p.visibility = $%d`, len(args)))

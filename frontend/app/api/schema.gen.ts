@@ -1060,6 +1060,15 @@ export interface operations {
                 cursor?: components["parameters"]["Cursor"];
                 /** @description Filter by owner. `me` restricts to the caller's own projects. */
                 owner?: string;
+                /**
+                 * @description `me` restricts to projects the caller has starred. Only the
+                 *     caller's own stars can be listed this way; whose stars a project
+                 *     has is not otherwise browsable.
+                 *
+                 *     Starred projects are ordered like every other listing, most
+                 *     recently updated first, rather than by when they were starred.
+                 */
+                starred?: "me";
                 visibility?: components["schemas"]["Visibility"];
             };
             header?: never;

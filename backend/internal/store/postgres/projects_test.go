@@ -323,6 +323,31 @@ func TestListProjectsFilters(t *testing.T) {
 		}
 	})
 
+	t.Run("by star", func(t *testing.T) {
+		starred := seedProject(t, st, other.ID, "starred public", store.VisibilityPublic)
+		if _, err := st.SetProjectStar(ctx, starred.ID, owner.ID, true); err != nil {
+			t.Fatalf("star: %v", err)
+		}
+		// Another user's star must not pull a project into this listing.
+		if _, err := st.SetProjectStar(ctx, starred.ID, other.ID, true); err != nil {
+			t.Fatalf("star: %v", err)
+		}
+		theirs := seedProject(t, st, other.ID, "unstarred public", store.VisibilityPublic)
+		if _, err := st.SetProjectStar(ctx, theirs.ID, other.ID, true); err != nil {
+			t.Fatalf("star: %v", err)
+		}
+
+		rows, err := st.ListProjects(ctx, store.ProjectQuery{
+			ViewerID: owner.ID, StarredBy: &owner.ID, Limit: 10,
+		})
+		if err != nil {
+			t.Fatalf("list: %v", err)
+		}
+		if len(rows) != 1 || rows[0].Name != "starred public" {
+			t.Fatalf("rows = %+v, want only the project this viewer starred", rows)
+		}
+	})
+
 	t.Run("tree on request", func(t *testing.T) {
 		rows, err := st.ListProjects(ctx, store.ProjectQuery{
 			ViewerID: owner.ID, OwnerID: &owner.ID, Limit: 10, IncludeTree: true,

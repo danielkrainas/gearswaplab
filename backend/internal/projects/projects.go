@@ -109,6 +109,8 @@ type Stars struct {
 type ListInput struct {
 	// Owner filters by owner. Nil means everything the viewer can see.
 	Owner *uuid.UUID
+	// StarredOnly restricts the page to projects the viewer has starred.
+	StarredOnly bool
 	// Visibility narrows to one visibility.
 	Visibility *store.Visibility
 	Limit      int
@@ -203,11 +205,19 @@ func (s *Service) List(ctx context.Context, viewerID uuid.UUID, in ListInput) (*
 		return nil, err
 	}
 
+	// A viewer can only list their own stars, so the filter needs no subject
+	// beyond the viewer themselves.
+	var starredBy *uuid.UUID
+	if in.StarredOnly {
+		starredBy = &viewerID
+	}
+
 	// Ask for one more row than the caller wants: if it comes back, there is
 	// another page, and the extra row is dropped.
 	rows, err := s.store.ListProjects(ctx, store.ProjectQuery{
 		ViewerID:   viewerID,
 		OwnerID:    in.Owner,
+		StarredBy:  starredBy,
 		Visibility: in.Visibility,
 		Limit:      limit + 1,
 		Cursor:     cursor,

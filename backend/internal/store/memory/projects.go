@@ -69,6 +69,11 @@ func (s *Store) ListProjects(_ context.Context, query store.ProjectQuery) ([]sto
 		if query.OwnerID != nil && project.OwnerID != *query.OwnerID {
 			continue
 		}
+		if query.StarredBy != nil {
+			if _, ok := s.stars[starKey{projectID: project.ID, userID: *query.StarredBy}]; !ok {
+				continue
+			}
+		}
 		if query.Visibility != nil && project.Visibility != *query.Visibility {
 			continue
 		}

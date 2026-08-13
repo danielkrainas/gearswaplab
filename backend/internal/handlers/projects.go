@@ -30,6 +30,8 @@ func (h *Handler) ListProjects(ctx context.Context, request api.ListProjectsRequ
 		visibility := store.Visibility(*request.Params.Visibility)
 		in.Visibility = &visibility
 	}
+	// The spec allows one value here, so its presence is the whole meaning.
+	in.StarredOnly = request.Params.Starred != nil
 	if request.Params.Owner != nil {
 		owner, err := parseOwner(*request.Params.Owner, principal.UserID)
 		if err != nil {

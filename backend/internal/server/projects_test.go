@@ -597,6 +597,90 @@ func TestListProjectsCarriesStars(t *testing.T) {
 	}
 }
 
+// The starred listing is the one place a user's own stars are enumerated.
+func TestListStarredProjects(t *testing.T) {
+	h, owner := registerTestUser(t, "starred-list-owner@example.com")
+	fan := registerUser(t, h, "starred-list-fan@example.com")
+
+	theirs := createProject(t, h, owner.AccessToken, "Theirs", `,"visibility":"public"`)
+	createProject(t, h, owner.AccessToken, "Also theirs", `,"visibility":"public"`)
+	mine := createProject(t, h, fan.AccessToken, "Mine", "")
+
+	for _, id := range []string{theirs.Id.String(), mine.Id.String()} {
+		if rec := doAuthed(t, h, http.MethodPut, "/v1/projects/"+id+"/star", "", fan.AccessToken); rec.Code != http.StatusOK {
+			t.Fatalf("star %s: status = %d (body %q)", id, rec.Code, rec.Body.String())
+		}
+	}
+
+	names := func(t *testing.T, token, target string) map[string]bool {
+		t.Helper()
+
+		rec := doAuthed(t, h, http.MethodGet, target, "", token)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s: status = %d, want 200 (body %q)", target, rec.Code, rec.Body.String())
+		}
+
+		found := map[string]bool{}
+		for _, project := range decodePage(t, rec).Items {
+			found[project.Name] = true
+			if !project.ViewerHasStarred {
+				t.Errorf("%q is in the starred listing with viewer_has_starred false", project.Name)
+			}
+		}
+		return found
+	}
+
+	t.Run("lists what the caller starred, whoever owns it", func(t *testing.T) {
+		found := names(t, fan.AccessToken, "/v1/projects?starred=me")
+		for _, want := range []string{"Theirs", "Mine"} {
+			if !found[want] {
+				t.Errorf("%q missing from the starred listing", want)
+			}
+		}
+		if found["Also theirs"] {
+			t.Error("an unstarred project appeared in the starred listing")
+		}
+	})
+
+	// Stars are personal: the owner of a starred project has not starred it.
+	t.Run("another user's stars are not the caller's", func(t *testing.T) {
+		if found := names(t, owner.AccessToken, "/v1/projects?starred=me"); len(found) != 0 {
+			t.Errorf("listing = %v, want nothing for a user who starred nothing", found)
+		}
+	})
+
+	t.Run("filters combine", func(t *testing.T) {
+		found := names(t, fan.AccessToken, "/v1/projects?starred=me&owner=me")
+		if found["Theirs"] {
+			t.Error("owner=me did not narrow the starred listing")
+		}
+		if !found["Mine"] {
+			t.Error("the caller's own starred project is missing")
+		}
+	})
+
+	t.Run("unstarring removes it", func(t *testing.T) {
+		rec := doAuthed(t, h, http.MethodDelete, "/v1/projects/"+theirs.Id.String()+"/star", "", fan.AccessToken)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("unstar: status = %d (body %q)", rec.Code, rec.Body.String())
+		}
+		if found := names(t, fan.AccessToken, "/v1/projects?starred=me"); found["Theirs"] {
+			t.Error("an unstarred project stayed in the starred listing")
+		}
+	})
+}
+
+// Only the caller's own stars can be listed, so the parameter takes one value
+// and the spec turns anything else away at the edge.
+func TestListProjectsRejectsForeignStarredFilter(t *testing.T) {
+	h, tokens := registerTestUser(t, "starred-filter@example.com")
+
+	rec := doAuthed(t, h, http.MethodGet, "/v1/projects?starred=everyone", "", tokens.AccessToken)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400 (body %q)", rec.Code, rec.Body.String())
+	}
+}
+
 // A fork inherits the tree, not the reputation.
 func TestForkStartsWithoutStars(t *testing.T) {
 	h, owner := registerTestUser(t, "star-fork-source@example.com")

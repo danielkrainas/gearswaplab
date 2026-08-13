@@ -268,6 +268,18 @@ paths:
           in: query
           description: Filter by owner. `me` restricts to the caller's own projects.
           schema: { type: string }
+        - name: starred
+          in: query
+          description: |
+            `me` restricts to projects the caller has starred. Only the
+            caller's own stars can be listed this way; whose stars a project
+            has is not otherwise browsable.
+
+            Starred projects are ordered like every other listing, most
+            recently updated first, rather than by when they were starred.
+          schema:
+            type: string
+            enum: [me]
         - name: visibility
           in: query
           schema:

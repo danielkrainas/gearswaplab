@@ -151,6 +151,9 @@ type ProjectQuery struct {
 	// OwnerID restricts to one owner. Combined with ViewerID this still only
 	// returns rows the viewer may see.
 	OwnerID *uuid.UUID
+	// StarredBy restricts to projects this user has starred. Like OwnerID it
+	// narrows what ViewerID already allows, rather than widening it.
+	StarredBy *uuid.UUID
 	// Visibility narrows to one visibility.
 	Visibility *Visibility
 	// Limit is the maximum number of rows to return.
