@@ -105,9 +105,13 @@ type Project struct {
 	Visibility   Visibility
 	Framework    FrameworkRef
 	ForkedFromID *uuid.UUID
-	Tree         map[string]any
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	// StarCount is how many users have starred the project. It is derived
+	// from the stars themselves, so it is read-only here: change it by
+	// setting a star, not by writing the project.
+	StarCount int
+	Tree      map[string]any
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 // NewProject describes a project to create.
@@ -210,6 +214,17 @@ type Store interface {
 	UpdateProject(ctx context.Context, id uuid.UUID, upd ProjectUpdate) (*Project, error)
 	// DeleteProject removes a project, or returns ErrNotFound.
 	DeleteProject(ctx context.Context, id uuid.UUID) error
+
+	// SetProjectStar adds or removes one user's star on a project and returns
+	// the project's resulting star count. A user's star counts at most once,
+	// so setting a star that is already set — or clearing one that was never
+	// there — is not an error and leaves the count alone. It returns
+	// ErrNotFound if the project does not exist.
+	SetProjectStar(ctx context.Context, projectID, userID uuid.UUID, starred bool) (int, error)
+	// StarredProjects reports which of the given projects the user has
+	// starred. Ids the user has not starred are absent from the result rather
+	// than present and false.
+	StarredProjects(ctx context.Context, userID uuid.UUID, projectIDs []uuid.UUID) (map[uuid.UUID]bool, error)
 
 	// CreateRefreshToken records an issued token.
 	CreateRefreshToken(ctx context.Context, token RefreshToken) error

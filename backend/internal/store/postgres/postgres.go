@@ -257,3 +257,10 @@ func isUniqueViolation(err error, constraint string) bool {
 	}
 	return constraint == "" || pgErr.ConstraintName == constraint
 }
+
+// isForeignKeyViolation reports whether err is a row referring to something
+// that is not there — for a write keyed on an id, that the id does not exist.
+func isForeignKeyViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23503"
+}

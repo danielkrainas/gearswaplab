@@ -33,6 +33,16 @@ func decodePage(t *testing.T, rec *httptest.ResponseRecorder) api.ProjectPage {
 	return page
 }
 
+func decodeStars(t *testing.T, rec *httptest.ResponseRecorder) api.ProjectStar {
+	t.Helper()
+
+	var stars api.ProjectStar
+	if err := json.Unmarshal(rec.Body.Bytes(), &stars); err != nil {
+		t.Fatalf("decode stars from %q: %v", rec.Body.String(), err)
+	}
+	return stars
+}
+
 // createProject makes a project and fails the test if it could not.
 func createProject(t *testing.T, h http.Handler, token, name string, extra string) api.Project {
 	t.Helper()
@@ -420,6 +430,195 @@ func TestListProjectsRejectsGarbageCursor(t *testing.T) {
 	}
 }
 
+// Stars are per user and counted once: the button is a toggle, and the toggle
+// reflects the caller's own star, not anyone else's.
+func TestStarProject(t *testing.T) {
+	h, owner := registerTestUser(t, "star-owner@example.com")
+	fan := registerUser(t, h, "star-fan@example.com")
+
+	project := createProject(t, h, owner.AccessToken, "Popular BRD", `,"visibility":"public"`)
+	star := "/v1/projects/" + project.Id.String() + "/star"
+
+	if project.StarCount != 0 || project.ViewerHasStarred {
+		t.Fatalf("a new project starts at %d stars (starred: %v), want 0 and false",
+			project.StarCount, project.ViewerHasStarred)
+	}
+
+	t.Run("starring counts the caller once", func(t *testing.T) {
+		rec := doAuthed(t, h, http.MethodPut, star, "", fan.AccessToken)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200 (body %q)", rec.Code, rec.Body.String())
+		}
+
+		stars := decodeStars(t, rec)
+		if !stars.Starred || stars.StarCount != 1 {
+			t.Fatalf("stars = %+v, want starred with a count of 1", stars)
+		}
+	})
+
+	// The point of "once per user": a second star from the same account is not
+	// a second star, and answering 200 lets a client retry without care.
+	t.Run("starring again changes nothing", func(t *testing.T) {
+		rec := doAuthed(t, h, http.MethodPut, star, "", fan.AccessToken)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200 (body %q)", rec.Code, rec.Body.String())
+		}
+		if stars := decodeStars(t, rec); stars.StarCount != 1 {
+			t.Errorf("star_count = %d, want the same user's second star to be ignored", stars.StarCount)
+		}
+	})
+
+	t.Run("another user adds to the count", func(t *testing.T) {
+		rec := doAuthed(t, h, http.MethodPut, star, "", owner.AccessToken)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200 (body %q)", rec.Code, rec.Body.String())
+		}
+		if stars := decodeStars(t, rec); stars.StarCount != 2 {
+			t.Errorf("star_count = %d, want 2", stars.StarCount)
+		}
+	})
+
+	// Each viewer sees the same total but only their own star.
+	t.Run("the project reports the count and the viewer's own star", func(t *testing.T) {
+		for name, token := range map[string]string{"fan": fan.AccessToken, "owner": owner.AccessToken} {
+			rec := doAuthed(t, h, http.MethodGet, "/v1/projects/"+project.Id.String(), "", token)
+			fetched := decodeProject(t, rec)
+			if fetched.StarCount != 2 || !fetched.ViewerHasStarred {
+				t.Errorf("%s sees star_count = %d, viewer_has_starred = %v, want 2 and true",
+					name, fetched.StarCount, fetched.ViewerHasStarred)
+			}
+		}
+
+		stranger := registerUser(t, h, "star-stranger@example.com")
+		rec := doAuthed(t, h, http.MethodGet, "/v1/projects/"+project.Id.String(), "", stranger.AccessToken)
+		fetched := decodeProject(t, rec)
+		if fetched.StarCount != 2 {
+			t.Errorf("star_count = %d, want 2 for a viewer who has not starred", fetched.StarCount)
+		}
+		if fetched.ViewerHasStarred {
+			t.Error("viewer_has_starred is true for someone else's star")
+		}
+	})
+
+	t.Run("unstarring removes only the caller's star", func(t *testing.T) {
+		rec := doAuthed(t, h, http.MethodDelete, star, "", fan.AccessToken)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200 (body %q)", rec.Code, rec.Body.String())
+		}
+
+		stars := decodeStars(t, rec)
+		if stars.Starred || stars.StarCount != 1 {
+			t.Fatalf("stars = %+v, want not starred with a count of 1", stars)
+		}
+
+		rec = doAuthed(t, h, http.MethodGet, "/v1/projects/"+project.Id.String(), "", fan.AccessToken)
+		if fetched := decodeProject(t, rec); fetched.ViewerHasStarred {
+			t.Error("viewer_has_starred survived unstarring")
+		}
+	})
+
+	t.Run("unstarring what was never starred is not an error", func(t *testing.T) {
+		rec := doAuthed(t, h, http.MethodDelete, star, "", fan.AccessToken)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200 (body %q)", rec.Code, rec.Body.String())
+		}
+		if stars := decodeStars(t, rec); stars.Starred || stars.StarCount != 1 {
+			t.Errorf("stars = %+v, want the state to stand unchanged", stars)
+		}
+	})
+}
+
+// Starring your own project is allowed; it is a bookmark as much as a vote.
+func TestStarOwnProject(t *testing.T) {
+	h, tokens := registerTestUser(t, "self-star@example.com")
+	project := createProject(t, h, tokens.AccessToken, "Mine", "")
+
+	rec := doAuthed(t, h, http.MethodPut, "/v1/projects/"+project.Id.String()+"/star", "", tokens.AccessToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200 (body %q)", rec.Code, rec.Body.String())
+	}
+	if stars := decodeStars(t, rec); !stars.Starred || stars.StarCount != 1 {
+		t.Errorf("stars = %+v, want starred with a count of 1", stars)
+	}
+}
+
+// A project the caller cannot see cannot be starred, and the refusal must not
+// distinguish "private" from "missing".
+func TestStarRespectsVisibility(t *testing.T) {
+	h, owner := registerTestUser(t, "star-private@example.com")
+	stranger := registerUser(t, h, "star-outsider@example.com")
+
+	project := createProject(t, h, owner.AccessToken, "Secret THF", "")
+
+	for _, method := range []string{http.MethodPut, http.MethodDelete} {
+		rec := doAuthed(t, h, method, "/v1/projects/"+project.Id.String()+"/star", "", stranger.AccessToken)
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("%s: status = %d, want 404 (body %q)", method, rec.Code, rec.Body.String())
+		}
+	}
+
+	rec := doAuthed(t, h, http.MethodPut,
+		"/v1/projects/11111111-2222-3333-4444-555555555555/star", "", stranger.AccessToken)
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("missing project: status = %d, want 404", rec.Code)
+	}
+}
+
+// Star counts belong in a list view — that is where they are compared.
+func TestListProjectsCarriesStars(t *testing.T) {
+	h, owner := registerTestUser(t, "star-lister@example.com")
+	fan := registerUser(t, h, "star-listers-fan@example.com")
+
+	starred := createProject(t, h, owner.AccessToken, "Starred", `,"visibility":"public"`)
+	createProject(t, h, owner.AccessToken, "Unstarred", `,"visibility":"public"`)
+
+	rec := doAuthed(t, h, http.MethodPut, "/v1/projects/"+starred.Id.String()+"/star", "", fan.AccessToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("star: status = %d (body %q)", rec.Code, rec.Body.String())
+	}
+
+	rec = doAuthed(t, h, http.MethodGet, "/v1/projects?owner=me", "", owner.AccessToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("list: status = %d (body %q)", rec.Code, rec.Body.String())
+	}
+
+	for _, project := range decodePage(t, rec).Items {
+		want := 0
+		if project.Id == starred.Id {
+			want = 1
+		}
+		if project.StarCount != want {
+			t.Errorf("%q: star_count = %d, want %d", project.Name, project.StarCount, want)
+		}
+		// The owner starred nothing, however popular their projects are.
+		if project.ViewerHasStarred {
+			t.Errorf("%q: viewer_has_starred is true for a viewer who starred nothing", project.Name)
+		}
+	}
+}
+
+// A fork inherits the tree, not the reputation.
+func TestForkStartsWithoutStars(t *testing.T) {
+	h, owner := registerTestUser(t, "star-fork-source@example.com")
+	forker := registerUser(t, h, "star-forker@example.com")
+
+	source := createProject(t, h, owner.AccessToken, "Admired", `,"visibility":"public"`)
+	if rec := doAuthed(t, h, http.MethodPut, "/v1/projects/"+source.Id.String()+"/star", "", forker.AccessToken); rec.Code != http.StatusOK {
+		t.Fatalf("star: status = %d (body %q)", rec.Code, rec.Body.String())
+	}
+
+	rec := doAuthed(t, h, http.MethodPost, "/v1/projects/"+source.Id.String()+"/fork", "", forker.AccessToken)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("fork: status = %d, want 201 (body %q)", rec.Code, rec.Body.String())
+	}
+
+	fork := decodeProject(t, rec)
+	if fork.StarCount != 0 || fork.ViewerHasStarred {
+		t.Errorf("fork has star_count = %d, viewer_has_starred = %v, want 0 and false",
+			fork.StarCount, fork.ViewerHasStarred)
+	}
+}
+
 func TestProjectEndpointsRequireAuthentication(t *testing.T) {
 	h := newTestServer(t)
 	id := "00000000-0000-0000-0000-000000000000"
@@ -435,6 +634,8 @@ func TestProjectEndpointsRequireAuthentication(t *testing.T) {
 		{http.MethodPatch, "/v1/projects/" + id, `{"name":"x"}`},
 		{http.MethodDelete, "/v1/projects/" + id, ""},
 		{http.MethodPost, "/v1/projects/" + id + "/fork", ""},
+		{http.MethodPut, "/v1/projects/" + id + "/star", ""},
+		{http.MethodDelete, "/v1/projects/" + id + "/star", ""},
 	}
 
 	for _, call := range calls {

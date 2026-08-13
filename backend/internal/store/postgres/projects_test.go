@@ -382,6 +382,169 @@ func TestListProjectsPagesWithoutGapsOrRepeats(t *testing.T) {
 	}
 }
 
+func TestSetProjectStar(t *testing.T) {
+	st, _ := newTestStore(t)
+	ctx := context.Background()
+	owner := seedUser(t, st, "star-owner@example.com")
+	fan := seedUser(t, st, "star-fan@example.com")
+	project := seedProject(t, st, owner.ID, "Starred", store.VisibilityPublic)
+
+	steps := []struct {
+		name    string
+		user    uuid.UUID
+		starred bool
+		want    int
+	}{
+		{"first star", fan.ID, true, 1},
+		{"the same user again", fan.ID, true, 1},
+		{"a second user", owner.ID, true, 2},
+		{"one user unstars", fan.ID, false, 1},
+		{"the same user again", fan.ID, false, 1},
+	}
+
+	for _, step := range steps {
+		count, err := st.SetProjectStar(ctx, project.ID, step.user, step.starred)
+		if err != nil {
+			t.Fatalf("%s: %v", step.name, err)
+		}
+		if count != step.want {
+			t.Errorf("%s: count = %d, want %d", step.name, count, step.want)
+		}
+	}
+
+	// The count reported by a read is the same one starring returned.
+	found, err := st.ProjectByID(ctx, project.ID)
+	if err != nil {
+		t.Fatalf("by id: %v", err)
+	}
+	if found.StarCount != 1 {
+		t.Errorf("star_count = %d, want 1", found.StarCount)
+	}
+
+	rows, err := st.ListProjects(ctx, store.ProjectQuery{ViewerID: owner.ID, Limit: 10})
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+	for _, row := range rows {
+		if row.ID == project.ID && row.StarCount != 1 {
+			t.Errorf("listed star_count = %d, want 1", row.StarCount)
+		}
+	}
+}
+
+// One user may star a project once: the constraint is the schema's, not the
+// application's, so only a real database can prove it.
+func TestProjectStarsAreUniquePerUser(t *testing.T) {
+	st, pool := newTestStore(t)
+	ctx := context.Background()
+	owner := seedUser(t, st, "unique-star@example.com")
+	project := seedProject(t, st, owner.ID, "Once", store.VisibilityPublic)
+
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO project_stars (project_id, user_id) VALUES ($1, $2)`,
+		project.ID, owner.ID); err != nil {
+		t.Fatalf("first star: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO project_stars (project_id, user_id) VALUES ($1, $2)`,
+		project.ID, owner.ID); err == nil {
+		t.Fatal("the same user starred the same project twice")
+	}
+}
+
+func TestStarredProjects(t *testing.T) {
+	st, _ := newTestStore(t)
+	ctx := context.Background()
+	owner := seedUser(t, st, "starred-by-owner@example.com")
+	fan := seedUser(t, st, "starred-by-fan@example.com")
+
+	starred := seedProject(t, st, owner.ID, "Starred", store.VisibilityPublic)
+	plain := seedProject(t, st, owner.ID, "Plain", store.VisibilityPublic)
+
+	if _, err := st.SetProjectStar(ctx, starred.ID, fan.ID, true); err != nil {
+		t.Fatalf("star: %v", err)
+	}
+
+	got, err := st.StarredProjects(ctx, fan.ID, []uuid.UUID{starred.ID, plain.ID})
+	if err != nil {
+		t.Fatalf("starred projects: %v", err)
+	}
+	if !got[starred.ID] {
+		t.Error("the starred project is missing")
+	}
+	if got[plain.ID] {
+		t.Error("an unstarred project came back starred")
+	}
+
+	// Another user's stars are not this user's.
+	got, err = st.StarredProjects(ctx, owner.ID, []uuid.UUID{starred.ID})
+	if err != nil {
+		t.Fatalf("starred projects: %v", err)
+	}
+	if got[starred.ID] {
+		t.Error("one user's star showed up as another's")
+	}
+}
+
+func TestStarringAMissingProjectIsNotFound(t *testing.T) {
+	st, _ := newTestStore(t)
+	ctx := context.Background()
+	user := seedUser(t, st, "star-nothing@example.com")
+
+	if _, err := st.SetProjectStar(ctx, uuid.New(), user.ID, true); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("err = %v, want ErrNotFound", err)
+	}
+}
+
+// Stars belong to a project and a user; losing either takes the star with it,
+// and the count has to follow.
+func TestDeletingAccountsAndProjectsRemovesStars(t *testing.T) {
+	st, pool := newTestStore(t)
+	ctx := context.Background()
+	owner := seedUser(t, st, "star-cascade-owner@example.com")
+	fan := seedUser(t, st, "star-cascade-fan@example.com")
+
+	t.Run("deleting the starring account", func(t *testing.T) {
+		project := seedProject(t, st, owner.ID, "Admired", store.VisibilityPublic)
+		if _, err := st.SetProjectStar(ctx, project.ID, fan.ID, true); err != nil {
+			t.Fatalf("star: %v", err)
+		}
+
+		if _, err := pool.Exec(ctx, `DELETE FROM users WHERE id = $1`, fan.ID); err != nil {
+			t.Fatalf("delete user: %v", err)
+		}
+
+		found, err := st.ProjectByID(ctx, project.ID)
+		if err != nil {
+			t.Fatalf("by id: %v", err)
+		}
+		if found.StarCount != 0 {
+			t.Errorf("star_count = %d, want 0 once the starring account is gone", found.StarCount)
+		}
+	})
+
+	t.Run("deleting the project", func(t *testing.T) {
+		project := seedProject(t, st, owner.ID, "Doomed", store.VisibilityPublic)
+		if _, err := st.SetProjectStar(ctx, project.ID, owner.ID, true); err != nil {
+			t.Fatalf("star: %v", err)
+		}
+
+		if err := st.DeleteProject(ctx, project.ID); err != nil {
+			t.Fatalf("delete project: %v", err)
+		}
+
+		var remaining int
+		if err := pool.QueryRow(ctx, `
+			SELECT count(*) FROM project_stars WHERE project_id = $1`,
+			project.ID).Scan(&remaining); err != nil {
+			t.Fatalf("count stars: %v", err)
+		}
+		if remaining != 0 {
+			t.Errorf("%d stars outlived their project", remaining)
+		}
+	})
+}
+
 func TestProjectNotFound(t *testing.T) {
 	st, _ := newTestStore(t)
 	ctx := context.Background()

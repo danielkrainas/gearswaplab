@@ -14,11 +14,20 @@ import (
 
 // projectColumns is the full row. listing uses projectListColumns instead,
 // which leaves out the tree.
-const projectColumns = `id, owner_id, name, description, job, visibility,
-	framework_id, framework_version, forked_from_id, tree, created_at, updated_at`
+//
+// The star count is not a column: it is counted from project_stars on every
+// read, over that table's primary key, so it cannot drift out of step with the
+// stars it reports. The alias `p` is the projects row the count belongs to,
+// which is why every statement below names the table `p`.
+const projectColumns = `p.id, p.owner_id, p.name, p.description, p.job, p.visibility,
+	p.framework_id, p.framework_version, p.forked_from_id, ` + starCountColumn + `, p.tree,
+	p.created_at, p.updated_at`
 
-const projectListColumns = `id, owner_id, name, description, job, visibility,
-	framework_id, framework_version, forked_from_id, created_at, updated_at`
+const projectListColumns = `p.id, p.owner_id, p.name, p.description, p.job, p.visibility,
+	p.framework_id, p.framework_version, p.forked_from_id, ` + starCountColumn + `,
+	p.created_at, p.updated_at`
+
+const starCountColumn = `(SELECT count(*) FROM project_stars s WHERE s.project_id = p.id)`
 
 // CreateProject implements store.Store.
 func (s *Store) CreateProject(ctx context.Context, in store.NewProject) (*store.Project, error) {
@@ -32,7 +41,7 @@ func (s *Store) CreateProject(ctx context.Context, in store.NewProject) (*store.
 	}
 
 	row := s.pool.QueryRow(ctx, `
-		INSERT INTO projects (
+		INSERT INTO projects AS p (
 			id, owner_id, name, description, job, visibility,
 			framework_id, framework_version, forked_from_id, tree
 		)
@@ -51,7 +60,7 @@ func (s *Store) CreateProject(ctx context.Context, in store.NewProject) (*store.
 // ProjectByID implements store.Store.
 func (s *Store) ProjectByID(ctx context.Context, id uuid.UUID) (*store.Project, error) {
 	project, err := scanProject(s.pool.QueryRow(ctx,
-		`SELECT `+projectColumns+` FROM projects WHERE id = $1`, id))
+		`SELECT `+projectColumns+` FROM projects p WHERE p.id = $1`, id))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, store.ErrNotFound
 	}
@@ -125,7 +134,7 @@ func (s *Store) UpdateProject(ctx context.Context, id uuid.UUID, upd store.Proje
 	// COALESCE leaves a column alone when its parameter is NULL, so one
 	// statement covers every combination of supplied fields.
 	row := s.pool.QueryRow(ctx, `
-		UPDATE projects SET
+		UPDATE projects AS p SET
 			name              = COALESCE($2, name),
 			description       = COALESCE($3, description),
 			job               = COALESCE($4, job),
@@ -134,7 +143,7 @@ func (s *Store) UpdateProject(ctx context.Context, id uuid.UUID, upd store.Proje
 			framework_version = COALESCE($7, framework_version),
 			tree              = COALESCE($8, tree),
 			updated_at        = now()
-		WHERE id = $1
+		WHERE p.id = $1
 		RETURNING `+projectColumns,
 		id, upd.Name, upd.Description, upd.Job, upd.Visibility,
 		frameworkID, frameworkVersion, upd.Tree)
@@ -161,10 +170,79 @@ func (s *Store) DeleteProject(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
+// SetProjectStar implements store.Store.
+func (s *Store) SetProjectStar(ctx context.Context, projectID, userID uuid.UUID, starred bool) (int, error) {
+	// The write and the count run in one transaction so the count returned is
+	// the one this call produced, rather than one a concurrent star could have
+	// moved on in between.
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("postgres: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	if starred {
+		// The primary key is what enforces one star per user; the conflict
+		// clause turns a repeat star into the no-op it should be.
+		_, err = tx.Exec(ctx, `
+			INSERT INTO project_stars (project_id, user_id)
+			VALUES ($1, $2)
+			ON CONFLICT (project_id, user_id) DO NOTHING`,
+			projectID, userID)
+		if isForeignKeyViolation(err) {
+			return 0, store.ErrNotFound
+		}
+	} else {
+		_, err = tx.Exec(ctx, `
+			DELETE FROM project_stars WHERE project_id = $1 AND user_id = $2`,
+			projectID, userID)
+	}
+	if err != nil {
+		return 0, fmt.Errorf("postgres: set project star: %w", err)
+	}
+
+	var count int
+	err = tx.QueryRow(ctx, `
+		SELECT count(*) FROM project_stars WHERE project_id = $1`, projectID).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("postgres: count project stars: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return 0, fmt.Errorf("postgres: commit: %w", err)
+	}
+	return count, nil
+}
+
+// StarredProjects implements store.Store.
+func (s *Store) StarredProjects(ctx context.Context, userID uuid.UUID, projectIDs []uuid.UUID) (map[uuid.UUID]bool, error) {
+	starred := map[uuid.UUID]bool{}
+	if len(projectIDs) == 0 {
+		return starred, nil
+	}
+
+	rows, err := s.pool.Query(ctx, `
+		SELECT project_id FROM project_stars
+		WHERE user_id = $1 AND project_id = ANY($2)`, userID, projectIDs)
+	if err != nil {
+		return nil, fmt.Errorf("postgres: query project stars: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("postgres: scan project star: %w", err)
+		}
+		starred[id] = true
+	}
+	return starred, rows.Err()
+}
+
 func scanProject(row pgx.Row) (*store.Project, error) {
 	var p store.Project
 	err := row.Scan(&p.ID, &p.OwnerID, &p.Name, &p.Description, &p.Job, &p.Visibility,
-		&p.Framework.ID, &p.Framework.Version, &p.ForkedFromID, &p.Tree,
+		&p.Framework.ID, &p.Framework.Version, &p.ForkedFromID, &p.StarCount, &p.Tree,
 		&p.CreatedAt, &p.UpdatedAt)
 	if err != nil {
 		return nil, err
@@ -181,7 +259,7 @@ func scanProjectRow(row pgx.Row, withTree bool) (*store.Project, error) {
 
 	var p store.Project
 	err := row.Scan(&p.ID, &p.OwnerID, &p.Name, &p.Description, &p.Job, &p.Visibility,
-		&p.Framework.ID, &p.Framework.Version, &p.ForkedFromID,
+		&p.Framework.ID, &p.Framework.Version, &p.ForkedFromID, &p.StarCount,
 		&p.CreatedAt, &p.UpdatedAt)
 	if err != nil {
 		return nil, err

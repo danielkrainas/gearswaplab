@@ -126,7 +126,9 @@ const memberSince = computed(() => {
               <tbody>
                 <tr v-for="project in projects" :key="project.id">
                   <td>
-                    <span class="has-text-weight-medium">{{ project.name }}</span>
+                    <NuxtLink class="has-text-weight-medium" :to="`/projects/${project.id}`">
+                      {{ project.name }}
+                    </NuxtLink>
                     <span v-if="project.job" class="tag is-light ml-2">{{ project.job }}</span>
                   </td>
                   <td class="has-text-grey">
@@ -139,6 +141,9 @@ const memberSince = computed(() => {
                     >
                       {{ project.visibility }}
                     </span>
+                  </td>
+                  <td class="has-text-grey" :title="`${project.star_count} stars`">
+                    <span aria-hidden="true">★</span> {{ project.star_count }}
                   </td>
                 </tr>
               </tbody>

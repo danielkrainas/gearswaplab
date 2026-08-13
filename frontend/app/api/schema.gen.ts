@@ -258,6 +258,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{projectId}/star": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Star a project
+         * @description Adds the caller's star to any project they can see, their own included.
+         *     A user's star counts once, so starring a project that is already
+         *     starred changes nothing and still answers with the current state.
+         */
+        put: operations["starProject"];
+        post?: never;
+        /**
+         * Remove the caller's star from a project
+         * @description Removes the caller's star. Like starring, this is idempotent: a project
+         *     the caller has not starred answers with the unchanged state rather than
+         *     an error.
+         */
+        delete: operations["unstarProject"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{projectId}/modes": {
         parameters: {
             query?: never;
@@ -553,11 +583,25 @@ export interface components {
             framework: components["schemas"]["FrameworkRef"];
             /** Format: uuid */
             forked_from_id?: string;
+            /** @description How many users have starred this project */
+            star_count: number;
+            /** @description Whether the calling user has starred this project */
+            viewer_has_starred: boolean;
             tree?: components["schemas"]["CompositionTree"];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        /**
+         * @description One project's stars as the calling user sees them: the total, and
+         *     whether their own star is part of it.
+         */
+        ProjectStar: {
+            /** @description Whether the calling user has starred this project */
+            starred: boolean;
+            /** @description How many users have starred this project */
+            star_count: number;
         };
         CreateProjectRequest: {
             name: string;
@@ -1166,6 +1210,54 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    starProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The project's star state, as the caller sees it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectStar"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    unstarProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The project's star state, as the caller sees it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectStar"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };

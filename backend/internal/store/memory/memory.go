@@ -22,6 +22,9 @@ type Store struct {
 	identities map[identityKey]*store.Identity
 	tokens     map[uuid.UUID]*store.RefreshToken
 	projects   map[uuid.UUID]*store.Project
+	// stars is the set of (project, user) pairs, matching the composite
+	// primary key of the project_stars table: a user stars a project once.
+	stars map[starKey]time.Time
 	// lastTick keeps generated timestamps strictly increasing; see tick.
 	lastTick time.Time
 }
@@ -31,6 +34,11 @@ type identityKey struct {
 	providerUserID string
 }
 
+type starKey struct {
+	projectID uuid.UUID
+	userID    uuid.UUID
+}
+
 // New returns an empty Store.
 func New() *Store {
 	return &Store{
@@ -38,6 +46,7 @@ func New() *Store {
 		identities: map[identityKey]*store.Identity{},
 		tokens:     map[uuid.UUID]*store.RefreshToken{},
 		projects:   map[uuid.UUID]*store.Project{},
+		stars:      map[starKey]time.Time{},
 	}
 }
 

@@ -41,7 +41,7 @@ func (s *Store) CreateProject(_ context.Context, in store.NewProject) (*store.Pr
 		UpdatedAt:    now,
 	}
 	s.projects[project.ID] = project
-	return copyProject(project, true), nil
+	return s.copyProject(project, true), nil
 }
 
 // ProjectByID implements store.Store.
@@ -53,7 +53,7 @@ func (s *Store) ProjectByID(_ context.Context, id uuid.UUID) (*store.Project, er
 	if !ok {
 		return nil, store.ErrNotFound
 	}
-	return copyProject(project, true), nil
+	return s.copyProject(project, true), nil
 }
 
 // ListProjects implements store.Store.
@@ -94,7 +94,7 @@ func (s *Store) ListProjects(_ context.Context, query store.ProjectQuery) ([]sto
 
 	page := make([]store.Project, 0, len(matches))
 	for _, project := range matches {
-		page = append(page, *copyProject(project, query.IncludeTree))
+		page = append(page, *s.copyProject(project, query.IncludeTree))
 	}
 	return page, nil
 }
@@ -129,7 +129,7 @@ func (s *Store) UpdateProject(_ context.Context, id uuid.UUID, upd store.Project
 	}
 	project.UpdatedAt = s.tick()
 
-	return copyProject(project, true), nil
+	return s.copyProject(project, true), nil
 }
 
 // DeleteProject implements store.Store.
@@ -142,6 +142,14 @@ func (s *Store) DeleteProject(_ context.Context, id uuid.UUID) error {
 	}
 	delete(s.projects, id)
 
+	// A deleted project takes its stars with it, as the schema's ON DELETE
+	// CASCADE does.
+	for key := range s.stars {
+		if key.projectID == id {
+			delete(s.stars, key)
+		}
+	}
+
 	// A deleted project leaves its forks in place; they just lose the link,
 	// which is what the schema's ON DELETE SET NULL does.
 	for _, project := range s.projects {
@@ -150,6 +158,52 @@ func (s *Store) DeleteProject(_ context.Context, id uuid.UUID) error {
 		}
 	}
 	return nil
+}
+
+// SetProjectStar implements store.Store.
+func (s *Store) SetProjectStar(_ context.Context, projectID, userID uuid.UUID, starred bool) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if _, ok := s.projects[projectID]; !ok {
+		return 0, store.ErrNotFound
+	}
+
+	key := starKey{projectID: projectID, userID: userID}
+	if starred {
+		// Re-starring keeps the first star's timestamp: the map key is the
+		// whole record, so writing it twice is writing it once.
+		if _, ok := s.stars[key]; !ok {
+			s.stars[key] = s.tick()
+		}
+	} else {
+		delete(s.stars, key)
+	}
+	return s.countStarsLocked(projectID), nil
+}
+
+// StarredProjects implements store.Store.
+func (s *Store) StarredProjects(_ context.Context, userID uuid.UUID, projectIDs []uuid.UUID) (map[uuid.UUID]bool, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	starred := map[uuid.UUID]bool{}
+	for _, id := range projectIDs {
+		if _, ok := s.stars[starKey{projectID: id, userID: userID}]; ok {
+			starred[id] = true
+		}
+	}
+	return starred, nil
+}
+
+func (s *Store) countStarsLocked(projectID uuid.UUID) int {
+	count := 0
+	for key := range s.stars {
+		if key.projectID == projectID {
+			count++
+		}
+	}
+	return count
 }
 
 // tick returns a timestamp that is always strictly greater than the last one
@@ -178,11 +232,15 @@ func afterCursor(project *store.Project, cursor store.ProjectCursor) bool {
 	return strings.Compare(project.ID.String(), cursor.ID.String()) < 0
 }
 
-func copyProject(p *store.Project, withTree bool) *store.Project {
+// copyProject renders a stored project for a caller. The star count is counted
+// from the stars themselves rather than kept on the record, mirroring the SQL
+// implementation, where it is a subquery rather than a column.
+func (s *Store) copyProject(p *store.Project, withTree bool) *store.Project {
 	copied := *p
 	copied.Description = clone(p.Description)
 	copied.Job = clone(p.Job)
 	copied.ForkedFromID = cloneUUID(p.ForkedFromID)
+	copied.StarCount = s.countStarsLocked(p.ID)
 	copied.Tree = nil
 	if withTree {
 		copied.Tree = maps.Clone(p.Tree)

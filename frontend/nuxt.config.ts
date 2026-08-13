@@ -15,6 +15,7 @@ export default defineNuxtConfig({
   routeRules: {
     '/account': { ssr: false },
     '/account/**': { ssr: false },
+    '/projects/**': { ssr: false },
   },
 
   runtimeConfig: {

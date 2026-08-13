@@ -88,6 +88,23 @@ type UpdateInput struct {
 	Tree        map[string]any
 }
 
+// View is a project as one viewer sees it: the stored record plus the facts
+// that depend on who is asking.
+type View struct {
+	store.Project
+	// ViewerHasStarred reports whether the viewer's own star is among the
+	// project's StarCount.
+	ViewerHasStarred bool
+}
+
+// Stars is the star state of one project for one viewer.
+type Stars struct {
+	// Starred reports whether the viewer has starred the project.
+	Starred bool
+	// Count is how many users have starred it, the viewer included.
+	Count int
+}
+
 // ListInput selects a page of projects.
 type ListInput struct {
 	// Owner filters by owner. Nil means everything the viewer can see.
@@ -101,12 +118,12 @@ type ListInput struct {
 // Page is one page of projects. Items carry no composition tree — a list of
 // trees would be large and is never what a list view needs.
 type Page struct {
-	Items      []store.Project
+	Items      []View
 	NextCursor string
 }
 
 // Create makes a new project owned by the caller.
-func (s *Service) Create(ctx context.Context, ownerID uuid.UUID, in CreateInput) (*store.Project, error) {
+func (s *Service) Create(ctx context.Context, ownerID uuid.UUID, in CreateInput) (*View, error) {
 	name, err := normalizeName(in.Name)
 	if err != nil {
 		return nil, err
@@ -123,7 +140,7 @@ func (s *Service) Create(ctx context.Context, ownerID uuid.UUID, in CreateInput)
 		visibility = *in.Visibility
 	}
 
-	return s.store.CreateProject(ctx, store.NewProject{
+	project, err := s.store.CreateProject(ctx, store.NewProject{
 		OwnerID:     ownerID,
 		Name:        name,
 		Description: in.Description,
@@ -133,10 +150,26 @@ func (s *Service) Create(ctx context.Context, ownerID uuid.UUID, in CreateInput)
 		// A new project starts with an empty tree; the editor fills it in.
 		Tree: map[string]any{},
 	})
+	if err != nil {
+		return nil, err
+	}
+	// Nobody can have starred a project that did not exist a moment ago, so
+	// there is nothing to look up.
+	return &View{Project: *project}, nil
 }
 
 // Get returns a project the viewer is allowed to read, tree included.
-func (s *Service) Get(ctx context.Context, viewerID, id uuid.UUID) (*store.Project, error) {
+func (s *Service) Get(ctx context.Context, viewerID, id uuid.UUID) (*View, error) {
+	project, err := s.get(ctx, viewerID, id)
+	if err != nil {
+		return nil, err
+	}
+	return s.viewFor(ctx, viewerID, project)
+}
+
+// get resolves a project the viewer may read, without the viewer-dependent
+// decoration Get adds.
+func (s *Service) get(ctx context.Context, viewerID, id uuid.UUID) (*store.Project, error) {
 	project, err := s.store.ProjectByID(ctx, id)
 	if errors.Is(err, store.ErrNotFound) {
 		return nil, ErrNotFound
@@ -183,17 +216,22 @@ func (s *Service) List(ctx context.Context, viewerID uuid.UUID, in ListInput) (*
 		return nil, err
 	}
 
-	page := &Page{Items: rows}
+	nextCursor := ""
 	if len(rows) > limit {
-		page.Items = rows[:limit]
-		last := page.Items[len(page.Items)-1]
-		page.NextCursor = encodeCursor(store.ProjectCursor{UpdatedAt: last.UpdatedAt, ID: last.ID})
+		rows = rows[:limit]
+		last := rows[len(rows)-1]
+		nextCursor = encodeCursor(store.ProjectCursor{UpdatedAt: last.UpdatedAt, ID: last.ID})
 	}
-	return page, nil
+
+	items, err := s.viewsFor(ctx, viewerID, rows)
+	if err != nil {
+		return nil, err
+	}
+	return &Page{Items: items, NextCursor: nextCursor}, nil
 }
 
 // Update changes a project the caller owns.
-func (s *Service) Update(ctx context.Context, viewerID, id uuid.UUID, in UpdateInput) (*store.Project, error) {
+func (s *Service) Update(ctx context.Context, viewerID, id uuid.UUID, in UpdateInput) (*View, error) {
 	if err := s.requireOwner(ctx, viewerID, id); err != nil {
 		return nil, err
 	}
@@ -228,7 +266,10 @@ func (s *Service) Update(ctx context.Context, viewerID, id uuid.UUID, in UpdateI
 	if errors.Is(err, store.ErrNotFound) {
 		return nil, ErrNotFound
 	}
-	return project, err
+	if err != nil {
+		return nil, err
+	}
+	return s.viewFor(ctx, viewerID, project)
 }
 
 // Delete removes a project the caller owns.
@@ -248,8 +289,8 @@ func (s *Service) Delete(ctx context.Context, viewerID, id uuid.UUID) error {
 // Fork copies a project the caller can see into their own account. The copy is
 // always private, whatever the source was: publishing is a decision the new
 // owner makes for themselves.
-func (s *Service) Fork(ctx context.Context, viewerID, id uuid.UUID, name *string) (*store.Project, error) {
-	source, err := s.Get(ctx, viewerID, id)
+func (s *Service) Fork(ctx context.Context, viewerID, id uuid.UUID, name *string) (*View, error) {
+	source, err := s.get(ctx, viewerID, id)
 	if err != nil {
 		return nil, err
 	}
@@ -263,7 +304,7 @@ func (s *Service) Fork(ctx context.Context, viewerID, id uuid.UUID, name *string
 	}
 
 	sourceID := source.ID
-	return s.store.CreateProject(ctx, store.NewProject{
+	fork, err := s.store.CreateProject(ctx, store.NewProject{
 		OwnerID:      viewerID,
 		Name:         forkName,
 		Description:  source.Description,
@@ -273,6 +314,62 @@ func (s *Service) Fork(ctx context.Context, viewerID, id uuid.UUID, name *string
 		ForkedFromID: &sourceID,
 		Tree:         source.Tree,
 	})
+	if err != nil {
+		return nil, err
+	}
+	// Stars belong to the project that earned them: a fork starts at zero.
+	return &View{Project: *fork}, nil
+}
+
+// SetStar adds or removes the caller's star on a project they can see, their
+// own included, and returns the resulting state. Starring is idempotent — a
+// user's star counts once — so a repeated call is not an error, which is what
+// lets a client retry a toggle without inventing a state.
+func (s *Service) SetStar(ctx context.Context, viewerID, id uuid.UUID, starred bool) (*Stars, error) {
+	// Resolving the project first is what applies the visibility rule: a
+	// private project the caller cannot see reports ErrNotFound rather than
+	// quietly accepting a star on something they were never shown.
+	if _, err := s.get(ctx, viewerID, id); err != nil {
+		return nil, err
+	}
+
+	count, err := s.store.SetProjectStar(ctx, id, viewerID, starred)
+	if errors.Is(err, store.ErrNotFound) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &Stars{Starred: starred, Count: count}, nil
+}
+
+// viewFor decorates one project with the viewer's own star.
+func (s *Service) viewFor(ctx context.Context, viewerID uuid.UUID, project *store.Project) (*View, error) {
+	starred, err := s.store.StarredProjects(ctx, viewerID, []uuid.UUID{project.ID})
+	if err != nil {
+		return nil, err
+	}
+	return &View{Project: *project, ViewerHasStarred: starred[project.ID]}, nil
+}
+
+// viewsFor decorates a page of projects with the viewer's own stars, asking
+// for all of them at once rather than once per row.
+func (s *Service) viewsFor(ctx context.Context, viewerID uuid.UUID, rows []store.Project) ([]View, error) {
+	ids := make([]uuid.UUID, len(rows))
+	for i := range rows {
+		ids[i] = rows[i].ID
+	}
+
+	starred, err := s.store.StarredProjects(ctx, viewerID, ids)
+	if err != nil {
+		return nil, err
+	}
+
+	views := make([]View, len(rows))
+	for i := range rows {
+		views[i] = View{Project: rows[i], ViewerHasStarred: starred[rows[i].ID]}
+	}
+	return views, nil
 }
 
 // requireOwner resolves a project and checks the caller may change it. A

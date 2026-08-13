@@ -38,6 +38,7 @@ A Project is one complete GearSwap configuration (typically one job).
 - Has `visibility`: `private` (default) or `public`.
 - Public projects can be viewed by anyone and forked (copied into the viewer’s account as a new private project).
 - Pinned to a **framework target** (`id` + `version`), e.g. `{ id: "snugswap", version: "1.0.0" }`.
+- Can be **starred** by any user who can see it, their own included. A user's star counts once, so the count is a headcount rather than a score, and a fork starts at zero.
 - Contains:
   - Mode definitions
   - The composition tree (registrations + gear logic)
@@ -153,6 +154,7 @@ Described in §3.7. Round-trips cleanly between the visual slot list and a Lua t
 
 - Projects and recipes have `private` | `public` visibility.
 - Public items are readable by anyone and can be forked.
+- Stars follow visibility: a project can only be starred by someone who can already see it, so a private project is only ever starred by its owner.
 - Account-wide named gearsets are private to the owner by default (individual visibility can be added later if needed).
 
 ## 6. Authentication & Authorization

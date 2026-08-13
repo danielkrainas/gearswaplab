@@ -184,6 +184,45 @@ func (h *Handler) ForkProject(ctx context.Context, request api.ForkProjectReques
 	return api.ForkProject201JSONResponse(apiProjectWithTree(project)), nil
 }
 
+// StarProject adds the caller's star to a project they can see.
+func (h *Handler) StarProject(ctx context.Context, request api.StarProjectRequestObject) (api.StarProjectResponseObject, error) {
+	stars, err := h.setStar(ctx, request.ProjectId, true)
+	switch {
+	case errors.Is(err, projects.ErrNotFound):
+		return api.StarProject404JSONResponse{NotFoundJSONResponse: notFound()}, nil
+	case err != nil:
+		return nil, err
+	}
+	return api.StarProject200JSONResponse(*stars), nil
+}
+
+// UnstarProject removes the caller's star from a project.
+func (h *Handler) UnstarProject(ctx context.Context, request api.UnstarProjectRequestObject) (api.UnstarProjectResponseObject, error) {
+	stars, err := h.setStar(ctx, request.ProjectId, false)
+	switch {
+	case errors.Is(err, projects.ErrNotFound):
+		return api.UnstarProject404JSONResponse{NotFoundJSONResponse: notFound()}, nil
+	case err != nil:
+		return nil, err
+	}
+	return api.UnstarProject200JSONResponse(*stars), nil
+}
+
+// setStar is the half of starring and unstarring that does not depend on which
+// of the two was asked for.
+func (h *Handler) setStar(ctx context.Context, projectID uuid.UUID, starred bool) (*api.ProjectStar, error) {
+	principal, err := auth.Require(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	stars, err := h.projects.SetStar(ctx, principal.UserID, projectID, starred)
+	if err != nil {
+		return nil, err
+	}
+	return &api.ProjectStar{Starred: stars.Starred, StarCount: stars.Count}, nil
+}
+
 // parseOwner resolves the `owner` filter, which is either the literal `me` or
 // a user id.
 func parseOwner(owner string, viewerID uuid.UUID) (*uuid.UUID, error) {
@@ -235,7 +274,7 @@ func notOwner() api.ForbiddenJSONResponse {
 
 // apiProject renders a project without its composition tree, for list
 // responses.
-func apiProject(project *store.Project) api.Project {
+func apiProject(project *projects.View) api.Project {
 	return api.Project{
 		Id:          project.ID,
 		OwnerId:     project.OwnerID,
@@ -247,14 +286,16 @@ func apiProject(project *store.Project) api.Project {
 			Id:      project.Framework.ID,
 			Version: project.Framework.Version,
 		},
-		ForkedFromId: project.ForkedFromID,
-		CreatedAt:    project.CreatedAt,
-		UpdatedAt:    project.UpdatedAt,
+		ForkedFromId:     project.ForkedFromID,
+		StarCount:        project.StarCount,
+		ViewerHasStarred: project.ViewerHasStarred,
+		CreatedAt:        project.CreatedAt,
+		UpdatedAt:        project.UpdatedAt,
 	}
 }
 
 // apiProjectWithTree renders a project including its composition tree.
-func apiProjectWithTree(project *store.Project) api.Project {
+func apiProjectWithTree(project *projects.View) api.Project {
 	out := apiProject(project)
 	tree := api.CompositionTree(project.Tree)
 	if tree == nil {

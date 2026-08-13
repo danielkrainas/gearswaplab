@@ -381,6 +381,44 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /projects/{projectId}/star:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    put:
+      tags: [projects]
+      operationId: starProject
+      summary: Star a project
+      description: |
+        Adds the caller's star to any project they can see, their own included.
+        A user's star counts once, so starring a project that is already
+        starred changes nothing and still answers with the current state.
+      responses:
+        "200":
+          description: The project's star state, as the caller sees it
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectStar"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [projects]
+      operationId: unstarProject
+      summary: Remove the caller's star from a project
+      description: |
+        Removes the caller's star. Like starring, this is idempotent: a project
+        the caller has not starred answers with the unchanged state rather than
+        an error.
+      responses:
+        "200":
+          description: The project's star state, as the caller sees it
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectStar"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   # ----------------------------------------------------------------- modes --
   /projects/{projectId}/modes:
     parameters:
@@ -967,7 +1005,8 @@ components:
         file needs — modes, gearsets, and the composition tree — belongs to the
         project, and codegen emits it as one self-contained document.
       required:
-        [id, owner_id, name, visibility, framework, created_at, updated_at]
+        [id, owner_id, name, visibility, framework, star_count,
+         viewer_has_starred, created_at, updated_at]
       properties:
         id:
           type: string
@@ -989,6 +1028,12 @@ components:
         forked_from_id:
           type: string
           format: uuid
+        star_count:
+          type: integer
+          description: How many users have starred this project
+        viewer_has_starred:
+          type: boolean
+          description: Whether the calling user has starred this project
         tree:
           $ref: "#/components/schemas/CompositionTree"
         created_at:
@@ -997,6 +1042,20 @@ components:
         updated_at:
           type: string
           format: date-time
+
+    ProjectStar:
+      type: object
+      description: |
+        One project's stars as the calling user sees them: the total, and
+        whether their own star is part of it.
+      required: [starred, star_count]
+      properties:
+        starred:
+          type: boolean
+          description: Whether the calling user has starred this project
+        star_count:
+          type: integer
+          description: How many users have starred this project
 
     CreateProjectRequest:
       type: object
