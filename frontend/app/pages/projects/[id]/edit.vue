@@ -1,0 +1,806 @@
+<script setup lang="ts">
+import { errorCode, errorMessage, type Mode, type Project } from '~/api/client'
+import {
+  REGISTRATION_PHASES,
+  describeRegistration,
+  emptyTree,
+  newId,
+  newRegistration,
+  normalizeTree,
+  trimTree,
+  type CompositionTree,
+  type GearExpression,
+  type Registration,
+  type RegistrationPhase,
+  type SlotMap,
+} from '~/lib/tree'
+
+/**
+ * The project editor: the composition tree, the project's modes, and its
+ * job-scoped gear sets, as three tabs over one project.
+ *
+ * Each tab is edited locally and saved on its own, because each is a
+ * different resource on the API — the tree travels as one document on the
+ * project, modes are written as a whole list, and gear sets are individual
+ * resources. Nothing is written as you type: what is on screen is a draft
+ * until it is saved, and the header says when a draft has diverged.
+ */
+definePageMeta({ middleware: 'auth' })
+
+const route = useRoute()
+const router = useRouter()
+const api = useApi()
+const auth = useAuthStore()
+
+const projectId = computed(() => String(route.params.id))
+
+type Tab = 'flow' | 'modes' | 'gearsets'
+
+const TABS: { value: Tab; label: string }[] = [
+  { value: 'flow', label: 'Flow' },
+  { value: 'modes', label: 'Modes' },
+  { value: 'gearsets', label: 'Gear sets' },
+]
+
+const tab = ref<Tab>(TABS.some((entry) => entry.value === route.query.tab)
+  ? (route.query.tab as Tab)
+  : 'flow')
+
+// The tab lives in the URL so a reload, a bookmark, or a shared link comes
+// back to the same place.
+watch(tab, (value) => {
+  router.replace({ query: { ...route.query, tab: value } })
+})
+
+const state = ref<'loading' | 'ok' | 'missing' | 'error'>('loading')
+const loadError = ref('')
+const project = ref<Project | null>(null)
+
+const isOwner = computed(
+  () => project.value !== null && project.value.owner_id === auth.user?.id,
+)
+
+useHead(() => ({ title: project.value ? `Editing ${project.value.name}` : 'Editor' }))
+
+/* ----------------------------------------------------------------- flow -- */
+
+const tree = ref<CompositionTree>(emptyTree())
+/** The tree as it was last known to be stored, for change detection. */
+const storedTree = ref(JSON.stringify(emptyTree()))
+const flowDirty = computed(() => JSON.stringify(tree.value) !== storedTree.value)
+
+const newPhase = ref<RegistrationPhase>('idle')
+const newKey = ref('')
+const newPhaseTakesKey = computed(
+  () => REGISTRATION_PHASES.find((entry) => entry.value === newPhase.value)?.takesKey ?? false,
+)
+
+function addRegistration() {
+  const key = newPhaseTakesKey.value ? newKey.value.trim() : ''
+  tree.value = {
+    ...tree.value,
+    registrations: [...tree.value.registrations, newRegistration(newPhase.value, key || undefined)],
+  }
+  newKey.value = ''
+}
+
+function updateRegistration(index: number, patch: Partial<Registration>) {
+  tree.value = {
+    ...tree.value,
+    registrations: tree.value.registrations.map((registration, i) =>
+      i === index ? { ...registration, ...patch } : registration,
+    ),
+  }
+}
+
+function setRegistrationGear(index: number, gear: GearExpression) {
+  updateRegistration(index, { gear })
+}
+
+function removeRegistration(index: number) {
+  tree.value = {
+    ...tree.value,
+    registrations: tree.value.registrations.filter((_, i) => i !== index),
+  }
+}
+
+function phaseTakesKey(phase: RegistrationPhase): boolean {
+  return REGISTRATION_PHASES.find((entry) => entry.value === phase)?.takesKey ?? false
+}
+
+/* ---------------------------------------------------------------- modes -- */
+
+/**
+ * Modes carry a local id: the list is edited as a whole and written back as a
+ * whole, so rows need an identity of their own before the server has given
+ * them one.
+ */
+interface ModeDraft {
+  localId: string
+  name: string
+  description: string
+  kind: 'toggle' | 'enum'
+  values: string
+  initialValue: string
+}
+
+const modes = ref<ModeDraft[]>([])
+const storedModes = ref('[]')
+const modesDirty = computed(() => JSON.stringify(modes.value) !== storedModes.value)
+/** Set when the backend answers 501: these endpoints are not built yet. */
+const modesUnsupported = ref(false)
+
+/** Modes as the block editor wants them: a name and the values to branch on. */
+const modeOptions = computed(() =>
+  modes.value
+    .filter((mode) => mode.name.trim() !== '')
+    .map((mode) => ({ name: mode.name.trim(), values: splitValues(mode.values) })),
+)
+
+const modeProblems = computed(() => {
+  const problems: string[] = []
+  const seen = new Set<string>()
+
+  for (const mode of modes.value) {
+    const name = mode.name.trim()
+    if (name === '') {
+      problems.push('Every mode needs a name.')
+      continue
+    }
+    if (seen.has(name.toLowerCase())) {
+      problems.push(`More than one mode is called ${name}.`)
+    }
+    seen.add(name.toLowerCase())
+
+    if (splitValues(mode.values).length === 0) {
+      problems.push(`${name} needs at least one value.`)
+    }
+  }
+  return [...new Set(problems)]
+})
+
+function splitValues(values: string): string[] {
+  return values
+    .split(',')
+    .map((value) => value.trim())
+    .filter((value) => value !== '')
+}
+
+function addMode() {
+  modes.value = [
+    ...modes.value,
+    {
+      localId: newId(),
+      name: '',
+      description: '',
+      kind: 'toggle',
+      values: 'off, on',
+      initialValue: 'off',
+    },
+  ]
+}
+
+function updateMode(index: number, patch: Partial<ModeDraft>) {
+  modes.value = modes.value.map((mode, i) => (i === index ? { ...mode, ...patch } : mode))
+}
+
+/**
+ * Editing the values can invalidate the value the mode starts at. Rather than
+ * leave the field pointing at something that is no longer offered, it follows
+ * the list: keep it if it survived, otherwise start at the first value.
+ */
+function setModeValues(index: number, values: string) {
+  const mode = modes.value[index]
+  if (!mode) {
+    return
+  }
+
+  const available = splitValues(values)
+  const initialValue = available.includes(mode.initialValue)
+    ? mode.initialValue
+    : (available[0] ?? '')
+
+  updateMode(index, { values, initialValue })
+}
+
+/** A toggle is an enum of two values; changing kind offers the usual pair. */
+function changeModeKind(index: number, kind: 'toggle' | 'enum') {
+  const mode = modes.value[index]
+  if (!mode) {
+    return
+  }
+  const values = kind === 'toggle' && splitValues(mode.values).length !== 2 ? 'off, on' : mode.values
+  updateMode(index, { kind, values, initialValue: splitValues(values)[0] ?? '' })
+}
+
+function removeMode(index: number) {
+  modes.value = modes.value.filter((_, i) => i !== index)
+}
+
+function modeDraftsFrom(loaded: Mode[]): ModeDraft[] {
+  return loaded.map((mode) => ({
+    localId: mode.id,
+    name: mode.name,
+    description: mode.description ?? '',
+    kind: mode.kind,
+    values: mode.values.join(', '),
+    initialValue: mode.initial_value ?? mode.values[0] ?? '',
+  }))
+}
+
+/* ------------------------------------------------------------- gearsets -- */
+
+interface GearsetDraft {
+  localId: string
+  /** Present once the set exists on the server. */
+  serverId?: string
+  name: string
+  description: string
+  slots: SlotMap
+}
+
+const gearsets = ref<GearsetDraft[]>([])
+const storedGearsets = ref('[]')
+const gearsetsDirty = computed(() => JSON.stringify(gearsets.value) !== storedGearsets.value)
+const gearsetsUnsupported = ref(false)
+const editingGearset = ref('')
+
+const gearsetNames = computed(() =>
+  gearsets.value.map((gearset) => gearset.name.trim()).filter((name) => name !== ''),
+)
+
+function addGearset() {
+  const draft: GearsetDraft = { localId: newId(), name: '', description: '', slots: {} }
+  gearsets.value = [...gearsets.value, draft]
+  editingGearset.value = draft.localId
+}
+
+function updateGearset(index: number, patch: Partial<GearsetDraft>) {
+  gearsets.value = gearsets.value.map((gearset, i) =>
+    i === index ? { ...gearset, ...patch } : gearset,
+  )
+}
+
+function removeGearset(index: number) {
+  gearsets.value = gearsets.value.filter((_, i) => i !== index)
+}
+
+function slotCount(gearset: GearsetDraft): number {
+  return Object.keys(gearset.slots).length
+}
+
+/* ----------------------------------------------------------------- load -- */
+
+async function load() {
+  state.value = 'loading'
+  loadError.value = ''
+
+  const { data, error, response } = await api.GET('/projects/{projectId}', {
+    params: { path: { projectId: projectId.value } },
+  })
+  if (error) {
+    state.value = response?.status === 404 ? 'missing' : 'error'
+    loadError.value = errorMessage(error, 'Could not load the project')
+    return
+  }
+
+  project.value = data
+  tree.value = normalizeTree(data.tree)
+  storedTree.value = JSON.stringify(tree.value)
+  state.value = 'ok'
+
+  await Promise.all([loadModes(), loadGearsets()])
+}
+
+async function loadModes() {
+  const { data, error } = await api.GET('/projects/{projectId}/modes', {
+    params: { path: { projectId: projectId.value } },
+  })
+  if (error) {
+    modesUnsupported.value = errorCode(error) === 'not_implemented'
+    return
+  }
+
+  modes.value = modeDraftsFrom(data)
+  storedModes.value = JSON.stringify(modes.value)
+}
+
+async function loadGearsets() {
+  const { data, error } = await api.GET('/projects/{projectId}/gearsets', {
+    params: { path: { projectId: projectId.value } },
+  })
+  if (error) {
+    gearsetsUnsupported.value = errorCode(error) === 'not_implemented'
+    return
+  }
+
+  gearsets.value = data.map((gearset) => ({
+    localId: gearset.id,
+    serverId: gearset.id,
+    name: gearset.name,
+    description: gearset.description ?? '',
+    slots: gearset.slots,
+  }))
+  storedGearsets.value = JSON.stringify(gearsets.value)
+}
+
+onMounted(load)
+
+/* ----------------------------------------------------------------- save -- */
+
+const saving = ref(false)
+const saveError = ref('')
+const savedAt = ref('')
+
+const dirty = computed(() =>
+  tab.value === 'flow' ? flowDirty.value : tab.value === 'modes' ? modesDirty.value : gearsetsDirty.value,
+)
+
+const saveLabel = computed(() =>
+  tab.value === 'flow' ? 'Save flow' : tab.value === 'modes' ? 'Save modes' : 'Save gear sets',
+)
+
+const canSave = computed(() => {
+  if (!isOwner.value || saving.value || !dirty.value) {
+    return false
+  }
+  return tab.value !== 'modes' || modeProblems.value.length === 0
+})
+
+async function save() {
+  saving.value = true
+  saveError.value = ''
+
+  try {
+    if (tab.value === 'flow') {
+      await saveFlow()
+    } else if (tab.value === 'modes') {
+      await saveModes()
+    } else {
+      await saveGearsets()
+    }
+  } finally {
+    saving.value = false
+  }
+}
+
+async function saveFlow() {
+  const { data, error } = await api.PATCH('/projects/{projectId}', {
+    params: { path: { projectId: projectId.value } },
+    body: { tree: trimTree(tree.value) as unknown as Record<string, never> },
+  })
+  if (error) {
+    saveError.value = errorMessage(error, 'Could not save the flow')
+    return
+  }
+
+  project.value = data
+  // Save from what the server stored, so the next comparison is against the
+  // document that actually exists rather than the one we sent.
+  tree.value = normalizeTree(data.tree)
+  storedTree.value = JSON.stringify(tree.value)
+  markSaved()
+}
+
+async function saveModes() {
+  const body = modes.value.map((mode) => ({
+    name: mode.name.trim(),
+    kind: mode.kind,
+    values: splitValues(mode.values),
+    ...(mode.description.trim() ? { description: mode.description.trim() } : {}),
+    ...(mode.initialValue.trim() ? { initial_value: mode.initialValue.trim() } : {}),
+  }))
+
+  const { data, error } = await api.PUT('/projects/{projectId}/modes', {
+    params: { path: { projectId: projectId.value } },
+    body,
+  })
+  if (error) {
+    modesUnsupported.value = errorCode(error) === 'not_implemented'
+    saveError.value = errorMessage(error, 'Could not save the modes')
+    return
+  }
+
+  modes.value = modeDraftsFrom(data)
+  storedModes.value = JSON.stringify(modes.value)
+  markSaved()
+}
+
+/**
+ * Gear sets are individual resources, so this walks the list: new ones are
+ * created, existing ones are written back. The first failure stops the walk
+ * with whatever succeeded already saved — there is no transaction across
+ * resources to lean on.
+ */
+async function saveGearsets() {
+  const saved: GearsetDraft[] = []
+
+  for (const gearset of gearsets.value) {
+    const body = {
+      name: gearset.name.trim(),
+      slots: gearset.slots,
+      ...(gearset.description.trim() ? { description: gearset.description.trim() } : {}),
+    }
+
+    const { data, error } = gearset.serverId
+      ? await api.PATCH('/gearsets/{gearsetId}', {
+          params: { path: { gearsetId: gearset.serverId } },
+          body,
+        })
+      : await api.POST('/projects/{projectId}/gearsets', {
+          params: { path: { projectId: projectId.value } },
+          body,
+        })
+
+    if (error) {
+      gearsetsUnsupported.value = errorCode(error) === 'not_implemented'
+      saveError.value = errorMessage(error, `Could not save ${body.name || 'the gear set'}`)
+      gearsets.value = [...saved, ...gearsets.value.slice(saved.length)]
+      storedGearsets.value = ''
+      return
+    }
+
+    saved.push({
+      localId: data.id,
+      serverId: data.id,
+      name: data.name,
+      description: data.description ?? '',
+      slots: data.slots,
+    })
+  }
+
+  gearsets.value = saved
+  storedGearsets.value = JSON.stringify(saved)
+  markSaved()
+}
+
+function markSaved() {
+  savedAt.value = new Date().toLocaleTimeString()
+}
+</script>
+
+<template>
+  <section class="section">
+    <div class="container">
+      <p v-if="state === 'loading'" class="has-text-grey">Loading…</p>
+
+      <div v-else-if="state === 'missing'" class="content">
+        <h1 class="title is-4">No such project</h1>
+        <p class="has-text-grey">It may have been deleted, or it may be private to someone else.</p>
+        <NuxtLink class="button is-light" to="/account">Back to your account</NuxtLink>
+      </div>
+
+      <div v-else-if="state === 'error'" class="notification is-danger is-light" role="alert">
+        {{ loadError }}
+      </div>
+
+      <div v-else-if="project">
+        <div class="level mb-4">
+          <div class="level-left">
+            <div>
+              <p class="is-size-7 has-text-grey mb-1">
+                <NuxtLink :to="`/projects/${project.id}`">← {{ project.name }}</NuxtLink>
+              </p>
+              <h1 class="title is-4 mb-0">Editor</h1>
+            </div>
+          </div>
+
+          <div class="level-right">
+            <div class="is-flex is-align-items-center">
+              <span v-if="dirty" class="tag is-warning is-light mr-3">Unsaved changes</span>
+              <span v-else-if="savedAt" class="is-size-7 has-text-grey mr-3">
+                Saved at {{ savedAt }}
+              </span>
+
+              <button
+                class="button is-primary"
+                :class="{ 'is-loading': saving }"
+                :disabled="!canSave"
+                @click="save"
+              >
+                {{ saveLabel }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="!isOwner" class="notification is-warning is-light">
+          This project belongs to someone else, so it is read-only here. Fork it to make it
+          yours.
+        </div>
+
+        <div v-if="saveError" class="notification is-danger is-light" role="alert">
+          {{ saveError }}
+        </div>
+
+        <div class="tabs is-boxed">
+          <ul>
+            <li v-for="entry in TABS" :key="entry.value" :class="{ 'is-active': tab === entry.value }">
+              <a @click.prevent="tab = entry.value">{{ entry.label }}</a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- ------------------------------------------------------- flow -- -->
+        <div v-show="tab === 'flow'">
+          <div class="card mb-4">
+            <div class="card-content">
+              <div class="field is-grouped is-align-items-flex-end">
+                <div class="control">
+                  <label class="label is-small" for="new-phase">Registration</label>
+                  <div class="select is-small">
+                    <select id="new-phase" v-model="newPhase">
+                      <option v-for="phase in REGISTRATION_PHASES" :key="phase.value" :value="phase.value">
+                        {{ phase.label }}
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <div v-if="newPhaseTakesKey" class="control is-expanded">
+                  <label class="label is-small" for="new-key">Key (blank for the default)</label>
+                  <input
+                    id="new-key"
+                    v-model="newKey"
+                    class="input is-small"
+                    type="text"
+                    placeholder="e.g. Cure"
+                    @keyup.enter="addRegistration"
+                  >
+                </div>
+
+                <div class="control">
+                  <button class="button is-small is-primary is-light" @click="addRegistration">
+                    Add registration
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p v-if="tree.registrations.length === 0" class="has-text-grey">
+            No registrations yet. Add one above: each is an event — idle, a midcast, a weapon
+            skill — and the blocks under it decide what to wear for it.
+          </p>
+
+          <div
+            v-for="(registration, index) in tree.registrations"
+            :key="registration.id"
+            class="card block-hat mb-4"
+          >
+            <div class="card-content">
+              <div class="field is-grouped is-align-items-center mb-3">
+                <div class="control">
+                  <div class="select is-small">
+                    <select
+                      :value="registration.phase"
+                      aria-label="Phase"
+                      @change="
+                        updateRegistration(index, {
+                          phase: ($event.target as HTMLSelectElement).value as RegistrationPhase,
+                        })
+                      "
+                    >
+                      <option v-for="phase in REGISTRATION_PHASES" :key="phase.value" :value="phase.value">
+                        {{ phase.label }}
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <div v-if="phaseTakesKey(registration.phase)" class="control">
+                  <input
+                    class="input is-small"
+                    type="text"
+                    placeholder="Key (blank for the default)"
+                    :value="registration.key ?? ''"
+                    @input="
+                      updateRegistration(index, {
+                        key: ($event.target as HTMLInputElement).value || undefined,
+                      })
+                    "
+                  >
+                </div>
+
+                <div class="control is-expanded">
+                  <input
+                    class="input is-small"
+                    type="text"
+                    placeholder="Note (becomes a Lua comment)"
+                    :value="registration.description ?? ''"
+                    @input="
+                      updateRegistration(index, {
+                        description: ($event.target as HTMLInputElement).value || undefined,
+                      })
+                    "
+                  >
+                </div>
+
+                <div class="control">
+                  <button
+                    class="button is-small is-light"
+                    title="Remove this registration"
+                    @click="removeRegistration(index)"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+
+              <p class="is-size-7 has-text-grey mb-3">{{ describeRegistration(registration) }}</p>
+
+              <GearExpressionBlock
+                :model-value="registration.gear"
+                :modes="modeOptions"
+                :gearset-names="gearsetNames"
+                @update:model-value="setRegistrationGear(index, $event)"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- ------------------------------------------------------ modes -- -->
+        <div v-show="tab === 'modes'">
+          <div v-if="modesUnsupported" class="notification is-warning is-light">
+            The backend does not implement the mode endpoints yet, so modes edited here stay in
+            this browser. The flow tab can still branch on them.
+          </div>
+
+          <div v-if="modeProblems.length" class="notification is-danger is-light">
+            <p v-for="problem in modeProblems" :key="problem">{{ problem }}</p>
+          </div>
+
+          <div class="card">
+            <div class="card-content">
+              <p v-if="modes.length === 0" class="has-text-grey mb-4">
+                No modes yet. A mode is a value you cycle in game — an idle mode, a weapon skill
+                mode — that the flow can branch on.
+              </p>
+
+              <div v-for="(mode, index) in modes" :key="mode.localId" class="mode-row">
+                <div class="columns is-variable is-2">
+                  <div class="column is-3">
+                    <label class="label is-small mb-1">Name</label>
+                    <input
+                      class="input is-small"
+                      type="text"
+                      placeholder="IdleMode"
+                      :value="mode.name"
+                      @input="updateMode(index, { name: ($event.target as HTMLInputElement).value })"
+                    >
+                  </div>
+
+                  <div class="column is-2">
+                    <label class="label is-small mb-1">Kind</label>
+                    <div class="select is-small is-fullwidth">
+                      <select
+                        :value="mode.kind"
+                        @change="
+                          changeModeKind(
+                            index,
+                            ($event.target as HTMLSelectElement).value as 'toggle' | 'enum',
+                          )
+                        "
+                      >
+                        <option value="toggle">Toggle</option>
+                        <option value="enum">Enum</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="column is-4">
+                    <label class="label is-small mb-1">Values (comma separated)</label>
+                    <input
+                      class="input is-small"
+                      type="text"
+                      placeholder="Normal, DT, Refresh"
+                      :value="mode.values"
+                      @input="setModeValues(index, ($event.target as HTMLInputElement).value)"
+                    >
+                  </div>
+
+                  <div class="column is-2">
+                    <label class="label is-small mb-1">Starts at</label>
+                    <div class="select is-small is-fullwidth">
+                      <select
+                        :value="mode.initialValue"
+                        @change="
+                          updateMode(index, {
+                            initialValue: ($event.target as HTMLSelectElement).value,
+                          })
+                        "
+                      >
+                        <option v-for="value in splitValues(mode.values)" :key="value" :value="value">
+                          {{ value }}
+                        </option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="column is-1 is-flex is-align-items-flex-end">
+                    <button class="button is-small is-light" @click="removeMode(index)">✕</button>
+                  </div>
+                </div>
+
+                <input
+                  class="input is-small mb-4"
+                  type="text"
+                  placeholder="Description (optional)"
+                  :value="mode.description"
+                  @input="updateMode(index, { description: ($event.target as HTMLInputElement).value })"
+                >
+              </div>
+
+              <button class="button is-small is-primary is-light" @click="addMode">Add mode</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- --------------------------------------------------- gearsets -- -->
+        <div v-show="tab === 'gearsets'">
+          <div v-if="gearsetsUnsupported" class="notification is-warning is-light">
+            The backend does not implement the gear set endpoints yet, so sets defined here stay
+            in this browser. The flow tab can still reference them by name.
+          </div>
+
+          <p v-if="gearsets.length === 0" class="has-text-grey mb-4">
+            No gear sets yet. Name a set here and any block in the flow can reference it, so the
+            same gear is written once.
+          </p>
+
+          <div v-for="(gearset, index) in gearsets" :key="gearset.localId" class="card mb-3">
+            <div class="card-content">
+              <div class="field is-grouped is-align-items-center">
+                <div class="control is-expanded">
+                  <input
+                    class="input is-small"
+                    type="text"
+                    placeholder="Set name, e.g. cure"
+                    :value="gearset.name"
+                    @input="updateGearset(index, { name: ($event.target as HTMLInputElement).value })"
+                  >
+                </div>
+                <div class="control">
+                  <span class="tag is-light">{{ slotCount(gearset) }} slots</span>
+                </div>
+                <div class="control">
+                  <button
+                    class="button is-small is-light"
+                    @click="
+                      editingGearset = editingGearset === gearset.localId ? '' : gearset.localId
+                    "
+                  >
+                    {{ editingGearset === gearset.localId ? 'Done' : 'Edit gear' }}
+                  </button>
+                </div>
+                <div class="control">
+                  <button class="button is-small is-light" @click="removeGearset(index)">✕</button>
+                </div>
+              </div>
+
+              <div v-if="editingGearset === gearset.localId" class="mt-3">
+                <input
+                  class="input is-small mb-3"
+                  type="text"
+                  placeholder="Description (optional)"
+                  :value="gearset.description"
+                  @change="
+                    updateGearset(index, { description: ($event.target as HTMLInputElement).value })
+                  "
+                >
+                <GearSlotEditor
+                  :model-value="gearset.slots"
+                  @update:model-value="updateGearset(index, { slots: $event })"
+                />
+              </div>
+            </div>
+          </div>
+
+          <button class="button is-small is-primary is-light" @click="addGearset">
+            Add gear set
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+</template>

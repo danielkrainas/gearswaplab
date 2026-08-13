@@ -15,6 +15,10 @@ export type AuthTokens = components['schemas']['AuthTokens']
 export type ApiError = components['schemas']['Error']
 export type FrameworkTarget = components['schemas']['FrameworkTarget']
 export type Project = components['schemas']['Project']
+export type Mode = components['schemas']['Mode']
+export type ModeInput = components['schemas']['ModeInput']
+export type NamedGearset = components['schemas']['NamedGearset']
+export type NamedGearsetInput = components['schemas']['NamedGearsetInput']
 
 /** Creates a client with no credentials attached. */
 export function createApiClient(baseUrl: string): ApiClient {

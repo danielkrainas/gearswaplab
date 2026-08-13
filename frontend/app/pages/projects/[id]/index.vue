@@ -5,8 +5,12 @@ definePageMeta({ middleware: 'auth' })
 
 const route = useRoute()
 const api = useApi()
+const auth = useAuthStore()
 
 const projectId = computed(() => String(route.params.id))
+
+/** Only the owner can change a project, so only they are offered the editor. */
+const isOwner = computed(() => project.value?.owner_id === auth.user?.id)
 
 const state = ref<'loading' | 'ok' | 'missing' | 'error'>('loading')
 const loadError = ref('')
@@ -110,6 +114,14 @@ const updatedAt = computed(() =>
           </div>
 
           <div class="level-right">
+            <NuxtLink
+              v-if="isOwner"
+              class="button is-primary is-light mr-3"
+              :to="`/projects/${project.id}/edit`"
+            >
+              Open editor
+            </NuxtLink>
+
             <div class="field has-addons mb-0">
               <p class="control">
                 <button

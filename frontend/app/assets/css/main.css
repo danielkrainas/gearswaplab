@@ -94,3 +94,71 @@
 .page-footer {
   border-top: 1px solid var(--bulma-border-weak);
 }
+
+/*
+ * Editor blocks. Nesting is what carries meaning in the canvas, so each block
+ * is an indented panel with a coloured spine, and the hue says what kind of
+ * block it is — the same job the shape of a Scratch block does.
+ */
+.block-hat {
+  border-left: 4px solid hsl(var(--bulma-primary-h) var(--bulma-primary-s) 55%);
+}
+
+.block-node {
+  border: 1px solid var(--bulma-border-weak);
+  border-left: 3px solid var(--bulma-border);
+  border-radius: var(--bulma-radius);
+  background: var(--bulma-scheme-main-bis);
+  padding: 0.6rem 0.75rem;
+}
+
+.block-node.is-gearset {
+  border-left-color: hsl(200deg 70% 55%);
+}
+
+.block-node.is-named_gearset {
+  border-left-color: hsl(160deg 60% 45%);
+}
+
+.block-node.is-mode_switch {
+  border-left-color: hsl(35deg 85% 55%);
+}
+
+.block-node.is-when {
+  border-left-color: hsl(280deg 60% 60%);
+}
+
+.block-node.is-combine {
+  border-left-color: hsl(340deg 65% 60%);
+}
+
+.block-node.is-empty {
+  border-left-color: var(--bulma-border);
+}
+
+.block-node-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.block-node-note {
+  flex: 1 1 12rem;
+}
+
+.block-node-body:not(:empty) {
+  margin-top: 0.75rem;
+}
+
+/* A branch of a mode switch: its value, then the gear that value gets. */
+.block-branch {
+  border-left: 2px dashed var(--bulma-border);
+  padding-left: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.mode-row + .mode-row {
+  border-top: 1px solid var(--bulma-border-weak);
+  padding-top: 1rem;
+}
