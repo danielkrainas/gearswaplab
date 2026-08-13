@@ -302,7 +302,14 @@ export interface paths {
         /**
          * Replace the project's mode list
          * @description Modes are edited as a set in the mode editor, so the whole list is
-         *     written at once rather than one resource at a time.
+         *     written at once rather than one resource at a time. The stored list
+         *     becomes exactly the list sent, in the order sent, and the ids in the
+         *     response are the ids the modes now have — a mode is identified by its
+         *     name, which the composition tree refers to, not by an id that survives
+         *     a rewrite.
+         *
+         *     Names must be unique within the project, and a `toggle` carries
+         *     exactly two values.
          */
         put: operations["replaceProjectModes"];
         post?: never;
@@ -324,7 +331,11 @@ export interface paths {
         /** List job-scoped named gearsets */
         get: operations["listProjectGearsets"];
         put?: never;
-        /** Create a job-scoped named gearset */
+        /**
+         * Create a job-scoped named gearset
+         * @description Names are how the composition tree refers to a gearset, so they are
+         *     unique within their scope — here, within the project.
+         */
         post: operations["createProjectGearset"];
         delete?: never;
         options?: never;
@@ -342,7 +353,11 @@ export interface paths {
         /** List the caller's account-wide gearset library */
         get: operations["listLibraryGearsets"];
         put?: never;
-        /** Add a gearset to the account library */
+        /**
+         * Add a gearset to the account library
+         * @description Names are unique within their scope; for the library that scope is the
+         *     account, so one user's set name never collides with another's.
+         */
         post: operations["createLibraryGearset"];
         delete?: never;
         options?: never;
@@ -1375,6 +1390,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listLibraryGearsets: {
@@ -1401,6 +1417,7 @@ export interface operations {
                     "application/json": components["schemas"]["NamedGearsetPage"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
         };
     };
@@ -1428,6 +1445,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
         };
     };
     getGearset: {
@@ -1503,6 +1521,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listRecipes: {

@@ -147,11 +147,17 @@ func (s *Store) DeleteProject(_ context.Context, id uuid.UUID) error {
 	}
 	delete(s.projects, id)
 
-	// A deleted project takes its stars with it, as the schema's ON DELETE
-	// CASCADE does.
+	// A deleted project takes its stars, modes, and job-scoped gearsets with
+	// it, as the schema's ON DELETE CASCADE does.
 	for key := range s.stars {
 		if key.projectID == id {
 			delete(s.stars, key)
+		}
+	}
+	delete(s.modes, id)
+	for gearsetID, gearset := range s.gearsets {
+		if gearset.ProjectID != nil && *gearset.ProjectID == id {
+			delete(s.gearsets, gearsetID)
 		}
 	}
 

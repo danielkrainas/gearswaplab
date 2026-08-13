@@ -20,6 +20,9 @@ var (
 	// ErrIdentityTaken is returned when a provider account is already linked
 	// to a different user.
 	ErrIdentityTaken = errors.New("store: identity already linked")
+	// ErrNameTaken is returned when a name is already used by another record
+	// in the same scope.
+	ErrNameTaken = errors.New("store: name already used")
 )
 
 // Provider names an identity provider.
@@ -164,6 +167,114 @@ type ProjectQuery struct {
 	IncludeTree bool
 }
 
+// ModeKind distinguishes a two-state mode from a list of named values.
+type ModeKind string
+
+// Mode kinds.
+const (
+	ModeKindToggle ModeKind = "toggle"
+	ModeKindEnum   ModeKind = "enum"
+)
+
+// Valid reports whether k is a known kind.
+func (k ModeKind) Valid() bool {
+	return k == ModeKindToggle || k == ModeKindEnum
+}
+
+// Mode is one runtime value a player cycles in game, which the composition
+// tree branches on by name.
+type Mode struct {
+	ID           uuid.UUID
+	ProjectID    uuid.UUID
+	Name         string
+	Description  *string
+	Kind         ModeKind
+	Values       []string
+	InitialValue *string
+	CreatedAt    time.Time
+}
+
+// NewMode describes a mode to store. Modes are written as a whole list, so
+// there is no update form: the list sent becomes the list stored.
+type NewMode struct {
+	Name         string
+	Description  *string
+	Kind         ModeKind
+	Values       []string
+	InitialValue *string
+}
+
+// GearsetScope says where a named gearset lives, and so where its name is
+// looked up from the composition tree.
+type GearsetScope string
+
+// Gearset scopes.
+const (
+	GearsetScopeProject GearsetScope = "project"
+	GearsetScopeLibrary GearsetScope = "library"
+)
+
+// Gearset is a named set of equipment, either job-scoped or in the owner's
+// account-wide library. Slots is the slot-to-item map, stored as an opaque
+// JSON document in the same shape the API takes.
+type Gearset struct {
+	ID      uuid.UUID
+	OwnerID uuid.UUID
+	// ProjectID is set for a job-scoped gearset and nil for a library one.
+	ProjectID   *uuid.UUID
+	Name        string
+	Description *string
+	Tags        []string
+	Slots       map[string]any
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+// Scope reports which scope the gearset belongs to.
+func (g *Gearset) Scope() GearsetScope {
+	if g != nil && g.ProjectID != nil {
+		return GearsetScopeProject
+	}
+	return GearsetScopeLibrary
+}
+
+// NewGearset describes a gearset to create.
+type NewGearset struct {
+	OwnerID uuid.UUID
+	// ProjectID nil creates a library gearset.
+	ProjectID   *uuid.UUID
+	Name        string
+	Description *string
+	Tags        []string
+	Slots       map[string]any
+}
+
+// GearsetUpdate is a gearset's new state. Unlike the partial updates
+// elsewhere, every field is written: a gearset is edited as a whole set, so a
+// nil Description clears it rather than leaving it alone. Scope and owner are
+// absent because a gearset does not move.
+type GearsetUpdate struct {
+	Name        string
+	Description *string
+	Tags        []string
+	Slots       map[string]any
+}
+
+// GearsetCursor is the position of a keyset page of library gearsets.
+type GearsetCursor struct {
+	UpdatedAt time.Time
+	ID        uuid.UUID
+}
+
+// GearsetQuery selects a page of one owner's library gearsets.
+type GearsetQuery struct {
+	OwnerID uuid.UUID
+	// Tag narrows to gearsets carrying this tag.
+	Tag    *string
+	Limit  int
+	Cursor *GearsetCursor
+}
+
 // RefreshToken is one issued refresh token. Only the hash of the token value
 // is stored.
 type RefreshToken struct {
@@ -228,6 +339,30 @@ type Store interface {
 	// starred. Ids the user has not starred are absent from the result rather
 	// than present and false.
 	StarredProjects(ctx context.Context, userID uuid.UUID, projectIDs []uuid.UUID) (map[uuid.UUID]bool, error)
+
+	// ProjectModes returns a project's modes in the order they were stored.
+	ProjectModes(ctx context.Context, projectID uuid.UUID) ([]Mode, error)
+	// ReplaceProjectModes makes modes the project's whole mode list, in the
+	// order given, and returns what was stored. It returns ErrNameTaken if two
+	// modes in the list share a name.
+	ReplaceProjectModes(ctx context.Context, projectID uuid.UUID, modes []NewMode) ([]Mode, error)
+
+	// CreateGearset inserts a gearset, or returns ErrNameTaken if its scope
+	// already holds that name.
+	CreateGearset(ctx context.Context, in NewGearset) (*Gearset, error)
+	// GearsetByID returns a gearset, or ErrNotFound. It applies no visibility
+	// rules; the caller decides who may see it.
+	GearsetByID(ctx context.Context, id uuid.UUID) (*Gearset, error)
+	// ProjectGearsets returns a project's job-scoped gearsets, by name.
+	ProjectGearsets(ctx context.Context, projectID uuid.UUID) ([]Gearset, error)
+	// ListLibraryGearsets returns a page of one owner's library gearsets, most
+	// recently updated first.
+	ListLibraryGearsets(ctx context.Context, query GearsetQuery) ([]Gearset, error)
+	// UpdateGearset writes a gearset's new state, or returns ErrNotFound. It
+	// returns ErrNameTaken if the new name is already used in its scope.
+	UpdateGearset(ctx context.Context, id uuid.UUID, upd GearsetUpdate) (*Gearset, error)
+	// DeleteGearset removes a gearset, or returns ErrNotFound.
+	DeleteGearset(ctx context.Context, id uuid.UUID) error
 
 	// CreateRefreshToken records an issued token.
 	CreateRefreshToken(ctx context.Context, token RefreshToken) error

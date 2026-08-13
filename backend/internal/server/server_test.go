@@ -16,6 +16,7 @@ import (
 	"github.com/danielkrainas/gearswaplab/backend/internal/auth"
 	"github.com/danielkrainas/gearswaplab/backend/internal/config"
 	"github.com/danielkrainas/gearswaplab/backend/internal/frameworks"
+	"github.com/danielkrainas/gearswaplab/backend/internal/gearsets"
 	"github.com/danielkrainas/gearswaplab/backend/internal/handlers"
 	"github.com/danielkrainas/gearswaplab/backend/internal/projects"
 	"github.com/danielkrainas/gearswaplab/backend/internal/server"
@@ -87,6 +88,11 @@ func newTestServer(t *testing.T, checks ...handlers.Check) http.Handler {
 		t.Fatalf("project service: %v", err)
 	}
 
+	gearsetService, err := gearsets.NewService(dataStore, projectService)
+	if err != nil {
+		t.Fatalf("gearset service: %v", err)
+	}
+
 	h, err := server.New(server.Options{
 		Config: cfg,
 		Logger: discardLogger(),
@@ -95,6 +101,7 @@ func newTestServer(t *testing.T, checks ...handlers.Check) http.Handler {
 			Logger:   discardLogger(),
 			Auth:     service,
 			Projects: projectService,
+			Gearsets: gearsetService,
 			Checks:   checks,
 		}),
 		Verifier: service,
@@ -185,7 +192,7 @@ func TestListFrameworks(t *testing.T) {
 // than a bare Go error string.
 func TestUnimplementedOperationReturns501(t *testing.T) {
 	h, tokens := registerTestUser(t, "stub@example.com")
-	rec := doAuthed(t, h, http.MethodGet, "/v1/gearsets", "", tokens.AccessToken)
+	rec := doAuthed(t, h, http.MethodGet, "/v1/recipes", "", tokens.AccessToken)
 	if rec.Code != http.StatusNotImplemented {
 		t.Fatalf("status = %d, want 501 (body %q)", rec.Code, rec.Body.String())
 	}

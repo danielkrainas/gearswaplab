@@ -25,6 +25,10 @@ type Store struct {
 	// stars is the set of (project, user) pairs, matching the composite
 	// primary key of the project_stars table: a user stars a project once.
 	stars map[starKey]time.Time
+	// modes are keyed by project and kept in the order they were written, the
+	// way the SQL implementation orders them by position.
+	modes    map[uuid.UUID][]*store.Mode
+	gearsets map[uuid.UUID]*store.Gearset
 	// lastTick keeps generated timestamps strictly increasing; see tick.
 	lastTick time.Time
 }
@@ -47,6 +51,8 @@ func New() *Store {
 		tokens:     map[uuid.UUID]*store.RefreshToken{},
 		projects:   map[uuid.UUID]*store.Project{},
 		stars:      map[starKey]time.Time{},
+		modes:      map[uuid.UUID][]*store.Mode{},
+		gearsets:   map[uuid.UUID]*store.Gearset{},
 	}
 }
 

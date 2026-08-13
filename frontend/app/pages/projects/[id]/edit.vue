@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { errorCode, errorMessage, type Mode, type Project } from '~/api/client'
+import { errorMessage, type Mode, type NamedGearset, type Project } from '~/api/client'
 import {
   REGISTRATION_PHASES,
   describeRegistration,
@@ -127,8 +127,7 @@ interface ModeDraft {
 const modes = ref<ModeDraft[]>([])
 const storedModes = ref('[]')
 const modesDirty = computed(() => JSON.stringify(modes.value) !== storedModes.value)
-/** Set when the backend answers 501: these endpoints are not built yet. */
-const modesUnsupported = ref(false)
+const modesError = ref('')
 
 /** Modes as the block editor wants them: a name and the values to branch on. */
 const modeOptions = computed(() =>
@@ -152,8 +151,14 @@ const modeProblems = computed(() => {
     }
     seen.add(name.toLowerCase())
 
-    if (splitValues(mode.values).length === 0) {
+    const values = splitValues(mode.values)
+    if (values.length === 0) {
       problems.push(`${name} needs at least one value.`)
+    }
+    // A toggle is the two-state case; the API says so too, and finding that
+    // out from a 400 after typing a third value would be a poor way to learn.
+    if (mode.kind === 'toggle' && values.length !== 2) {
+      problems.push(`${name} is a toggle, so it needs exactly two values.`)
     }
   }
   return [...new Set(problems)]
@@ -241,13 +246,42 @@ interface GearsetDraft {
 
 const gearsets = ref<GearsetDraft[]>([])
 const storedGearsets = ref('[]')
-const gearsetsDirty = computed(() => JSON.stringify(gearsets.value) !== storedGearsets.value)
-const gearsetsUnsupported = ref(false)
+/**
+ * Gear sets are individual resources, so a set removed here is only gone once
+ * the server has been told. Their ids wait here until the tab is saved.
+ */
+const removedGearsetIds = ref<string[]>([])
+const gearsetsDirty = computed(
+  () => JSON.stringify(gearsets.value) !== storedGearsets.value || removedGearsetIds.value.length > 0,
+)
+const gearsetsError = ref('')
 const editingGearset = ref('')
 
 const gearsetNames = computed(() =>
   gearsets.value.map((gearset) => gearset.name.trim()).filter((name) => name !== ''),
 )
+
+/**
+ * What the API would refuse, said before the round trip: a set is referenced
+ * from the flow by name, so it needs one, and two sets cannot share it.
+ */
+const gearsetProblems = computed(() => {
+  const problems: string[] = []
+  const seen = new Set<string>()
+
+  for (const gearset of gearsets.value) {
+    const name = gearset.name.trim()
+    if (name === '') {
+      problems.push('Every gear set needs a name.')
+      continue
+    }
+    if (seen.has(name.toLowerCase())) {
+      problems.push(`More than one gear set is called ${name}.`)
+    }
+    seen.add(name.toLowerCase())
+  }
+  return [...new Set(problems)]
+})
 
 function addGearset() {
   const draft: GearsetDraft = { localId: newId(), name: '', description: '', slots: {} }
@@ -262,6 +296,10 @@ function updateGearset(index: number, patch: Partial<GearsetDraft>) {
 }
 
 function removeGearset(index: number) {
+  const gearset = gearsets.value[index]
+  if (gearset?.serverId) {
+    removedGearsetIds.value = [...removedGearsetIds.value, gearset.serverId]
+  }
   gearsets.value = gearsets.value.filter((_, i) => i !== index)
 }
 
@@ -297,10 +335,11 @@ async function loadModes() {
     params: { path: { projectId: projectId.value } },
   })
   if (error) {
-    modesUnsupported.value = errorCode(error) === 'not_implemented'
+    modesError.value = errorMessage(error, 'Could not load the modes')
     return
   }
 
+  modesError.value = ''
   modes.value = modeDraftsFrom(data)
   storedModes.value = JSON.stringify(modes.value)
 }
@@ -310,18 +349,24 @@ async function loadGearsets() {
     params: { path: { projectId: projectId.value } },
   })
   if (error) {
-    gearsetsUnsupported.value = errorCode(error) === 'not_implemented'
+    gearsetsError.value = errorMessage(error, 'Could not load the gear sets')
     return
   }
 
-  gearsets.value = data.map((gearset) => ({
+  gearsetsError.value = ''
+  gearsets.value = gearsetDraftsFrom(data)
+  storedGearsets.value = JSON.stringify(gearsets.value)
+  removedGearsetIds.value = []
+}
+
+function gearsetDraftsFrom(loaded: NamedGearset[]): GearsetDraft[] {
+  return loaded.map((gearset) => ({
     localId: gearset.id,
     serverId: gearset.id,
     name: gearset.name,
     description: gearset.description ?? '',
     slots: gearset.slots,
   }))
-  storedGearsets.value = JSON.stringify(gearsets.value)
 }
 
 onMounted(load)
@@ -344,7 +389,13 @@ const canSave = computed(() => {
   if (!isOwner.value || saving.value || !dirty.value) {
     return false
   }
-  return tab.value !== 'modes' || modeProblems.value.length === 0
+  if (tab.value === 'modes') {
+    return modeProblems.value.length === 0
+  }
+  if (tab.value === 'gearsets') {
+    return gearsetProblems.value.length === 0
+  }
+  return true
 })
 
 async function save() {
@@ -396,7 +447,6 @@ async function saveModes() {
     body,
   })
   if (error) {
-    modesUnsupported.value = errorCode(error) === 'not_implemented'
     saveError.value = errorMessage(error, 'Could not save the modes')
     return
   }
@@ -407,12 +457,28 @@ async function saveModes() {
 }
 
 /**
- * Gear sets are individual resources, so this walks the list: new ones are
- * created, existing ones are written back. The first failure stops the walk
- * with whatever succeeded already saved — there is no transaction across
- * resources to lean on.
+ * Gear sets are individual resources, so this walks the list: sets removed
+ * here are deleted, new ones are created, and the rest are written back.
+ *
+ * There is no transaction across resources to lean on, so a failure part-way
+ * leaves what already succeeded saved. The list is put back together from what
+ * did land plus what did not, which keeps the tab honest about what is still
+ * only in the browser.
  */
 async function saveGearsets() {
+  for (const gearsetId of removedGearsetIds.value) {
+    const { error, response } = await api.DELETE('/gearsets/{gearsetId}', {
+      params: { path: { gearsetId } },
+    })
+    // A set someone else already deleted is gone either way, which is the
+    // outcome this asked for.
+    if (error && response?.status !== 404) {
+      saveError.value = errorMessage(error, 'Could not remove a gear set')
+      return
+    }
+  }
+  removedGearsetIds.value = []
+
   const saved: GearsetDraft[] = []
 
   for (const gearset of gearsets.value) {
@@ -433,20 +499,13 @@ async function saveGearsets() {
         })
 
     if (error) {
-      gearsetsUnsupported.value = errorCode(error) === 'not_implemented'
       saveError.value = errorMessage(error, `Could not save ${body.name || 'the gear set'}`)
       gearsets.value = [...saved, ...gearsets.value.slice(saved.length)]
-      storedGearsets.value = ''
+      storedGearsets.value = JSON.stringify(saved)
       return
     }
 
-    saved.push({
-      localId: data.id,
-      serverId: data.id,
-      name: data.name,
-      description: data.description ?? '',
-      slots: data.slots,
-    })
+    saved.push(...gearsetDraftsFrom([data]))
   }
 
   gearsets.value = saved
@@ -641,9 +700,8 @@ function markSaved() {
 
         <!-- ------------------------------------------------------ modes -- -->
         <div v-show="tab === 'modes'">
-          <div v-if="modesUnsupported" class="notification is-warning is-light">
-            The backend does not implement the mode endpoints yet, so modes edited here stay in
-            this browser. The flow tab can still branch on them.
+          <div v-if="modesError" class="notification is-danger is-light" role="alert">
+            {{ modesError }}
           </div>
 
           <div v-if="modeProblems.length" class="notification is-danger is-light">
@@ -738,9 +796,12 @@ function markSaved() {
 
         <!-- --------------------------------------------------- gearsets -- -->
         <div v-show="tab === 'gearsets'">
-          <div v-if="gearsetsUnsupported" class="notification is-warning is-light">
-            The backend does not implement the gear set endpoints yet, so sets defined here stay
-            in this browser. The flow tab can still reference them by name.
+          <div v-if="gearsetsError" class="notification is-danger is-light" role="alert">
+            {{ gearsetsError }}
+          </div>
+
+          <div v-if="gearsetProblems.length" class="notification is-danger is-light">
+            <p v-for="problem in gearsetProblems" :key="problem">{{ problem }}</p>
           </div>
 
           <p v-if="gearsets.length === 0" class="has-text-grey mb-4">

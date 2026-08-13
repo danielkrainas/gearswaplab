@@ -11,46 +11,6 @@ import (
 // each stub as its slice of the backend lands (see DESIGN.md §11) rather than
 // deleting it from the spec.
 
-// --------------------------------------------------------------- modes ----
-
-func (h *Handler) ListProjectModes(context.Context, api.ListProjectModesRequestObject) (api.ListProjectModesResponseObject, error) {
-	return nil, api.ErrNotImplemented
-}
-
-func (h *Handler) ReplaceProjectModes(context.Context, api.ReplaceProjectModesRequestObject) (api.ReplaceProjectModesResponseObject, error) {
-	return nil, api.ErrNotImplemented
-}
-
-// ------------------------------------------------------------ gearsets ----
-
-func (h *Handler) ListProjectGearsets(context.Context, api.ListProjectGearsetsRequestObject) (api.ListProjectGearsetsResponseObject, error) {
-	return nil, api.ErrNotImplemented
-}
-
-func (h *Handler) CreateProjectGearset(context.Context, api.CreateProjectGearsetRequestObject) (api.CreateProjectGearsetResponseObject, error) {
-	return nil, api.ErrNotImplemented
-}
-
-func (h *Handler) ListLibraryGearsets(context.Context, api.ListLibraryGearsetsRequestObject) (api.ListLibraryGearsetsResponseObject, error) {
-	return nil, api.ErrNotImplemented
-}
-
-func (h *Handler) CreateLibraryGearset(context.Context, api.CreateLibraryGearsetRequestObject) (api.CreateLibraryGearsetResponseObject, error) {
-	return nil, api.ErrNotImplemented
-}
-
-func (h *Handler) GetGearset(context.Context, api.GetGearsetRequestObject) (api.GetGearsetResponseObject, error) {
-	return nil, api.ErrNotImplemented
-}
-
-func (h *Handler) UpdateGearset(context.Context, api.UpdateGearsetRequestObject) (api.UpdateGearsetResponseObject, error) {
-	return nil, api.ErrNotImplemented
-}
-
-func (h *Handler) DeleteGearset(context.Context, api.DeleteGearsetRequestObject) (api.DeleteGearsetResponseObject, error) {
-	return nil, api.ErrNotImplemented
-}
-
 // ------------------------------------------------------------- recipes ----
 
 func (h *Handler) ListRecipes(context.Context, api.ListRecipesRequestObject) (api.ListRecipesResponseObject, error) {

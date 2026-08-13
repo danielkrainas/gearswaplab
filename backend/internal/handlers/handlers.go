@@ -14,6 +14,7 @@ import (
 	"github.com/danielkrainas/gearswaplab/backend/internal/auth"
 	"github.com/danielkrainas/gearswaplab/backend/internal/config"
 	"github.com/danielkrainas/gearswaplab/backend/internal/frameworks"
+	"github.com/danielkrainas/gearswaplab/backend/internal/gearsets"
 	"github.com/danielkrainas/gearswaplab/backend/internal/projects"
 )
 
@@ -30,6 +31,7 @@ type Handler struct {
 	logger   *slog.Logger
 	auth     *auth.Service
 	projects *projects.Service
+	gearsets *gearsets.Service
 	catalog  *frameworks.Catalog
 	checks   []Check
 }
@@ -42,6 +44,8 @@ type Options struct {
 	Auth *auth.Service
 	// Projects backs the project endpoints.
 	Projects *projects.Service
+	// Gearsets backs the named gearset endpoints, in both scopes.
+	Gearsets *gearsets.Service
 	// Checks are run by the readiness probe.
 	Checks []Check
 }
@@ -56,6 +60,7 @@ func New(opts Options) *Handler {
 		logger:   opts.Logger,
 		auth:     opts.Auth,
 		projects: opts.Projects,
+		gearsets: opts.Gearsets,
 		catalog:  frameworks.Default(),
 		checks:   opts.Checks,
 	}

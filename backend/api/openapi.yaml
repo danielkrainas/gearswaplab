@@ -456,7 +456,14 @@ paths:
       summary: Replace the project's mode list
       description: |
         Modes are edited as a set in the mode editor, so the whole list is
-        written at once rather than one resource at a time.
+        written at once rather than one resource at a time. The stored list
+        becomes exactly the list sent, in the order sent, and the ids in the
+        response are the ids the modes now have — a mode is identified by its
+        name, which the composition tree refers to, not by an id that survives
+        a rewrite.
+
+        Names must be unique within the project, and a `toggle` carries
+        exactly two values.
       requestBody:
         required: true
         content:
@@ -501,6 +508,9 @@ paths:
       tags: [gearsets]
       operationId: createProjectGearset
       summary: Create a job-scoped named gearset
+      description: |
+        Names are how the composition tree refers to a gearset, so they are
+        unique within their scope — here, within the project.
       requestBody:
         required: true
         content:
@@ -517,6 +527,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
 
   /gearsets:
     get:
@@ -536,11 +547,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/NamedGearsetPage"
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
     post:
       tags: [gearsets]
       operationId: createLibraryGearset
       summary: Add a gearset to the account library
+      description: |
+        Names are unique within their scope; for the library that scope is the
+        account, so one user's set name never collides with another's.
       requestBody:
         required: true
         content:
@@ -556,6 +571,7 @@ paths:
                 $ref: "#/components/schemas/NamedGearset"
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { $ref: "#/components/responses/Conflict" }
 
   /gearsets/{gearsetId}:
     parameters:
@@ -593,6 +609,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
     delete:
       tags: [gearsets]
       operationId: deleteGearset

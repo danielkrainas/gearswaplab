@@ -8,16 +8,14 @@ package projects
 
 import (
 	"context"
-	"encoding/base64"
 	"errors"
 	"fmt"
-	"strconv"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/danielkrainas/gearswaplab/backend/internal/frameworks"
+	"github.com/danielkrainas/gearswaplab/backend/internal/paging"
 	"github.com/danielkrainas/gearswaplab/backend/internal/store"
 )
 
@@ -36,7 +34,7 @@ var (
 	// ErrInvalidVisibility means the visibility is not one this API knows.
 	ErrInvalidVisibility = errors.New("projects: invalid visibility")
 	// ErrInvalidCursor means the paging cursor was not one we issued.
-	ErrInvalidCursor = errors.New("projects: invalid cursor")
+	ErrInvalidCursor = paging.ErrInvalidCursor
 )
 
 // Name length bounds, mirroring the OpenAPI schema.
@@ -242,7 +240,7 @@ func (s *Service) List(ctx context.Context, viewerID uuid.UUID, in ListInput) (*
 
 // Update changes a project the caller owns.
 func (s *Service) Update(ctx context.Context, viewerID, id uuid.UUID, in UpdateInput) (*View, error) {
-	if err := s.requireOwner(ctx, viewerID, id); err != nil {
+	if err := s.RequireOwner(ctx, viewerID, id); err != nil {
 		return nil, err
 	}
 
@@ -284,7 +282,7 @@ func (s *Service) Update(ctx context.Context, viewerID, id uuid.UUID, in UpdateI
 
 // Delete removes a project the caller owns.
 func (s *Service) Delete(ctx context.Context, viewerID, id uuid.UUID) error {
-	if err := s.requireOwner(ctx, viewerID, id); err != nil {
+	if err := s.RequireOwner(ctx, viewerID, id); err != nil {
 		return err
 	}
 	if err := s.store.DeleteProject(ctx, id); err != nil {
@@ -382,10 +380,18 @@ func (s *Service) viewsFor(ctx context.Context, viewerID uuid.UUID, rows []store
 	return views, nil
 }
 
-// requireOwner resolves a project and checks the caller may change it. A
+// RequireVisible reports whether the viewer may read a project, answering
+// ErrNotFound when they may not. Resources that hang off a project — modes,
+// job-scoped gearsets — read through this rather than repeating the rule.
+func (s *Service) RequireVisible(ctx context.Context, viewerID, id uuid.UUID) error {
+	_, err := s.get(ctx, viewerID, id)
+	return err
+}
+
+// RequireOwner resolves a project and checks the caller may change it. A
 // project the caller cannot even see reports ErrNotFound rather than
 // ErrForbidden, so a refusal never confirms that a private project exists.
-func (s *Service) requireOwner(ctx context.Context, viewerID, id uuid.UUID) error {
+func (s *Service) RequireOwner(ctx context.Context, viewerID, id uuid.UUID) error {
 	project, err := s.store.ProjectByID(ctx, id)
 	if errors.Is(err, store.ErrNotFound) {
 		return ErrNotFound
@@ -414,35 +420,14 @@ func normalizeName(name string) (string, error) {
 	return name, nil
 }
 
-// Cursors are opaque to clients but need no secrecy: they carry a timestamp
-// and an id that the holder could already see. Signing them would buy nothing;
-// validating the shape is enough to keep a malformed one from reaching SQL.
 func encodeCursor(cursor store.ProjectCursor) string {
-	raw := fmt.Sprintf("%d:%s", cursor.UpdatedAt.UTC().UnixNano(), cursor.ID)
-	return base64.RawURLEncoding.EncodeToString([]byte(raw))
+	return paging.Encode(paging.Position{UpdatedAt: cursor.UpdatedAt, ID: cursor.ID})
 }
 
 func decodeCursor(encoded string) (*store.ProjectCursor, error) {
-	if encoded == "" {
-		return nil, nil
+	position, err := paging.Decode(encoded)
+	if err != nil || position == nil {
+		return nil, err
 	}
-
-	raw, err := base64.RawURLEncoding.DecodeString(encoded)
-	if err != nil {
-		return nil, ErrInvalidCursor
-	}
-	nanos, id, found := strings.Cut(string(raw), ":")
-	if !found {
-		return nil, ErrInvalidCursor
-	}
-
-	unixNano, err := strconv.ParseInt(nanos, 10, 64)
-	if err != nil {
-		return nil, ErrInvalidCursor
-	}
-	parsedID, err := uuid.Parse(id)
-	if err != nil {
-		return nil, ErrInvalidCursor
-	}
-	return &store.ProjectCursor{UpdatedAt: time.Unix(0, unixNano).UTC(), ID: parsedID}, nil
+	return &store.ProjectCursor{UpdatedAt: position.UpdatedAt, ID: position.ID}, nil
 }

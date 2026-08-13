@@ -17,6 +17,7 @@ import (
 	"github.com/danielkrainas/gearswaplab/backend/internal/config"
 	"github.com/danielkrainas/gearswaplab/backend/internal/database"
 	"github.com/danielkrainas/gearswaplab/backend/internal/frameworks"
+	"github.com/danielkrainas/gearswaplab/backend/internal/gearsets"
 	"github.com/danielkrainas/gearswaplab/backend/internal/handlers"
 	"github.com/danielkrainas/gearswaplab/backend/internal/projects"
 	"github.com/danielkrainas/gearswaplab/backend/internal/server"
@@ -61,6 +62,11 @@ func run() error {
 		return err
 	}
 
+	gearsetService, err := gearsets.NewService(dataStore, projectService)
+	if err != nil {
+		return err
+	}
+
 	handler, err := server.New(server.Options{
 		Config: cfg,
 		Logger: logger,
@@ -69,6 +75,7 @@ func run() error {
 			Logger:   logger,
 			Auth:     authService,
 			Projects: projectService,
+			Gearsets: gearsetService,
 			Checks:   []handlers.Check{databaseCheck(pool)},
 		}),
 		Verifier: authService,
