@@ -9,6 +9,15 @@ TEST_DB_NAME ?= gsl-test-db
 TEST_DB_PORT ?= 55432
 LDFLAGS  := -X github.com/danielkrainas/gearswaplab/backend/internal/config.Version=$(VERSION)
 
+# Where `make dev` runs, for machines where 8080 and 3000 already belong to
+# something else. DEV_WEB_ORIGIN has to be the origin the Nuxt dev server
+# actually serves from, or the browser's requests fail CORS — the frontend's
+# `pnpm dev:local` uses the same pair, and the database is the one from the
+# compose file at the repository root.
+DEV_ADDR       ?= :8099
+DEV_WEB_ORIGIN ?= http://localhost:3002
+DEV_DATABASE_URL ?= postgres://postgres:postgres@127.0.0.1:5433/gearswaplab?sslmode=disable
+
 .DEFAULT_GOAL := help
 
 .PHONY: help
@@ -33,6 +42,13 @@ build: generate ## Build the API binary into bin/
 
 .PHONY: run
 run: generate ## Run the API service
+	go run -ldflags "$(LDFLAGS)" $(CMD)
+
+.PHONY: dev
+dev: generate ## Run the API on the development ports (8099, frontend on 3002)
+	GSL_ADDR=$(DEV_ADDR) \
+	GSL_CORS_ALLOWED_ORIGINS=$(DEV_WEB_ORIGIN) \
+	GSL_DATABASE_URL=$${GSL_DATABASE_URL:-$(DEV_DATABASE_URL)} \
 	go run -ldflags "$(LDFLAGS)" $(CMD)
 
 .PHONY: test

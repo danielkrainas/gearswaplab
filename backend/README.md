@@ -54,6 +54,12 @@ keeps its data in `.local-data/postgres`, which is gitignored — delete it to
 start over. Any other PostgreSQL works just as well: point
 `GSL_DATABASE_URL` at it and run the migrations.
 
+On a machine where 8080 or 3000 already belong to something else, `make dev`
+runs the API on 8099 and allows the frontend's `pnpm dev:local`, which serves
+on 3002 and points at that API. The ports are `DEV_ADDR` and `DEV_WEB_ORIGIN`
+in the Makefile; both sides have to agree, or the browser's requests fail
+CORS.
+
 Configuration is read from the environment; see `.env.example`. `make help`
 lists the other targets.
 
