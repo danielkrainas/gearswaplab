@@ -1,19 +1,11 @@
 <script setup lang="ts">
 import { errorMessage, type Mode, type NamedGearset, type Project } from '~/api/client'
 import {
-  REGISTRATION_PHASES,
-  describeRegistration,
   emptyTree,
   newId,
-  newRegistration,
   normalizeTree,
-  phaseDescriptor,
   trimTree,
   type CompositionTree,
-  type GearExpression,
-  type PhaseDescriptor,
-  type Registration,
-  type RegistrationPhase,
   type SlotMap,
 } from '~/lib/tree'
 
@@ -70,91 +62,6 @@ const tree = ref<CompositionTree>(emptyTree())
 /** The tree as it was last known to be stored, for change detection. */
 const storedTree = ref(JSON.stringify(emptyTree()))
 const flowDirty = computed(() => JSON.stringify(tree.value) !== storedTree.value)
-
-const newPhase = ref<RegistrationPhase>('idle')
-const newKey = ref('')
-const newPhaseDescriptor = computed(() => phaseDescriptor(newPhase.value))
-
-function addRegistration() {
-  const keys = newPhaseDescriptor.value?.keys === 'none' ? [] : splitKeys(newKey.value)
-  tree.value = {
-    ...tree.value,
-    registrations: [...tree.value.registrations, newRegistration(newPhase.value, keys)],
-  }
-  newKey.value = ''
-}
-
-/**
- * Keys are typed as one field and stored as a list: the framework registers
- * one set against many keys with its `_all` forms, and "Cure, Cure II" is how
- * anyone would write that.
- */
-function splitKeys(keys: string): string[] {
-  return keys
-    .split(',')
-    .map((key) => key.trim())
-    .filter((key) => key !== '')
-}
-
-/**
- * A phase that names one thing keeps what was typed as the one key; one that
- * takes many splits on commas.
- *
- * Only the leading space is dropped, so that splitting and re-joining is the
- * same text it started as: the field is redrawn from the list on every
- * keystroke, and any tidying here would fight whoever is typing.
- */
-function setRegistrationKeys(index: number, phase: RegistrationPhase, value: string) {
-  const keys =
-    phaseDescriptor(phase)?.keys === 'one'
-      ? [value]
-      : value.split(',').map((key) => key.trimStart())
-
-  updateRegistration(index, { keys })
-}
-
-/**
- * Changing the phase changes how many keys it can hold, so the keys follow:
- * a phase that names one thing keeps the first, and one that names none keeps
- * nothing.
- */
-function changeRegistrationPhase(index: number, phase: RegistrationPhase) {
-  const registration = tree.value.registrations[index]
-  if (!registration) {
-    return
-  }
-
-  const keys = phaseDescriptor(phase)?.keys ?? 'none'
-  updateRegistration(index, {
-    phase,
-    keys: keys === 'none' ? [] : keys === 'one' ? registration.keys.slice(0, 1) : registration.keys,
-  })
-}
-
-function updateRegistration(index: number, patch: Partial<Registration>) {
-  tree.value = {
-    ...tree.value,
-    registrations: tree.value.registrations.map((registration, i) =>
-      i === index ? { ...registration, ...patch } : registration,
-    ),
-  }
-}
-
-function setRegistrationGear(index: number, gear: GearExpression) {
-  updateRegistration(index, { gear })
-}
-
-function removeRegistration(index: number) {
-  tree.value = {
-    ...tree.value,
-    registrations: tree.value.registrations.filter((_, i) => i !== index),
-  }
-}
-
-function keyFieldFor(phase: RegistrationPhase): PhaseDescriptor | undefined {
-  const descriptor = phaseDescriptor(phase)
-  return descriptor?.keys === 'none' ? undefined : descriptor
-}
 
 /* ---------------------------------------------------------------- modes -- */
 
@@ -731,150 +638,12 @@ function markSaved() {
         </div>
 
         <!-- ------------------------------------------------------- flow -- -->
-        <div v-show="tab === 'flow'">
-          <div class="card mb-4">
-            <div class="card-content">
-              <div class="field is-grouped is-align-items-flex-end">
-                <div class="control">
-                  <label class="label is-small" for="new-phase">Registration</label>
-                  <div class="select is-small">
-                    <select id="new-phase" v-model="newPhase">
-                      <option v-for="phase in REGISTRATION_PHASES" :key="phase.value" :value="phase.value">
-                        {{ phase.label }}
-                      </option>
-                    </select>
-                  </div>
-                </div>
-
-                <div
-                  v-if="newPhaseDescriptor && newPhaseDescriptor.keys !== 'none'"
-                  class="control is-expanded"
-                >
-                  <label class="label is-small" for="new-key">
-                    {{ newPhaseDescriptor.keyLabel }}
-                    <span class="has-text-weight-normal has-text-grey">
-                      {{
-                        newPhaseDescriptor.keys === 'many'
-                          ? '(comma separated, blank for the default)'
-                          : ''
-                      }}
-                    </span>
-                  </label>
-                  <input
-                    id="new-key"
-                    v-model="newKey"
-                    class="input is-small"
-                    type="text"
-                    :list="newPhaseDescriptor.suggestions ? 'phase-suggestions' : undefined"
-                    :placeholder="newPhaseDescriptor.keys === 'many' ? 'e.g. Cure, Cure II' : 'e.g. warp'"
-                    @keyup.enter="addRegistration"
-                  >
-                  <datalist v-if="newPhaseDescriptor.suggestions" id="phase-suggestions">
-                    <option
-                      v-for="value in newPhaseDescriptor.suggestions"
-                      :key="value"
-                      :value="value"
-                    />
-                  </datalist>
-                </div>
-
-                <div class="control">
-                  <button class="button is-small is-primary is-light" @click="addRegistration">
-                    Add registration
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <p v-if="tree.registrations.length === 0" class="has-text-grey">
-            No registrations yet. Add one above: each is an event — idle, a midcast, a weapon
-            skill — and the blocks under it decide what to wear for it.
-          </p>
-
-          <div
-            v-for="(registration, index) in tree.registrations"
-            :key="registration.id"
-            class="card block-hat mb-4"
-          >
-            <div class="card-content">
-              <div class="field is-grouped is-align-items-center mb-3">
-                <div class="control">
-                  <div class="select is-small">
-                    <select
-                      :value="registration.phase"
-                      aria-label="Phase"
-                      @change="
-                        changeRegistrationPhase(
-                          index,
-                          ($event.target as HTMLSelectElement).value as RegistrationPhase,
-                        )
-                      "
-                    >
-                      <option v-for="phase in REGISTRATION_PHASES" :key="phase.value" :value="phase.value">
-                        {{ phase.label }}
-                      </option>
-                    </select>
-                  </div>
-                </div>
-
-                <div v-if="keyFieldFor(registration.phase)" class="control">
-                  <input
-                    class="input is-small"
-                    type="text"
-                    :list="
-                      keyFieldFor(registration.phase)?.suggestions
-                        ? 'phase-suggestions'
-                        : undefined
-                    "
-                    :placeholder="keyFieldFor(registration.phase)?.keyLabel"
-                    :aria-label="keyFieldFor(registration.phase)?.keyLabel"
-                    :value="registration.keys.join(', ')"
-                    @input="
-                      setRegistrationKeys(
-                        index,
-                        registration.phase,
-                        ($event.target as HTMLInputElement).value,
-                      )
-                    "
-                  >
-                </div>
-
-                <div class="control is-expanded">
-                  <input
-                    class="input is-small"
-                    type="text"
-                    placeholder="Note (becomes a Lua comment)"
-                    :value="registration.description ?? ''"
-                    @input="
-                      updateRegistration(index, {
-                        description: ($event.target as HTMLInputElement).value || undefined,
-                      })
-                    "
-                  >
-                </div>
-
-                <div class="control">
-                  <button
-                    class="button is-small is-light"
-                    title="Remove this registration"
-                    @click="removeRegistration(index)"
-                  >
-                    ✕
-                  </button>
-                </div>
-              </div>
-
-              <p class="is-size-7 has-text-grey mb-3">{{ describeRegistration(registration) }}</p>
-
-              <GearExpressionBlock
-                :model-value="registration.gear"
-                :modes="modeOptions"
-                :gearset-names="gearsetNames"
-                @update:model-value="setRegistrationGear(index, $event)"
-              />
-            </div>
-          </div>
+        <div v-show="tab === 'flow'" class="flow-tab">
+          <FlowCanvas
+            :model-value="tree"
+            :readonly="!isOwner"
+            @update:model-value="tree = $event"
+          />
         </div>
 
         <!-- ------------------------------------------------------ modes -- -->

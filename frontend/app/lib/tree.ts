@@ -91,6 +91,12 @@ export interface Registration {
   keys: string[]
   description?: string
   gear: GearExpression
+  /**
+   * Where this sits on the canvas. Layout is part of the document: a tree
+   * that comes back rearranged is a tree someone has to read again.
+   */
+  x?: number
+  y?: number
 }
 
 export type GearExpressionKind =
@@ -583,6 +589,10 @@ function normalizeRegistration(raw: unknown): Registration {
   }
   if (typeof source.description === 'string' && source.description !== '') {
     registration.description = source.description
+  }
+  if (typeof source.x === 'number' && typeof source.y === 'number') {
+    registration.x = source.x
+    registration.y = source.y
   }
   return registration
 }
