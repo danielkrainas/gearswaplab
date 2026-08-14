@@ -61,6 +61,7 @@ async function signOut() {
               </template>
 
               <template v-else-if="auth.isAuthenticated">
+                <NuxtLink class="navbar-item" to="/projects">Projects</NuxtLink>
                 <NuxtLink class="navbar-item" to="/projects/starred">
                   <span class="icon-text">
                     <span class="icon" aria-hidden="true">★</span>

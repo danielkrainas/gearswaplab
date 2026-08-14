@@ -1,0 +1,171 @@
+<script setup lang="ts">
+import { errorMessage, type Project } from '~/api/client'
+
+/**
+ * Browsing projects: the caller's own, and everyone's public ones.
+ *
+ * The API decides what is visible — the caller's projects plus the public
+ * projects of others — so the filters here only ever narrow that set. There is
+ * no view that shows more than the listing already would.
+ */
+definePageMeta({ middleware: 'auth' })
+useHead({ title: 'Projects' })
+
+const route = useRoute()
+const router = useRouter()
+const api = useApi()
+
+type Filter = 'all' | 'mine' | 'public'
+
+const FILTERS: { value: Filter; label: string; empty: string }[] = [
+  {
+    value: 'all',
+    label: 'Everything visible',
+    empty: 'Nothing to show yet. Create a project, or wait for someone to publish one.',
+  },
+  {
+    value: 'mine',
+    label: 'Mine',
+    empty: 'You have no projects yet. Each one becomes a single GearSwap Lua file.',
+  },
+  {
+    value: 'public',
+    label: 'Public',
+    empty: 'No public projects yet. Publishing one makes it readable — and forkable — by anyone.',
+  },
+]
+
+const filter = ref<Filter>(
+  FILTERS.some((entry) => entry.value === route.query.filter)
+    ? (route.query.filter as Filter)
+    : 'all',
+)
+
+const emptyMessage = computed(
+  () => FILTERS.find((entry) => entry.value === filter.value)?.empty ?? '',
+)
+
+const state = ref<'loading' | 'ok' | 'error'>('loading')
+const loadError = ref('')
+const projects = ref<Project[]>([])
+
+/** Cursor for the next page, empty once the end has been reached. */
+const cursor = ref('')
+const loadingMore = ref(false)
+
+/** The filter's query parameters, which are the ones the listing takes. */
+const query = computed(() => ({
+  ...(filter.value === 'mine' ? { owner: 'me' } : {}),
+  ...(filter.value === 'public' ? { visibility: 'public' as const } : {}),
+}))
+
+async function loadPage(append = false) {
+  loadError.value = ''
+  if (append) {
+    loadingMore.value = true
+  } else {
+    state.value = 'loading'
+  }
+
+  const { data, error } = await api.GET('/projects', {
+    params: {
+      query: {
+        ...query.value,
+        limit: 25,
+        ...(append && cursor.value ? { cursor: cursor.value } : {}),
+      },
+    },
+  })
+
+  loadingMore.value = false
+  if (error) {
+    // A failed "load more" leaves what is on screen in place; only a failed
+    // first page has nothing to show but the error.
+    loadError.value = errorMessage(error, 'Could not load projects')
+    if (!append) {
+      state.value = 'error'
+    }
+    return
+  }
+
+  projects.value = append ? [...projects.value, ...data.items] : data.items
+  cursor.value = data.next_cursor ?? ''
+  state.value = 'ok'
+}
+
+// The filter lives in the URL, so a reload or a shared link comes back to the
+// same view. Changing it starts the listing again from the first page.
+function select(value: Filter) {
+  if (value === filter.value) {
+    return
+  }
+  filter.value = value
+  router.replace({ query: { ...route.query, filter: value } })
+  loadPage()
+}
+
+onMounted(() => loadPage())
+</script>
+
+<template>
+  <section class="section">
+    <div class="container">
+      <div class="level mb-4">
+        <div class="level-left">
+          <div>
+            <h1 class="title is-4 mb-1">Projects</h1>
+            <p class="subtitle is-6 has-text-grey mb-0">
+              Yours, and everything others have published. Most recently updated first.
+            </p>
+          </div>
+        </div>
+
+        <div class="level-right">
+          <NuxtLink class="button is-light" to="/projects/starred">
+            <span class="icon" aria-hidden="true">★</span>
+            <span>Starred</span>
+          </NuxtLink>
+        </div>
+      </div>
+
+      <div class="tabs is-boxed">
+        <ul>
+          <li v-for="entry in FILTERS" :key="entry.value" :class="{ 'is-active': filter === entry.value }">
+            <a @click.prevent="select(entry.value)">{{ entry.label }}</a>
+          </li>
+        </ul>
+      </div>
+
+      <p v-if="state === 'loading'" class="has-text-grey">Loading…</p>
+
+      <div v-else-if="state === 'error'" class="notification is-danger is-light" role="alert">
+        {{ loadError }}
+      </div>
+
+      <div v-else-if="projects.length === 0" class="card">
+        <div class="card-content has-text-centered">
+          <p class="has-text-grey">{{ emptyMessage }}</p>
+        </div>
+      </div>
+
+      <div v-else class="card">
+        <div class="card-content">
+          <ProjectTable :projects="projects" />
+
+          <p v-if="loadError" class="has-text-danger is-size-7" role="alert">
+            {{ loadError }}
+          </p>
+
+          <button
+            v-if="cursor"
+            class="button is-light is-fullwidth"
+            :class="{ 'is-loading': loadingMore }"
+            @click="loadPage(true)"
+          >
+            Load more
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+</template>

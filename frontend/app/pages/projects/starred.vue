@@ -81,32 +81,7 @@ onMounted(() => loadPage())
 
       <div v-else class="card">
         <div class="card-content">
-          <table class="table is-fullwidth is-narrow">
-            <tbody>
-              <tr v-for="project in projects" :key="project.id">
-                <td>
-                  <NuxtLink class="has-text-weight-medium" :to="`/projects/${project.id}`">
-                    {{ project.name }}
-                  </NuxtLink>
-                  <span v-if="project.job" class="tag is-light ml-2">{{ project.job }}</span>
-                </td>
-                <td class="has-text-grey">
-                  {{ project.framework.id }} {{ project.framework.version }}
-                </td>
-                <td>
-                  <span
-                    class="tag"
-                    :class="project.visibility === 'public' ? 'is-info is-light' : 'is-light'"
-                  >
-                    {{ project.visibility }}
-                  </span>
-                </td>
-                <td class="has-text-grey" :title="`${project.star_count} stars`">
-                  <span aria-hidden="true">★</span> {{ project.star_count }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <ProjectTable :projects="projects" />
 
           <p v-if="loadError" class="has-text-danger is-size-7" role="alert">
             {{ loadError }}
