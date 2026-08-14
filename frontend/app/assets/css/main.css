@@ -157,6 +157,33 @@
   color: hsl(35deg 85% 45%);
 }
 
+/* The gear sets of a project: a name, a size, and the way into editing one. */
+.gearset-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.25rem;
+}
+
+.gearset-item + .gearset-item {
+  border-top: 1px solid var(--bulma-border-weak);
+}
+
+.gearset-item-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.gearset-list {
+  margin-bottom: 1rem;
+}
+
+/* Wide enough for a full set of slots without the dialog itself scrolling. */
+.gear-modal {
+  max-width: 46rem;
+  width: 100%;
+}
+
 /* Slot names line up down the left of a gear set, so the items line up too. */
 .gear-slot-label {
   width: 7rem;

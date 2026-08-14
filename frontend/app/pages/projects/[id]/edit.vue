@@ -255,7 +255,13 @@ const gearsetsDirty = computed(
   () => JSON.stringify(gearsets.value) !== storedGearsets.value || removedGearsetIds.value.length > 0,
 )
 const gearsetsError = ref('')
+
+/** The set open in the editing dialog, by local id; empty when none is. */
 const editingGearset = ref('')
+const editingIndex = computed(() =>
+  gearsets.value.findIndex((gearset) => gearset.localId === editingGearset.value),
+)
+const editingDraft = computed(() => gearsets.value[editingIndex.value])
 
 const gearsetNames = computed(() =>
   gearsets.value.map((gearset) => gearset.name.trim()).filter((name) => name !== ''),
@@ -299,6 +305,9 @@ function removeGearset(index: number) {
   const gearset = gearsets.value[index]
   if (gearset?.serverId) {
     removedGearsetIds.value = [...removedGearsetIds.value, gearset.serverId]
+  }
+  if (gearset?.localId === editingGearset.value) {
+    editingGearset.value = ''
   }
   gearsets.value = gearsets.value.filter((_, i) => i !== index)
 }
@@ -804,64 +813,59 @@ function markSaved() {
             <p v-for="problem in gearsetProblems" :key="problem">{{ problem }}</p>
           </div>
 
-          <p v-if="gearsets.length === 0" class="has-text-grey mb-4">
-            No gear sets yet. Name a set here and any block in the flow can reference it, so the
-            same gear is written once.
-          </p>
-
-          <div v-for="(gearset, index) in gearsets" :key="gearset.localId" class="card mb-3">
+          <div class="card mb-3">
             <div class="card-content">
-              <div class="field is-grouped is-align-items-center">
-                <div class="control is-expanded">
-                  <input
-                    class="input is-small"
-                    type="text"
-                    placeholder="Set name, e.g. cure"
-                    :value="gearset.name"
-                    @input="updateGearset(index, { name: ($event.target as HTMLInputElement).value })"
-                  >
-                </div>
-                <div class="control">
+              <p v-if="gearsets.length === 0" class="has-text-grey mb-4">
+                No gear sets yet. Name a set here and any block in the flow can reference it, so
+                the same gear is written once.
+              </p>
+
+              <ul v-else class="gearset-list">
+                <li v-for="(gearset, index) in gearsets" :key="gearset.localId" class="gearset-item">
+                  <div class="gearset-item-body">
+                    <p class="has-text-weight-medium">
+                      {{ gearset.name.trim() || 'Unnamed gear set' }}
+                    </p>
+                    <p v-if="gearset.description" class="is-size-7 has-text-grey">
+                      {{ gearset.description }}
+                    </p>
+                  </div>
+
                   <span class="tag is-light">
                     {{ slotCount(gearset) }} {{ slotCount(gearset) === 1 ? 'slot' : 'slots' }}
                   </span>
-                </div>
-                <div class="control">
-                  <button
-                    class="button is-small is-light"
-                    @click="
-                      editingGearset = editingGearset === gearset.localId ? '' : gearset.localId
-                    "
-                  >
-                    {{ editingGearset === gearset.localId ? 'Done' : 'Edit gear' }}
-                  </button>
-                </div>
-                <div class="control">
-                  <button class="button is-small is-light" @click="removeGearset(index)">✕</button>
-                </div>
-              </div>
 
-              <div v-if="editingGearset === gearset.localId" class="mt-3">
-                <input
-                  class="input is-small mb-3"
-                  type="text"
-                  placeholder="Description (optional)"
-                  :value="gearset.description"
-                  @change="
-                    updateGearset(index, { description: ($event.target as HTMLInputElement).value })
-                  "
-                >
-                <GearSlotEditor
-                  :model-value="gearset.slots"
-                  @update:model-value="updateGearset(index, { slots: $event })"
-                />
-              </div>
+                  <div class="buttons are-small mb-0">
+                    <button class="button is-light" @click="editingGearset = gearset.localId">
+                      Edit
+                    </button>
+                    <button
+                      class="button is-light"
+                      :title="`Remove ${gearset.name.trim() || 'this gear set'}`"
+                      @click="removeGearset(index)"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </li>
+              </ul>
+
+              <button class="button is-small is-primary is-light" @click="addGearset">
+                Add gear set
+              </button>
             </div>
           </div>
 
-          <button class="button is-small is-primary is-light" @click="addGearset">
-            Add gear set
-          </button>
+          <GearSetModal
+            v-if="editingDraft"
+            :name="editingDraft.name"
+            :description="editingDraft.description"
+            :slots="editingDraft.slots"
+            @update:name="updateGearset(editingIndex, { name: $event })"
+            @update:description="updateGearset(editingIndex, { description: $event })"
+            @update:slots="updateGearset(editingIndex, { slots: $event })"
+            @close="editingGearset = ''"
+          />
         </div>
       </div>
     </div>
