@@ -21,8 +21,8 @@ func decodeModes(t *testing.T, rec *httptest.ResponseRecorder) []api.Mode {
 }
 
 const idleAndWeaponSkillModes = `[
-	{"name":"IdleMode","kind":"enum","values":["Normal","DT"],"initial_value":"Normal"},
-	{"name":"WSMode","kind":"toggle","values":["off","on"],"description":"Weapon skill gear"}
+	{"name":"IdleMode","kind":"cycle","values":["Normal","DT"],"initial_value":"Normal"},
+	{"name":"WSMode","kind":"boolean","initial_value":"false","description":"Weapon skill gear"}
 ]`
 
 func TestReplaceProjectModes(t *testing.T) {
@@ -60,6 +60,11 @@ func TestReplaceProjectModes(t *testing.T) {
 		if modes[1].Description == nil || *modes[1].Description != "Weapon skill gear" {
 			t.Errorf("description = %v, want it stored", modes[1].Description)
 		}
+		// A boolean mode's values are the framework's, not the project's, so
+		// it comes back with an empty list rather than a missing field.
+		if modes[1].Values == nil || len(*modes[1].Values) != 0 {
+			t.Errorf("values = %v, want an empty list for a boolean mode", modes[1].Values)
+		}
 	})
 
 	t.Run("reading them back gives the same list", func(t *testing.T) {
@@ -68,7 +73,7 @@ func TestReplaceProjectModes(t *testing.T) {
 		if len(modes) != 2 || modes[0].Name != "IdleMode" {
 			t.Fatalf("modes = %+v", modes)
 		}
-		if len(modes[0].Values) != 2 || modes[0].Values[0] != "Normal" {
+		if modes[0].Values == nil || len(*modes[0].Values) != 2 || (*modes[0].Values)[0] != "Normal" {
 			t.Errorf("values = %v, want them in order", modes[0].Values)
 		}
 	})
@@ -76,7 +81,7 @@ func TestReplaceProjectModes(t *testing.T) {
 	// Replacing means replacing: what is not in the new list is gone.
 	t.Run("a shorter list drops the rest", func(t *testing.T) {
 		rec := doAuthed(t, h, http.MethodPut, path,
-			`[{"name":"IdleMode","kind":"enum","values":["Normal"]}]`, tokens.AccessToken)
+			`[{"name":"IdleMode","kind":"cycle","values":["Normal"]}]`, tokens.AccessToken)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status = %d, want 200 (body %q)", rec.Code, rec.Body.String())
 		}
@@ -106,18 +111,22 @@ func TestReplaceProjectModesRejectsBadInput(t *testing.T) {
 	cases := map[string]string{
 		// The tree refers to modes by name, so a repeat makes a branch ambiguous.
 		"duplicate names": `[
-			{"name":"IdleMode","kind":"enum","values":["Normal"]},
-			{"name":"idlemode","kind":"enum","values":["DT"]}
+			{"name":"IdleMode","kind":"cycle","values":["Normal"]},
+			{"name":"idlemode","kind":"cycle","values":["DT"]}
 		]`,
-		"blank name":            `[{"name":"   ","kind":"enum","values":["Normal"]}]`,
-		"blank value":           `[{"name":"IdleMode","kind":"enum","values":["  "]}]`,
-		"repeated value":        `[{"name":"IdleMode","kind":"enum","values":["DT","dt"]}]`,
-		"toggle with three":     `[{"name":"IdleMode","kind":"toggle","values":["a","b","c"]}]`,
-		"initial not a value":   `[{"name":"IdleMode","kind":"enum","values":["Normal"],"initial_value":"DT"}]`,
-		"unknown kind":          `[{"name":"IdleMode","kind":"dial","values":["Normal"]}]`,
-		"no values":             `[{"name":"IdleMode","kind":"enum","values":[]}]`,
-		"not even a mode":       `[{"kind":"enum","values":["Normal"]}]`,
-		"the list is not a set": `{"name":"IdleMode","kind":"enum","values":["Normal"]}`,
+		"blank name":      `[{"name":"   ","kind":"cycle","values":["Normal"]}]`,
+		"blank value":     `[{"name":"IdleMode","kind":"cycle","values":["  "]}]`,
+		"repeated value":  `[{"name":"IdleMode","kind":"cycle","values":["DT","dt"]}]`,
+		"cycle of none":   `[{"name":"IdleMode","kind":"cycle","values":[]}]`,
+		"cycle with none": `[{"name":"IdleMode","kind":"cycle"}]`,
+		// A boolean mode is flipped between true and false; values of its own
+		// would be values it can never hold.
+		"boolean with values":   `[{"name":"WSMode","kind":"boolean","values":["off","on"]}]`,
+		"boolean starting at x": `[{"name":"WSMode","kind":"boolean","initial_value":"maybe"}]`,
+		"initial not a value":   `[{"name":"IdleMode","kind":"cycle","values":["Normal"],"initial_value":"DT"}]`,
+		"unknown kind":          `[{"name":"IdleMode","kind":"toggle","values":["Normal"]}]`,
+		"not even a mode":       `[{"kind":"cycle","values":["Normal"]}]`,
+		"the list is not a set": `{"name":"IdleMode","kind":"cycle","values":["Normal"]}`,
 	}
 
 	for name, body := range cases {

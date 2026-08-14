@@ -98,33 +98,50 @@ func normalizeMode(in ModeInput) (*store.NewMode, error) {
 		return nil, fmt.Errorf("%w: %s has an unknown kind %q", ErrInvalidMode, name, in.Kind)
 	}
 
-	values, err := normalizeModeValues(name, in.Values)
-	if err != nil {
-		return nil, err
-	}
-	// A toggle is the two-state case. More values than that is an enum, and
-	// calling it a toggle would mislead both the editor and codegen.
-	if in.Kind == store.ModeKindToggle && len(values) != 2 {
-		return nil, fmt.Errorf("%w: the toggle %s needs exactly two values", ErrInvalidMode, name)
-	}
-
 	mode := &store.NewMode{
 		Name:        name,
 		Description: trimOptional(in.Description),
 		Kind:        in.Kind,
-		Values:      values,
+		Values:      []string{},
+	}
+
+	if in.Kind == store.ModeKindCycle {
+		values, err := normalizeModeValues(name, in.Values)
+		if err != nil {
+			return nil, err
+		}
+		mode.Values = values
+	} else if len(in.Values) > 0 {
+		// A boolean mode is flipped between true and false. Values of its own
+		// would be values it can never hold.
+		return nil, fmt.Errorf("%w: the boolean mode %s carries no values of its own", ErrInvalidMode, name)
 	}
 
 	if initial := trimOptional(in.InitialValue); initial != nil {
-		// Starting at a value the mode does not have would leave the generated
-		// Lua comparing against something that can never match.
-		if !contains(values, *initial) {
-			return nil, fmt.Errorf("%w: %s cannot start at %q, which is not one of its values",
-				ErrInvalidMode, name, *initial)
+		if err := checkInitialValue(name, mode.Kind, mode.Values, *initial); err != nil {
+			return nil, err
 		}
 		mode.InitialValue = initial
 	}
 	return mode, nil
+}
+
+// checkInitialValue rejects a starting value the mode can never hold, which
+// would leave the generated Lua comparing against something that never matches.
+func checkInitialValue(name string, kind store.ModeKind, values []string, initial string) error {
+	if kind == store.ModeKindBoolean {
+		if initial != "true" && initial != "false" {
+			return fmt.Errorf("%w: the boolean mode %s starts at true or false, not %q",
+				ErrInvalidMode, name, initial)
+		}
+		return nil
+	}
+
+	if !contains(values, initial) {
+		return fmt.Errorf("%w: %s cannot start at %q, which is not one of its values",
+			ErrInvalidMode, name, initial)
+	}
+	return nil
 }
 
 func normalizeModeValues(name string, raw []string) ([]string, error) {

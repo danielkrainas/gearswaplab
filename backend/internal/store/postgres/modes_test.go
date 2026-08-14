@@ -13,7 +13,7 @@ import (
 func idleMode() store.NewMode {
 	return store.NewMode{
 		Name:         "IdleMode",
-		Kind:         store.ModeKindEnum,
+		Kind:         store.ModeKindCycle,
 		Values:       []string{"Normal", "DT"},
 		InitialValue: ptr("Normal"),
 	}
@@ -27,7 +27,7 @@ func TestReplaceProjectModes(t *testing.T) {
 
 	stored, err := st.ReplaceProjectModes(ctx, project.ID, []store.NewMode{
 		idleMode(),
-		{Name: "WSMode", Kind: store.ModeKindToggle, Values: []string{"off", "on"}},
+		{Name: "WSMode", Kind: store.ModeKindBoolean, InitialValue: ptr("false")},
 	})
 	if err != nil {
 		t.Fatalf("replace: %v", err)
@@ -50,6 +50,10 @@ func TestReplaceProjectModes(t *testing.T) {
 	}
 	if found[0].InitialValue == nil || *found[0].InitialValue != "Normal" {
 		t.Errorf("initial_value = %v", found[0].InitialValue)
+	}
+	// A boolean mode's two values belong to the framework, so it stores none.
+	if len(found[1].Values) != 0 {
+		t.Errorf("boolean values = %v, want none", found[1].Values)
 	}
 
 	t.Run("replacing drops what was there", func(t *testing.T) {
@@ -86,7 +90,7 @@ func TestProjectModeNamesAreUnique(t *testing.T) {
 
 	_, err := st.ReplaceProjectModes(ctx, project.ID, []store.NewMode{
 		idleMode(),
-		{Name: "idlemode", Kind: store.ModeKindEnum, Values: []string{"x"}},
+		{Name: "idlemode", Kind: store.ModeKindCycle, Values: []string{"x"}},
 	})
 	if !errors.Is(err, store.ErrNameTaken) {
 		t.Fatalf("err = %v, want ErrNameTaken", err)
@@ -115,12 +119,15 @@ func TestProjectModeConstraints(t *testing.T) {
 	project := seedProject(t, st, owner.ID, "WHM", store.VisibilityPrivate)
 
 	cases := map[string]store.NewMode{
-		"blank name":  {Name: "  ", Kind: store.ModeKindEnum, Values: []string{"Normal"}},
-		"no values":   {Name: "IdleMode", Kind: store.ModeKindEnum, Values: []string{}},
-		"toggle of 3": {Name: "IdleMode", Kind: store.ModeKindToggle, Values: []string{"a", "b", "c"}},
+		"blank name":     {Name: "  ", Kind: store.ModeKindCycle, Values: []string{"Normal"}},
+		"cycle of none":  {Name: "IdleMode", Kind: store.ModeKindCycle, Values: []string{}},
+		"boolean values": {Name: "WSMode", Kind: store.ModeKindBoolean, Values: []string{"off", "on"}},
 		"initial value it does not have": {
-			Name: "IdleMode", Kind: store.ModeKindEnum,
+			Name: "IdleMode", Kind: store.ModeKindCycle,
 			Values: []string{"Normal"}, InitialValue: ptr("DT"),
+		},
+		"boolean starting at neither": {
+			Name: "WSMode", Kind: store.ModeKindBoolean, InitialValue: ptr("on"),
 		},
 	}
 

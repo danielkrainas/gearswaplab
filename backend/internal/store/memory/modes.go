@@ -49,7 +49,7 @@ func (s *Store) ReplaceProjectModes(_ context.Context, projectID uuid.UUID, mode
 			Name:         mode.Name,
 			Description:  clone(mode.Description),
 			Kind:         mode.Kind,
-			Values:       append([]string(nil), mode.Values...),
+			Values:       append([]string{}, mode.Values...),
 			InitialValue: clone(mode.InitialValue),
 			CreatedAt:    s.tick(),
 		})

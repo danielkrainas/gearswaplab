@@ -115,11 +115,21 @@ function phaseTakesKey(phase: RegistrationPhase): boolean {
  * whole, so rows need an identity of their own before the server has given
  * them one.
  */
+/**
+ * The two kinds are different things at runtime, not two spellings of one.
+ * A boolean mode is flipped between true and false and carries no values of
+ * its own; a cycle steps through the values given here, in order.
+ */
+type ModeKind = 'boolean' | 'cycle'
+
+/** What a boolean mode can start at. */
+const BOOLEAN_VALUES = ['true', 'false']
+
 interface ModeDraft {
   localId: string
   name: string
   description: string
-  kind: 'toggle' | 'enum'
+  kind: ModeKind
   values: string
   initialValue: string
 }
@@ -136,11 +146,18 @@ const editingModeIndex = computed(() =>
 )
 const editingModeDraft = computed(() => modes.value[editingModeIndex.value])
 
-/** Modes as the block editor wants them: a name and the values to branch on. */
+/**
+ * Modes as the block editor wants them: a name and the values to branch on.
+ * A boolean mode branches on true and false, which are the framework's rather
+ * than the project's, so they are supplied here.
+ */
 const modeOptions = computed(() =>
   modes.value
     .filter((mode) => mode.name.trim() !== '')
-    .map((mode) => ({ name: mode.name.trim(), values: splitValues(mode.values) })),
+    .map((mode) => ({
+      name: mode.name.trim(),
+      values: mode.kind === 'boolean' ? BOOLEAN_VALUES : splitValues(mode.values),
+    })),
 )
 
 const modeProblems = computed(() => {
@@ -158,14 +175,8 @@ const modeProblems = computed(() => {
     }
     seen.add(name.toLowerCase())
 
-    const values = splitValues(mode.values)
-    if (values.length === 0) {
-      problems.push(`${name} needs at least one value.`)
-    }
-    // A toggle is the two-state case; the API says so too, and finding that
-    // out from a 400 after typing a third value would be a poor way to learn.
-    if (mode.kind === 'toggle' && values.length !== 2) {
-      problems.push(`${name} is a toggle, so it needs exactly two values.`)
+    if (mode.kind === 'cycle' && splitValues(mode.values).length === 0) {
+      problems.push(`${name} cycles through nothing. Give it some values.`)
     }
   }
   return [...new Set(problems)]
@@ -183,12 +194,17 @@ function addMode() {
     localId: newId(),
     name: '',
     description: '',
-    kind: 'toggle',
-    values: 'off, on',
-    initialValue: 'off',
+    kind: 'boolean',
+    values: '',
+    initialValue: 'false',
   }
   modes.value = [...modes.value, draft]
   editingMode.value = draft.localId
+}
+
+/** What a mode can start at: its own values, or the framework's two. */
+function startingValues(mode: ModeDraft): string[] {
+  return mode.kind === 'boolean' ? BOOLEAN_VALUES : splitValues(mode.values)
 }
 
 function updateMode(index: number, patch: Partial<ModeDraft>) {
@@ -214,14 +230,23 @@ function setModeValues(index: number, values: string) {
   updateMode(index, { values, initialValue })
 }
 
-/** A toggle is an enum of two values; changing kind offers the usual pair. */
-function changeModeKind(index: number, kind: 'toggle' | 'enum') {
+/**
+ * Changing kind changes what the mode can hold, so where it starts follows.
+ * A boolean's values are the framework's, so the ones typed for a cycle are
+ * kept rather than thrown away — switching back finds them still there.
+ */
+function changeModeKind(index: number, kind: ModeKind) {
   const mode = modes.value[index]
   if (!mode) {
     return
   }
-  const values = kind === 'toggle' && splitValues(mode.values).length !== 2 ? 'off, on' : mode.values
-  updateMode(index, { kind, values, initialValue: splitValues(values)[0] ?? '' })
+
+  const available = kind === 'boolean' ? BOOLEAN_VALUES : splitValues(mode.values)
+  const initialValue = available.includes(mode.initialValue)
+    ? mode.initialValue
+    : (available[0] ?? '')
+
+  updateMode(index, { kind, initialValue })
 }
 
 function removeMode(index: number) {
@@ -232,14 +257,23 @@ function removeMode(index: number) {
 }
 
 function modeDraftsFrom(loaded: Mode[]): ModeDraft[] {
-  return loaded.map((mode) => ({
-    localId: mode.id,
-    name: mode.name,
-    description: mode.description ?? '',
-    kind: mode.kind,
-    values: mode.values.join(', '),
-    initialValue: mode.initial_value ?? mode.values[0] ?? '',
-  }))
+  return loaded.map((mode) => {
+    const values = mode.values ?? []
+    // A kind this version does not know can only come from a database behind
+    // the code. Reading it as a cycle keeps the values on screen; a boolean
+    // would drop them.
+    const kind: ModeKind = mode.kind === 'boolean' ? 'boolean' : 'cycle'
+    const available = kind === 'boolean' ? BOOLEAN_VALUES : values
+
+    return {
+      localId: mode.id,
+      name: mode.name,
+      description: mode.description ?? '',
+      kind,
+      values: values.join(', '),
+      initialValue: mode.initial_value ?? available[0] ?? '',
+    }
+  })
 }
 
 /* ------------------------------------------------------------- gearsets -- */
@@ -455,7 +489,8 @@ async function saveModes() {
   const body = modes.value.map((mode) => ({
     name: mode.name.trim(),
     kind: mode.kind,
-    values: splitValues(mode.values),
+    // A boolean mode sends no values: true and false are the framework's.
+    ...(mode.kind === 'cycle' ? { values: splitValues(mode.values) } : {}),
     ...(mode.description.trim() ? { description: mode.description.trim() } : {}),
     ...(mode.initialValue.trim() ? { initial_value: mode.initialValue.trim() } : {}),
   }))
@@ -738,7 +773,10 @@ function markSaved() {
                   <div class="gearset-item-body">
                     <p class="has-text-weight-medium">{{ mode.name.trim() || 'Unnamed mode' }}</p>
                     <p class="is-size-7 has-text-grey">
-                      {{ mode.kind }} · {{ splitValues(mode.values).join(', ') || 'no values' }}
+                      <template v-if="mode.kind === 'boolean'">boolean · true, false</template>
+                      <template v-else>
+                        cycle · {{ splitValues(mode.values).join(', ') || 'no values' }}
+                      </template>
                       <template v-if="mode.initialValue">· starts at {{ mode.initialValue }}</template>
                     </p>
                     <p v-if="mode.description" class="is-size-7 has-text-grey">
@@ -795,18 +833,21 @@ function markSaved() {
                     @change="
                       changeModeKind(
                         editingModeIndex,
-                        ($event.target as HTMLSelectElement).value as 'toggle' | 'enum',
+                        ($event.target as HTMLSelectElement).value as ModeKind,
                       )
                     "
                   >
-                    <option value="toggle">Toggle — two states</option>
-                    <option value="enum">Enum — a list of values</option>
+                    <option value="boolean">Boolean — flipped between true and false</option>
+                    <option value="cycle">Cycle — steps through values of its own</option>
                   </select>
                 </div>
               </div>
+              <p v-if="editingModeDraft.kind === 'boolean'" class="help">
+                The framework toggles it, and conditions test it against true or false.
+              </p>
             </div>
 
-            <div class="field">
+            <div v-if="editingModeDraft.kind === 'cycle'" class="field">
               <label class="label is-small" for="mode-values">Values</label>
               <div class="control">
                 <input
@@ -835,7 +876,7 @@ function markSaved() {
                     "
                   >
                     <option
-                      v-for="value in splitValues(editingModeDraft.values)"
+                      v-for="value in startingValues(editingModeDraft)"
                       :key="value"
                       :value="value"
                     >

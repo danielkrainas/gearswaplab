@@ -308,8 +308,7 @@ export interface paths {
          *     name, which the composition tree refers to, not by an id that survives
          *     a rewrite.
          *
-         *     Names must be unique within the project, and a `toggle` carries
-         *     exactly two values.
+         *     Names must be unique within the project.
          */
         put: operations["replaceProjectModes"];
         post?: never;
@@ -655,12 +654,31 @@ export interface components {
         CompositionTree: {
             [key: string]: unknown;
         };
+        /**
+         * @description A value the player cycles in game, which the composition tree branches
+         *     on by name.
+         *
+         *     A `boolean` mode is the two-state case the framework toggles between
+         *     true and false; it carries no values of its own. A `cycle` mode steps
+         *     through `values` in the order given. The two are different things at
+         *     runtime, not two spellings of the same thing: a boolean mode is tested
+         *     against a boolean, and a cycle mode against one of its values.
+         */
         ModeInput: {
             name: string;
             description?: string;
             /** @enum {string} */
-            kind: "toggle" | "enum";
-            values: string[];
+            kind: "boolean" | "cycle";
+            /**
+             * @description The values a `cycle` mode steps through, in order. A `boolean` mode
+             *     has none: its values are true and false.
+             */
+            values?: string[];
+            /**
+             * @description Where the mode starts: one of `values` for a `cycle` mode, or
+             *     `true` / `false` for a `boolean` one. Omitted means the first value
+             *     of a cycle, and `true` for a boolean.
+             */
             initial_value?: string;
         };
         Mode: components["schemas"]["ModeInput"] & {

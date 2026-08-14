@@ -36,13 +36,18 @@ func (h *Handler) ReplaceProjectModes(ctx context.Context, request api.ReplacePr
 
 	in := make([]projects.ModeInput, 0, len(*request.Body))
 	for _, mode := range *request.Body {
-		in = append(in, projects.ModeInput{
+		input := projects.ModeInput{
 			Name:         mode.Name,
 			Description:  mode.Description,
 			Kind:         store.ModeKind(mode.Kind),
-			Values:       mode.Values,
 			InitialValue: mode.InitialValue,
-		})
+		}
+		// A boolean mode sends no values at all; a cycle sends the ones it
+		// steps through.
+		if mode.Values != nil {
+			input.Values = *mode.Values
+		}
+		in = append(in, input)
 	}
 
 	modes, err := h.projects.ReplaceModes(ctx, principal.UserID, request.ProjectId, in)
@@ -74,12 +79,19 @@ func apiModes(modes []store.Mode) []api.Mode {
 }
 
 func apiMode(mode *store.Mode) api.Mode {
+	// Values are always sent, empty for a boolean mode, so a client never has
+	// to tell "no values" from "the field was left out".
+	values := mode.Values
+	if values == nil {
+		values = []string{}
+	}
+
 	return api.Mode{
 		Id:           mode.ID,
 		Name:         mode.Name,
 		Description:  mode.Description,
 		Kind:         api.ModeKind(mode.Kind),
-		Values:       mode.Values,
+		Values:       &values,
 		InitialValue: mode.InitialValue,
 	}
 }

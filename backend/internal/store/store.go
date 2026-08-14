@@ -167,22 +167,28 @@ type ProjectQuery struct {
 	IncludeTree bool
 }
 
-// ModeKind distinguishes a two-state mode from a list of named values.
+// ModeKind distinguishes the framework's two kinds of mode: one flipped
+// between true and false, and one that steps through values of its own.
 type ModeKind string
 
 // Mode kinds.
 const (
-	ModeKindToggle ModeKind = "toggle"
-	ModeKindEnum   ModeKind = "enum"
+	// ModeKindBoolean is the two-state mode. Its values are true and false,
+	// which belong to the framework rather than to the project, so it carries
+	// none of its own.
+	ModeKindBoolean ModeKind = "boolean"
+	// ModeKindCycle steps through the values the project gave it, in order.
+	ModeKindCycle ModeKind = "cycle"
 )
 
 // Valid reports whether k is a known kind.
 func (k ModeKind) Valid() bool {
-	return k == ModeKindToggle || k == ModeKindEnum
+	return k == ModeKindBoolean || k == ModeKindCycle
 }
 
 // Mode is one runtime value a player cycles in game, which the composition
-// tree branches on by name.
+// tree branches on by name. Values is empty for a boolean mode; InitialValue
+// is one of Values for a cycle, or "true"/"false" for a boolean.
 type Mode struct {
 	ID           uuid.UUID
 	ProjectID    uuid.UUID

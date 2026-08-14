@@ -138,23 +138,241 @@ export type GearExpression =
   | EmptyNode
 
 /**
- * Predicates are the leaves the `when` block branches on. The design also
- * calls for `and` / `or` / `not` over these; the first canvas keeps to the
- * leaves, and a tree written by a later version keeps its own shape here
- * because normalization only replaces what it cannot read.
+ * Predicates are what a `when` block branches on.
+ *
+ * The names and shapes are the framework's, so a condition here is the
+ * condition that gets generated rather than a translation of one: `buff`, not
+ * "buff is active". Two of them — `all` and `any` — hold other predicates, so
+ * a condition is a tree rather than a single test, matching the framework's
+ * default-all logic with `any()` and its and/or grouping.
+ *
+ * There is no `not`. The framework has none either: negation is a predicate
+ * that asks the opposite question (`has_pet` false), or the `otherwise` side
+ * of the block.
  */
 export type Predicate =
-  | { kind: 'mode_is'; mode: string; value: string }
-  | { kind: 'buff_active'; buff: string }
-  | { kind: 'status_is'; status: string }
+  | PredicateGroup
+  | TextPredicate
+  | ListPredicate
+  | FlagPredicate
+  | StatPredicate
+  | ModePredicate
+
+export interface PredicateGroup {
+  id: string
+  /** `all` is every test passing; `any` is one of them. */
+  kind: 'all' | 'any'
+  tests: Predicate[]
+}
+
+/** Predicates that ask about one name: a spell, a buff, an element. */
+export type TextPredicateKind =
+  | 'phase'
+  | 'spell_name'
+  | 'spell_type'
+  | 'action_type'
+  | 'key'
+  | 'status'
+  | 'subjob'
+  | 'buff'
+  | 'weather'
+  | 'day'
+
+export interface TextPredicate {
+  id: string
+  kind: TextPredicateKind
+  value: string
+}
+
+/** Predicates that ask about a list of names, matching any of them. */
+export type ListPredicateKind = 'spell_name_any' | 'spell_type_any' | 'any_key'
+
+export interface ListPredicate {
+  id: string
+  kind: ListPredicateKind
+  values: string[]
+}
+
+/** Predicates that are true or false about the world. */
+export interface FlagPredicate {
+  id: string
+  kind: 'has_pet' | 'target_self'
+  value: boolean
+}
+
+/** The comparisons the framework accepts, in its own spelling. */
+export type ComparisonOp = '==' | '~=' | '>' | '<' | '>=' | '<='
+
+export const COMPARISON_OPS: { value: ComparisonOp; label: string }[] = [
+  { value: '<', label: 'is under' },
+  { value: '<=', label: 'is at most' },
+  { value: '==', label: 'is exactly' },
+  { value: '~=', label: 'is not' },
+  { value: '>=', label: 'is at least' },
+  { value: '>', label: 'is over' },
+]
+
+/** Percentages of the player: hit points, tactical points, magic points. */
+export interface StatPredicate {
+  id: string
+  kind: 'hpp' | 'tp' | 'mpp'
+  op: ComparisonOp
+  value: number
+}
+
+/**
+ * Mode equality. The framework also has a comparing form, `mode(name, op,
+ * value)`, which only means anything for numbers; a mode here holds strings
+ * or a boolean, so equality is the whole of it.
+ */
+export interface ModePredicate {
+  id: string
+  kind: 'mode_is'
+  mode: string
+  value: string
+}
 
 export type PredicateKind = Predicate['kind']
 
-export const PREDICATE_KINDS: { value: PredicateKind; label: string }[] = [
-  { value: 'mode_is', label: 'Mode is' },
-  { value: 'buff_active', label: 'Buff is active' },
-  { value: 'status_is', label: 'Status is' },
+export interface PredicateDescriptor {
+  value: PredicateKind
+  label: string
+  /** How the editor groups them in the picker. */
+  section: 'Structure' | 'Spell' | 'Player' | 'World' | 'Modes'
+  /** Placeholder for the value field, where there is one. */
+  hint?: string
+  /** Suggestions offered for the value, where the set is known. */
+  suggestions?: readonly string[]
+}
+
+/** The phases the framework runs, which `phase` matches against. */
+export const CONTEXT_PHASES = [
+  'precast',
+  'midcast',
+  'aftercast',
+  'pet_midcast',
+  'pet_aftercast',
+  'pet_change',
+  'status_change',
+  'self_command',
+] as const
+
+/** Player statuses, as GearSwap reports them. */
+export const PLAYER_STATUSES = ['Idle', 'Engaged', 'Resting', 'Dead'] as const
+
+/** Elements, for weather and day. */
+export const ELEMENTS = [
+  'Fire',
+  'Ice',
+  'Wind',
+  'Earth',
+  'Lightning',
+  'Water',
+  'Light',
+  'Dark',
+] as const
+
+/** The spell types a registration or condition is likely to name. */
+export const SPELL_TYPES = [
+  'WhiteMagic',
+  'BlackMagic',
+  'Ninjutsu',
+  'BlueMagic',
+  'BardSong',
+  'SummonerPact',
+  'Geomancy',
+  'Trust',
+  'JobAbility',
+  'WeaponSkill',
+  'Item',
+] as const
+
+export const PREDICATE_KINDS: PredicateDescriptor[] = [
+  { value: 'all', label: 'All of…', section: 'Structure' },
+  { value: 'any', label: 'Any of…', section: 'Structure' },
+
+  { value: 'spell_name', label: 'Spell is', section: 'Spell', hint: 'e.g. Cure IV' },
+  { value: 'spell_name_any', label: 'Spell is one of', section: 'Spell', hint: 'e.g. Cure IV' },
+  {
+    value: 'spell_type',
+    label: 'Spell type is',
+    section: 'Spell',
+    hint: 'e.g. WhiteMagic',
+    suggestions: SPELL_TYPES,
+  },
+  {
+    value: 'spell_type_any',
+    label: 'Spell type is one of',
+    section: 'Spell',
+    hint: 'e.g. WhiteMagic',
+    suggestions: SPELL_TYPES,
+  },
+  { value: 'action_type', label: 'Action type is', section: 'Spell', hint: 'e.g. Magic' },
+  // A key is anything the framework looked the action up by: the spell name,
+  // a family such as AllCure, a category such as ElementalNinjutsu, the spell
+  // type, or its skill.
+  { value: 'key', label: 'Key matched', section: 'Spell', hint: 'e.g. AllCure' },
+  { value: 'any_key', label: 'Any key matched', section: 'Spell', hint: 'e.g. AllCure' },
+  {
+    value: 'phase',
+    label: 'Phase is',
+    section: 'Spell',
+    hint: 'e.g. midcast',
+    suggestions: CONTEXT_PHASES,
+  },
+
+  {
+    value: 'status',
+    label: 'Status is',
+    section: 'Player',
+    hint: 'e.g. Engaged',
+    suggestions: PLAYER_STATUSES,
+  },
+  { value: 'buff', label: 'Buff is active', section: 'Player', hint: 'e.g. Aftermath' },
+  { value: 'subjob', label: 'Subjob is', section: 'Player', hint: 'e.g. NIN' },
+  { value: 'has_pet', label: 'Has a pet', section: 'Player' },
+  { value: 'target_self', label: 'Targets self', section: 'Player' },
+  { value: 'hpp', label: 'HP %', section: 'Player' },
+  { value: 'tp', label: 'TP', section: 'Player' },
+  { value: 'mpp', label: 'MP %', section: 'Player' },
+
+  { value: 'weather', label: 'Weather is', section: 'World', suggestions: ELEMENTS },
+  { value: 'day', label: 'Day is', section: 'World', suggestions: ELEMENTS },
+
+  { value: 'mode_is', label: 'Mode is', section: 'Modes' },
 ]
+
+/** The sections, in the order the picker offers them. */
+export const PREDICATE_SECTIONS = ['Structure', 'Spell', 'Player', 'World', 'Modes'] as const
+
+export function describePredicate(kind: PredicateKind): string {
+  return PREDICATE_KINDS.find((entry) => entry.value === kind)?.label ?? kind
+}
+
+export function predicateDescriptor(kind: PredicateKind): PredicateDescriptor | undefined {
+  return PREDICATE_KINDS.find((entry) => entry.value === kind)
+}
+
+export function isPredicateGroup(predicate: Predicate): predicate is PredicateGroup {
+  return predicate.kind === 'all' || predicate.kind === 'any'
+}
+
+const TEXT_PREDICATE_KINDS: TextPredicateKind[] = [
+  'phase',
+  'spell_name',
+  'spell_type',
+  'action_type',
+  'key',
+  'status',
+  'subjob',
+  'buff',
+  'weather',
+  'day',
+]
+
+const LIST_PREDICATE_KINDS: ListPredicateKind[] = ['spell_name_any', 'spell_type_any', 'any_key']
+const FLAG_PREDICATE_KINDS = ['has_pet', 'target_self'] as const
+const STAT_PREDICATE_KINDS = ['hpp', 'tp', 'mpp'] as const
 
 export const EXPRESSION_KINDS: { value: GearExpressionKind; label: string; hint: string }[] = [
   { value: 'gearset', label: 'Gear Set', hint: 'Equipment written out slot by slot' },
@@ -216,14 +434,24 @@ export function newBranch(value = ''): ModeBranch {
 }
 
 export function newPredicate(kind: PredicateKind): Predicate {
-  switch (kind) {
-    case 'mode_is':
-      return { kind, mode: '', value: '' }
-    case 'buff_active':
-      return { kind, buff: '' }
-    case 'status_is':
-      return { kind, status: '' }
+  const id = newId()
+
+  if (kind === 'all' || kind === 'any') {
+    return { id, kind, tests: [newPredicate('spell_name')] }
   }
+  if (TEXT_PREDICATE_KINDS.includes(kind as TextPredicateKind)) {
+    return { id, kind: kind as TextPredicateKind, value: '' }
+  }
+  if (LIST_PREDICATE_KINDS.includes(kind as ListPredicateKind)) {
+    return { id, kind: kind as ListPredicateKind, values: [] }
+  }
+  if (kind === 'has_pet' || kind === 'target_self') {
+    return { id, kind, value: true }
+  }
+  if (kind === 'hpp' || kind === 'tp' || kind === 'mpp') {
+    return { id, kind, op: '<', value: kind === 'tp' ? 1000 : 50 }
+  }
+  return { id, kind: 'mode_is', mode: '', value: '' }
 }
 
 export function newRegistration(phase: RegistrationPhase = 'idle', key?: string): Registration {
@@ -353,22 +581,75 @@ function normalizeBranch(raw: unknown): ModeBranch {
   }
 }
 
+/**
+ * Reads a stored condition.
+ *
+ * The first cut of the editor spelled three of these its own way; those are
+ * translated rather than thrown away, since a tree written last week is still
+ * a tree. Anything else unreadable becomes an empty spell-name test, which is
+ * visible and harmless, rather than silently dropping the branch.
+ */
 function normalizePredicate(raw: unknown): Predicate {
   const source = isRecord(raw) ? raw : {}
-  switch (source.kind) {
-    case 'buff_active':
-      return { kind: 'buff_active', buff: typeof source.buff === 'string' ? source.buff : '' }
-    case 'status_is':
-      return { kind: 'status_is', status: typeof source.status === 'string' ? source.status : '' }
-    case 'mode_is':
-      return {
-        kind: 'mode_is',
-        mode: typeof source.mode === 'string' ? source.mode : '',
-        value: typeof source.value === 'string' ? source.value : '',
-      }
-    default:
-      return newPredicate('mode_is')
+  const id = typeof source.id === 'string' ? source.id : newId()
+  const text = (key: string) => (typeof source[key] === 'string' ? (source[key] as string) : '')
+
+  // Renamed in the move to the framework's own vocabulary.
+  const kind = source.kind === 'buff_active'
+    ? 'buff'
+    : source.kind === 'status_is'
+      ? 'status'
+      : source.kind
+
+  if (kind === 'all' || kind === 'any') {
+    const tests = Array.isArray(source.tests) ? source.tests : []
+    return {
+      id,
+      kind,
+      tests: tests.length ? tests.map(normalizePredicate) : [newPredicate('spell_name')],
+    }
   }
+
+  if (TEXT_PREDICATE_KINDS.includes(kind as TextPredicateKind)) {
+    // `buff_active` carried its name in `buff`, `status_is` in `status`.
+    const value = text('value') || text('buff') || text('status')
+    return { id, kind: kind as TextPredicateKind, value }
+  }
+
+  if (LIST_PREDICATE_KINDS.includes(kind as ListPredicateKind)) {
+    const values = Array.isArray(source.values) ? source.values : []
+    return {
+      id,
+      kind: kind as ListPredicateKind,
+      values: values.filter((value): value is string => typeof value === 'string'),
+    }
+  }
+
+  if (FLAG_PREDICATE_KINDS.includes(kind as (typeof FLAG_PREDICATE_KINDS)[number])) {
+    return {
+      id,
+      kind: kind as (typeof FLAG_PREDICATE_KINDS)[number],
+      value: source.value !== false,
+    }
+  }
+
+  if (STAT_PREDICATE_KINDS.includes(kind as (typeof STAT_PREDICATE_KINDS)[number])) {
+    const op = COMPARISON_OPS.some((entry) => entry.value === source.op)
+      ? (source.op as ComparisonOp)
+      : '<'
+    return {
+      id,
+      kind: kind as (typeof STAT_PREDICATE_KINDS)[number],
+      op,
+      value: typeof source.value === 'number' ? source.value : 0,
+    }
+  }
+
+  if (kind === 'mode_is') {
+    return { id, kind: 'mode_is', mode: text('mode'), value: text('value') }
+  }
+
+  return { ...newPredicate('spell_name'), id }
 }
 
 /**
@@ -426,14 +707,24 @@ function trimExpression(node: GearExpression): GearExpression {
 }
 
 function trimPredicate(predicate: Predicate): Predicate {
-  switch (predicate.kind) {
-    case 'mode_is':
-      return { ...predicate, mode: predicate.mode.trim(), value: predicate.value.trim() }
-    case 'buff_active':
-      return { ...predicate, buff: predicate.buff.trim() }
-    case 'status_is':
-      return { ...predicate, status: predicate.status.trim() }
+  if (isPredicateGroup(predicate)) {
+    return { ...predicate, tests: predicate.tests.map(trimPredicate) }
   }
+  if (predicate.kind === 'mode_is') {
+    return { ...predicate, mode: predicate.mode.trim(), value: predicate.value.trim() }
+  }
+  if (LIST_PREDICATE_KINDS.includes(predicate.kind as ListPredicateKind)) {
+    const list = predicate as ListPredicate
+    return {
+      ...list,
+      values: list.values.map((value) => value.trim()).filter((value) => value !== ''),
+    }
+  }
+  if (TEXT_PREDICATE_KINDS.includes(predicate.kind as TextPredicateKind)) {
+    const text = predicate as TextPredicate
+    return { ...text, value: text.value.trim() }
+  }
+  return predicate
 }
 
 /** Drops slots whose item name is only whitespace; they equip nothing. */

@@ -2,15 +2,11 @@
 import {
   EXPRESSION_KINDS,
   GEAR_SLOTS,
-  PREDICATE_KINDS,
   newBranch,
   newExpression,
-  newPredicate,
   type GearExpression,
   type GearExpressionKind,
   type ModeBranch,
-  type Predicate,
-  type PredicateKind,
 } from '~/lib/tree'
 
 /**
@@ -72,14 +68,6 @@ const branchValues = computed(() => {
     return []
   }
   const name = node.value.mode
-  return props.modes.find((mode) => mode.name === name)?.values ?? []
-})
-
-const predicateModeValues = computed(() => {
-  if (node.value.kind !== 'when' || node.value.predicate.kind !== 'mode_is') {
-    return []
-  }
-  const name = node.value.predicate.mode
   return props.modes.find((mode) => mode.name === name)?.values ?? []
 })
 
@@ -166,16 +154,6 @@ function removeItem(index: number) {
   patch({ items: items.length ? items : [newExpression('gearset')] })
 }
 
-function changePredicateKind(kind: PredicateKind) {
-  patch({ predicate: newPredicate(kind) })
-}
-
-function patchPredicate(partial: Record<string, unknown>) {
-  if (node.value.kind !== 'when') {
-    return
-  }
-  patch({ predicate: { ...node.value.predicate, ...partial } as Predicate })
-}
 </script>
 
 <template>
@@ -315,69 +293,12 @@ function patchPredicate(partial: Record<string, unknown>) {
       </div>
 
       <div v-else-if="node.kind === 'when'">
-        <div class="field is-grouped mb-3">
-          <div class="control">
-            <div class="select is-small">
-              <select
-                :value="node.predicate.kind"
-                aria-label="Condition"
-                @change="
-                  changePredicateKind(($event.target as HTMLSelectElement).value as PredicateKind)
-                "
-              >
-                <option v-for="kind in PREDICATE_KINDS" :key="kind.value" :value="kind.value">
-                  {{ kind.label }}
-                </option>
-              </select>
-            </div>
-          </div>
-
-          <template v-if="node.predicate.kind === 'mode_is'">
-            <div class="control">
-              <input
-                class="input is-small"
-                type="text"
-                list="known-modes"
-                placeholder="Mode"
-                :value="node.predicate.mode"
-                @input="patchPredicate({ mode: ($event.target as HTMLInputElement).value })"
-              >
-            </div>
-            <div class="control">
-              <input
-                class="input is-small"
-                type="text"
-                list="known-predicate-values"
-                placeholder="Value"
-                :value="node.predicate.value"
-                @input="patchPredicate({ value: ($event.target as HTMLInputElement).value })"
-              >
-              <datalist id="known-predicate-values">
-                <option v-for="value in predicateModeValues" :key="value" :value="value" />
-              </datalist>
-            </div>
-          </template>
-
-          <div v-else-if="node.predicate.kind === 'buff_active'" class="control is-expanded">
-            <input
-              class="input is-small"
-              type="text"
-              placeholder="Buff, e.g. Aftermath"
-              :value="node.predicate.buff"
-              @input="patchPredicate({ buff: ($event.target as HTMLInputElement).value })"
-            >
-          </div>
-
-          <div v-else class="control is-expanded">
-            <input
-              class="input is-small"
-              type="text"
-              placeholder="Status, e.g. Engaged"
-              :value="node.predicate.status"
-              @input="patchPredicate({ status: ($event.target as HTMLInputElement).value })"
-            >
-          </div>
-        </div>
+        <PredicateEditor
+          class="mb-3"
+          :model-value="node.predicate"
+          :modes="modes"
+          @update:model-value="patch({ predicate: $event })"
+        />
 
         <GearExpressionBlock
           :model-value="node.then"

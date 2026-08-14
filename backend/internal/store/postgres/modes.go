@@ -54,6 +54,13 @@ func (s *Store) ReplaceProjectModes(ctx context.Context, projectID uuid.UUID, mo
 
 	stored := make([]store.Mode, 0, len(modes))
 	for position, mode := range modes {
+		// A boolean mode has no values of its own, and the column holds an
+		// empty array rather than NULL — "no values" is a fact, not a gap.
+		values := mode.Values
+		if values == nil {
+			values = []string{}
+		}
+
 		row := tx.QueryRow(ctx, `
 			INSERT INTO project_modes (
 				project_id, position, name, description, kind, mode_values, initial_value
@@ -61,7 +68,7 @@ func (s *Store) ReplaceProjectModes(ctx context.Context, projectID uuid.UUID, mo
 			VALUES ($1, $2, $3, $4, $5, $6, $7)
 			RETURNING `+modeColumns,
 			projectID, position, mode.Name, mode.Description, mode.Kind,
-			mode.Values, mode.InitialValue)
+			values, mode.InitialValue)
 
 		inserted, err := scanMode(row)
 		if err != nil {
