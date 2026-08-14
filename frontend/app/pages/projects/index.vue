@@ -150,7 +150,7 @@ onMounted(() => loadPage())
 
       <div v-else class="card">
         <div class="card-content">
-          <ProjectTable :projects="projects" />
+          <ProjectList :projects="projects" />
 
           <p v-if="loadError" class="has-text-danger is-size-7" role="alert">
             {{ loadError }}

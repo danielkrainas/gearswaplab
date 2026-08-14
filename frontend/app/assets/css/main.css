@@ -96,6 +96,68 @@
 }
 
 /*
+ * A list of projects. Each project is an item — a name, what it is about, and
+ * a line of detail underneath — rather than a row of cells, because the name
+ * is what anyone is scanning for and the rest is context for it.
+ */
+.project-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 0.85rem 0.25rem;
+}
+
+.project-item + .project-item {
+  border-top: 1px solid var(--bulma-border-weak);
+}
+
+.project-item-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.project-item-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.project-item-title .tag {
+  font-weight: 400;
+}
+
+/* One line of description: the rest is on the project's own page. */
+.project-item-description {
+  margin-top: 0.2rem;
+  color: var(--bulma-text-weak);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-item-meta {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--bulma-text-weak);
+}
+
+.project-item-stars {
+  flex: 0 0 auto;
+  padding-top: 0.15rem;
+  font-size: 0.9rem;
+  color: var(--bulma-text-weak);
+  font-variant-numeric: tabular-nums;
+}
+
+.project-item-stars.is-starred {
+  color: hsl(35deg 85% 45%);
+}
+
+/*
  * Editor blocks. Nesting is what carries meaning in the canvas, so each block
  * is an indented panel with a coloured spine, and the hue says what kind of
  * block it is — the same job the shape of a Scratch block does.

@@ -122,7 +122,7 @@ const memberSince = computed(() => {
             <p v-else-if="projects.length === 0" class="has-text-grey">
               No projects yet. Each one becomes a single GearSwap Lua file.
             </p>
-            <ProjectTable v-else :projects="projects" />
+            <ProjectList v-else :projects="projects" />
           </div>
         </div>
 
