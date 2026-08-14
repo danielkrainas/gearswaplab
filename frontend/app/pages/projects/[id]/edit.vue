@@ -7,9 +7,11 @@ import {
   newId,
   newRegistration,
   normalizeTree,
+  phaseDescriptor,
   trimTree,
   type CompositionTree,
   type GearExpression,
+  type PhaseDescriptor,
   type Registration,
   type RegistrationPhase,
   type SlotMap,
@@ -71,17 +73,62 @@ const flowDirty = computed(() => JSON.stringify(tree.value) !== storedTree.value
 
 const newPhase = ref<RegistrationPhase>('idle')
 const newKey = ref('')
-const newPhaseTakesKey = computed(
-  () => REGISTRATION_PHASES.find((entry) => entry.value === newPhase.value)?.takesKey ?? false,
-)
+const newPhaseDescriptor = computed(() => phaseDescriptor(newPhase.value))
 
 function addRegistration() {
-  const key = newPhaseTakesKey.value ? newKey.value.trim() : ''
+  const keys = newPhaseDescriptor.value?.keys === 'none' ? [] : splitKeys(newKey.value)
   tree.value = {
     ...tree.value,
-    registrations: [...tree.value.registrations, newRegistration(newPhase.value, key || undefined)],
+    registrations: [...tree.value.registrations, newRegistration(newPhase.value, keys)],
   }
   newKey.value = ''
+}
+
+/**
+ * Keys are typed as one field and stored as a list: the framework registers
+ * one set against many keys with its `_all` forms, and "Cure, Cure II" is how
+ * anyone would write that.
+ */
+function splitKeys(keys: string): string[] {
+  return keys
+    .split(',')
+    .map((key) => key.trim())
+    .filter((key) => key !== '')
+}
+
+/**
+ * A phase that names one thing keeps what was typed as the one key; one that
+ * takes many splits on commas.
+ *
+ * Only the leading space is dropped, so that splitting and re-joining is the
+ * same text it started as: the field is redrawn from the list on every
+ * keystroke, and any tidying here would fight whoever is typing.
+ */
+function setRegistrationKeys(index: number, phase: RegistrationPhase, value: string) {
+  const keys =
+    phaseDescriptor(phase)?.keys === 'one'
+      ? [value]
+      : value.split(',').map((key) => key.trimStart())
+
+  updateRegistration(index, { keys })
+}
+
+/**
+ * Changing the phase changes how many keys it can hold, so the keys follow:
+ * a phase that names one thing keeps the first, and one that names none keeps
+ * nothing.
+ */
+function changeRegistrationPhase(index: number, phase: RegistrationPhase) {
+  const registration = tree.value.registrations[index]
+  if (!registration) {
+    return
+  }
+
+  const keys = phaseDescriptor(phase)?.keys ?? 'none'
+  updateRegistration(index, {
+    phase,
+    keys: keys === 'none' ? [] : keys === 'one' ? registration.keys.slice(0, 1) : registration.keys,
+  })
 }
 
 function updateRegistration(index: number, patch: Partial<Registration>) {
@@ -104,8 +151,9 @@ function removeRegistration(index: number) {
   }
 }
 
-function phaseTakesKey(phase: RegistrationPhase): boolean {
-  return REGISTRATION_PHASES.find((entry) => entry.value === phase)?.takesKey ?? false
+function keyFieldFor(phase: RegistrationPhase): PhaseDescriptor | undefined {
+  const descriptor = phaseDescriptor(phase)
+  return descriptor?.keys === 'none' ? undefined : descriptor
 }
 
 /* ---------------------------------------------------------------- modes -- */
@@ -132,6 +180,10 @@ interface ModeDraft {
   kind: ModeKind
   values: string
   initialValue: string
+  /** The key the framework binds to toggling this mode, in Windower spelling. */
+  shortcut: string
+  /** The gear each value wears, by value. */
+  gearsetMappings: Record<string, string>
 }
 
 const modes = ref<ModeDraft[]>([])
@@ -163,6 +215,7 @@ const modeOptions = computed(() =>
 const modeProblems = computed(() => {
   const problems: string[] = []
   const seen = new Set<string>()
+  const shortcuts = new Set<string>()
 
   for (const mode of modes.value) {
     const name = mode.name.trim()
@@ -177,6 +230,19 @@ const modeProblems = computed(() => {
 
     if (mode.kind === 'cycle' && splitValues(mode.values).length === 0) {
       problems.push(`${name} cycles through nothing. Give it some values.`)
+    }
+
+    // A key binds to one command; a second mode claiming it would take the
+    // first one's binding away.
+    const shortcut = mode.shortcut.trim().toLowerCase()
+    if (shortcut !== '') {
+      if (shortcuts.has(shortcut)) {
+        problems.push(`${mode.shortcut.trim()} is bound to more than one mode.`)
+      }
+      if (/\s/.test(shortcut)) {
+        problems.push(`${name} has a shortcut that is not a single key.`)
+      }
+      shortcuts.add(shortcut)
     }
   }
   return [...new Set(problems)]
@@ -197,14 +263,41 @@ function addMode() {
     kind: 'boolean',
     values: '',
     initialValue: 'false',
+    shortcut: '',
+    gearsetMappings: {},
   }
   modes.value = [...modes.value, draft]
   editingMode.value = draft.localId
 }
 
-/** What a mode can start at: its own values, or the framework's two. */
+/** What a mode can start at, and can wear gear for: its values, or true/false. */
 function startingValues(mode: ModeDraft): string[] {
   return mode.kind === 'boolean' ? BOOLEAN_VALUES : splitValues(mode.values)
+}
+
+/**
+ * The gear the mode wears, as the API takes it: only values the mode can
+ * actually hold, and only the ones that name a set. Editing a mode's values
+ * can leave mappings behind, and gear for a value that no longer exists is
+ * gear that never gets worn.
+ */
+function mappingsFor(mode: ModeDraft): Record<string, string> {
+  const mappings: Record<string, string> = {}
+  for (const value of startingValues(mode)) {
+    const gearset = mode.gearsetMappings[value]?.trim()
+    if (gearset) {
+      mappings[value] = gearset
+    }
+  }
+  return mappings
+}
+
+function setModeMapping(index: number, value: string, gearset: string) {
+  const mode = modes.value[index]
+  if (!mode) {
+    return
+  }
+  updateMode(index, { gearsetMappings: { ...mode.gearsetMappings, [value]: gearset } })
 }
 
 function updateMode(index: number, patch: Partial<ModeDraft>) {
@@ -272,6 +365,8 @@ function modeDraftsFrom(loaded: Mode[]): ModeDraft[] {
       kind,
       values: values.join(', '),
       initialValue: mode.initial_value ?? available[0] ?? '',
+      shortcut: mode.shortcut ?? '',
+      gearsetMappings: { ...(mode.gearset_mappings ?? {}) },
     }
   })
 }
@@ -493,6 +588,8 @@ async function saveModes() {
     ...(mode.kind === 'cycle' ? { values: splitValues(mode.values) } : {}),
     ...(mode.description.trim() ? { description: mode.description.trim() } : {}),
     ...(mode.initialValue.trim() ? { initial_value: mode.initialValue.trim() } : {}),
+    ...(mode.shortcut.trim() ? { shortcut: mode.shortcut.trim() } : {}),
+    gearset_mappings: mappingsFor(mode),
   }))
 
   const { data, error } = await api.PUT('/projects/{projectId}/modes', {
@@ -649,16 +746,36 @@ function markSaved() {
                   </div>
                 </div>
 
-                <div v-if="newPhaseTakesKey" class="control is-expanded">
-                  <label class="label is-small" for="new-key">Key (blank for the default)</label>
+                <div
+                  v-if="newPhaseDescriptor && newPhaseDescriptor.keys !== 'none'"
+                  class="control is-expanded"
+                >
+                  <label class="label is-small" for="new-key">
+                    {{ newPhaseDescriptor.keyLabel }}
+                    <span class="has-text-weight-normal has-text-grey">
+                      {{
+                        newPhaseDescriptor.keys === 'many'
+                          ? '(comma separated, blank for the default)'
+                          : ''
+                      }}
+                    </span>
+                  </label>
                   <input
                     id="new-key"
                     v-model="newKey"
                     class="input is-small"
                     type="text"
-                    placeholder="e.g. Cure"
+                    :list="newPhaseDescriptor.suggestions ? 'phase-suggestions' : undefined"
+                    :placeholder="newPhaseDescriptor.keys === 'many' ? 'e.g. Cure, Cure II' : 'e.g. warp'"
                     @keyup.enter="addRegistration"
                   >
+                  <datalist v-if="newPhaseDescriptor.suggestions" id="phase-suggestions">
+                    <option
+                      v-for="value in newPhaseDescriptor.suggestions"
+                      :key="value"
+                      :value="value"
+                    />
+                  </datalist>
                 </div>
 
                 <div class="control">
@@ -688,9 +805,10 @@ function markSaved() {
                       :value="registration.phase"
                       aria-label="Phase"
                       @change="
-                        updateRegistration(index, {
-                          phase: ($event.target as HTMLSelectElement).value as RegistrationPhase,
-                        })
+                        changeRegistrationPhase(
+                          index,
+                          ($event.target as HTMLSelectElement).value as RegistrationPhase,
+                        )
                       "
                     >
                       <option v-for="phase in REGISTRATION_PHASES" :key="phase.value" :value="phase.value">
@@ -700,16 +818,24 @@ function markSaved() {
                   </div>
                 </div>
 
-                <div v-if="phaseTakesKey(registration.phase)" class="control">
+                <div v-if="keyFieldFor(registration.phase)" class="control">
                   <input
                     class="input is-small"
                     type="text"
-                    placeholder="Key (blank for the default)"
-                    :value="registration.key ?? ''"
+                    :list="
+                      keyFieldFor(registration.phase)?.suggestions
+                        ? 'phase-suggestions'
+                        : undefined
+                    "
+                    :placeholder="keyFieldFor(registration.phase)?.keyLabel"
+                    :aria-label="keyFieldFor(registration.phase)?.keyLabel"
+                    :value="registration.keys.join(', ')"
                     @input="
-                      updateRegistration(index, {
-                        key: ($event.target as HTMLInputElement).value || undefined,
-                      })
+                      setRegistrationKeys(
+                        index,
+                        registration.phase,
+                        ($event.target as HTMLInputElement).value,
+                      )
                     "
                   >
                 </div>
@@ -888,6 +1014,62 @@ function markSaved() {
             </div>
 
             <div class="field">
+              <label class="label is-small" for="mode-shortcut">Shortcut</label>
+              <div class="control">
+                <input
+                  id="mode-shortcut"
+                  class="input is-small"
+                  type="text"
+                  placeholder="Optional, e.g. ^f1"
+                  :value="editingModeDraft.shortcut"
+                  @input="
+                    updateMode(editingModeIndex, {
+                      shortcut: ($event.target as HTMLInputElement).value,
+                    })
+                  "
+                >
+              </div>
+              <p class="help">
+                The key that toggles this mode in game, in Windower's spelling:
+                <code>^f1</code> for ctrl+F1, <code>!p</code> for alt+P.
+              </p>
+            </div>
+
+            <div class="field">
+              <label class="label is-small">Gear per value</label>
+              <div
+                v-for="value in startingValues(editingModeDraft)"
+                :key="value"
+                class="field has-addons mb-1"
+              >
+                <p class="control">
+                  <span class="button is-small is-static gear-slot-label">{{ value }}</span>
+                </p>
+                <p class="control is-expanded">
+                  <input
+                    class="input is-small"
+                    type="text"
+                    list="known-gearsets"
+                    placeholder="Gear set name or path"
+                    :aria-label="`Gear for ${value}`"
+                    :value="editingModeDraft.gearsetMappings[value] ?? ''"
+                    @input="
+                      setModeMapping(
+                        editingModeIndex,
+                        value,
+                        ($event.target as HTMLInputElement).value,
+                      )
+                    "
+                  >
+                </p>
+              </div>
+              <p class="help">
+                Optional. A mode that carries its own gear can be switched on without repeating
+                the mapping at every block that reads it.
+              </p>
+            </div>
+
+            <div class="field">
               <label class="label is-small" for="mode-description">Description</label>
               <div class="control">
                 <input
@@ -905,6 +1087,11 @@ function markSaved() {
               </div>
             </div>
           </EditorDialog>
+
+          <!-- The gear sets a mapping can name, shared with the flow's blocks. -->
+          <datalist id="known-gearsets">
+            <option v-for="name in gearsetNames" :key="name" :value="name" />
+          </datalist>
         </div>
 
         <!-- --------------------------------------------------- gearsets -- -->

@@ -21,7 +21,8 @@ func decodeModes(t *testing.T, rec *httptest.ResponseRecorder) []api.Mode {
 }
 
 const idleAndWeaponSkillModes = `[
-	{"name":"IdleMode","kind":"cycle","values":["Normal","DT"],"initial_value":"Normal"},
+	{"name":"IdleMode","kind":"cycle","values":["Normal","DT"],"initial_value":"Normal",
+	 "shortcut":"^f1","gearset_mappings":{"Normal":"idle","DT":"idle_dt"}},
 	{"name":"WSMode","kind":"boolean","initial_value":"false","description":"Weapon skill gear"}
 ]`
 
@@ -64,6 +65,17 @@ func TestReplaceProjectModes(t *testing.T) {
 		// it comes back with an empty list rather than a missing field.
 		if modes[1].Values == nil || len(*modes[1].Values) != 0 {
 			t.Errorf("values = %v, want an empty list for a boolean mode", modes[1].Values)
+		}
+
+		// The key it is bound to, and the gear each value wears.
+		if modes[0].Shortcut == nil || *modes[0].Shortcut != "^f1" {
+			t.Errorf("shortcut = %v, want ^f1", modes[0].Shortcut)
+		}
+		if modes[0].GearsetMappings == nil || (*modes[0].GearsetMappings)["DT"] != "idle_dt" {
+			t.Errorf("gearset_mappings = %v, want DT mapped to idle_dt", modes[0].GearsetMappings)
+		}
+		if modes[1].GearsetMappings == nil || len(*modes[1].GearsetMappings) != 0 {
+			t.Errorf("gearset_mappings = %v, want an empty map", modes[1].GearsetMappings)
 		}
 	})
 
@@ -124,6 +136,19 @@ func TestReplaceProjectModesRejectsBadInput(t *testing.T) {
 		"boolean with values":   `[{"name":"WSMode","kind":"boolean","values":["off","on"]}]`,
 		"boolean starting at x": `[{"name":"WSMode","kind":"boolean","initial_value":"maybe"}]`,
 		"initial not a value":   `[{"name":"IdleMode","kind":"cycle","values":["Normal"],"initial_value":"DT"}]`,
+		// A key binds to one command, so two modes cannot claim it.
+		"one key, two modes": `[
+			{"name":"IdleMode","kind":"cycle","values":["Normal"],"shortcut":"^f1"},
+			{"name":"WSMode","kind":"boolean","shortcut":"^F1"}
+		]`,
+		"a shortcut that is a phrase": `[{"name":"IdleMode","kind":"boolean","shortcut":"ctrl f1"}]`,
+		// Gear for a value the mode never holds is gear that never gets worn.
+		"gear for a value it lacks": `[
+			{"name":"IdleMode","kind":"cycle","values":["Normal"],"gearset_mappings":{"DT":"idle_dt"}}
+		]`,
+		"gear mapped to nothing": `[
+			{"name":"IdleMode","kind":"cycle","values":["Normal"],"gearset_mappings":{"Normal":"  "}}
+		]`,
 		"unknown kind":          `[{"name":"IdleMode","kind":"toggle","values":["Normal"]}]`,
 		"not even a mode":       `[{"kind":"cycle","values":["Normal"]}]`,
 		"the list is not a set": `{"name":"IdleMode","kind":"cycle","values":["Normal"]}`,

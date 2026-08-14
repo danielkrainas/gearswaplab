@@ -41,11 +41,15 @@ func (h *Handler) ReplaceProjectModes(ctx context.Context, request api.ReplacePr
 			Description:  mode.Description,
 			Kind:         store.ModeKind(mode.Kind),
 			InitialValue: mode.InitialValue,
+			Shortcut:     mode.Shortcut,
 		}
 		// A boolean mode sends no values at all; a cycle sends the ones it
 		// steps through.
 		if mode.Values != nil {
 			input.Values = *mode.Values
+		}
+		if mode.GearsetMappings != nil {
+			input.GearsetMappings = *mode.GearsetMappings
 		}
 		in = append(in, input)
 	}
@@ -86,12 +90,19 @@ func apiMode(mode *store.Mode) api.Mode {
 		values = []string{}
 	}
 
+	mappings := mode.GearsetMappings
+	if mappings == nil {
+		mappings = map[string]string{}
+	}
+
 	return api.Mode{
-		Id:           mode.ID,
-		Name:         mode.Name,
-		Description:  mode.Description,
-		Kind:         api.ModeKind(mode.Kind),
-		Values:       &values,
-		InitialValue: mode.InitialValue,
+		Id:              mode.ID,
+		Name:            mode.Name,
+		Description:     mode.Description,
+		Kind:            api.ModeKind(mode.Kind),
+		Values:          &values,
+		InitialValue:    mode.InitialValue,
+		Shortcut:        mode.Shortcut,
+		GearsetMappings: &mappings,
 	}
 }

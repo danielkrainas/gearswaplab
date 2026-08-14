@@ -190,24 +190,31 @@ func (k ModeKind) Valid() bool {
 // tree branches on by name. Values is empty for a boolean mode; InitialValue
 // is one of Values for a cycle, or "true"/"false" for a boolean.
 type Mode struct {
-	ID           uuid.UUID
-	ProjectID    uuid.UUID
-	Name         string
-	Description  *string
-	Kind         ModeKind
-	Values       []string
+	ID          uuid.UUID
+	ProjectID   uuid.UUID
+	Name        string
+	Description *string
+	Kind        ModeKind
+	Values      []string
+	// InitialValue is where the mode starts.
 	InitialValue *string
-	CreatedAt    time.Time
+	// Shortcut is the key the framework binds to toggling this mode.
+	Shortcut *string
+	// GearsetMappings is the gear each value wears, keyed by the value.
+	GearsetMappings map[string]string
+	CreatedAt       time.Time
 }
 
 // NewMode describes a mode to store. Modes are written as a whole list, so
 // there is no update form: the list sent becomes the list stored.
 type NewMode struct {
-	Name         string
-	Description  *string
-	Kind         ModeKind
-	Values       []string
-	InitialValue *string
+	Name            string
+	Description     *string
+	Kind            ModeKind
+	Values          []string
+	InitialValue    *string
+	Shortcut        *string
+	GearsetMappings map[string]string
 }
 
 // GearsetScope says where a named gearset lives, and so where its name is
@@ -350,7 +357,7 @@ type Store interface {
 	ProjectModes(ctx context.Context, projectID uuid.UUID) ([]Mode, error)
 	// ReplaceProjectModes makes modes the project's whole mode list, in the
 	// order given, and returns what was stored. It returns ErrNameTaken if two
-	// modes in the list share a name.
+	// modes in the list share a name or a shortcut.
 	ReplaceProjectModes(ctx context.Context, projectID uuid.UUID, modes []NewMode) ([]Mode, error)
 
 	// CreateGearset inserts a gearset, or returns ErrNameTaken if its scope

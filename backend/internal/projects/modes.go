@@ -22,19 +22,23 @@ var (
 
 // Bounds on a mode, chosen to be generous for a name a player types in game.
 const (
-	MaxModeNameLength  = 64
-	MaxModeValueLength = 64
-	MaxModeValues      = 32
-	MaxModesPerProject = 64
+	MaxModeNameLength   = 64
+	MaxModeValueLength  = 64
+	MaxModeValues       = 32
+	MaxModesPerProject  = 64
+	MaxShortcutLength   = 32
+	MaxGearsetRefLength = 120
 )
 
 // ModeInput is one mode as a caller sent it.
 type ModeInput struct {
-	Name         string
-	Description  *string
-	Kind         store.ModeKind
-	Values       []string
-	InitialValue *string
+	Name            string
+	Description     *string
+	Kind            store.ModeKind
+	Values          []string
+	InitialValue    *string
+	Shortcut        *string
+	GearsetMappings map[string]string
 }
 
 // Modes returns a project's modes, for anyone who can read the project.
@@ -60,7 +64,8 @@ func (s *Service) ReplaceModes(ctx context.Context, viewerID, projectID uuid.UUI
 	}
 
 	modes := make([]store.NewMode, 0, len(in))
-	seen := map[string]bool{}
+	seenNames := map[string]bool{}
+	seenShortcuts := map[string]bool{}
 
 	for _, mode := range in {
 		normalized, err := normalizeMode(mode)
@@ -69,10 +74,21 @@ func (s *Service) ReplaceModes(ctx context.Context, viewerID, projectID uuid.UUI
 		}
 
 		folded := strings.ToLower(normalized.Name)
-		if seen[folded] {
+		if seenNames[folded] {
 			return nil, fmt.Errorf("%w: %s", ErrDuplicateMode, normalized.Name)
 		}
-		seen[folded] = true
+		seenNames[folded] = true
+
+		// A key binds to one command, so the second mode claiming it would
+		// quietly take the first one's binding away.
+		if normalized.Shortcut != nil {
+			shortcut := strings.ToLower(*normalized.Shortcut)
+			if seenShortcuts[shortcut] {
+				return nil, fmt.Errorf("%w: %s is bound to more than one mode",
+					ErrDuplicateMode, *normalized.Shortcut)
+			}
+			seenShortcuts[shortcut] = true
+		}
 
 		modes = append(modes, *normalized)
 	}
@@ -123,7 +139,46 @@ func normalizeMode(in ModeInput) (*store.NewMode, error) {
 		}
 		mode.InitialValue = initial
 	}
+
+	if shortcut := trimOptional(in.Shortcut); shortcut != nil {
+		// A binding is one key, in Windower's spelling: `^f1`, `!p`. A phrase
+		// with a space in it is not a key.
+		if len(*shortcut) > MaxShortcutLength || strings.ContainsAny(*shortcut, " \t") {
+			return nil, fmt.Errorf("%w: %s has a shortcut that is not a single key", ErrInvalidMode, name)
+		}
+		mode.Shortcut = shortcut
+	}
+
+	mappings, err := normalizeMappings(name, mode.Kind, mode.Values, in.GearsetMappings)
+	if err != nil {
+		return nil, err
+	}
+	mode.GearsetMappings = mappings
+
 	return mode, nil
+}
+
+// normalizeMappings checks the gear a mode wears per value. A mapping for a
+// value the mode can never hold is gear that never gets worn, which is a
+// mistake worth catching here rather than in game.
+func normalizeMappings(name string, kind store.ModeKind, values []string, raw map[string]string) (map[string]string, error) {
+	mappings := map[string]string{}
+
+	for value, gearset := range raw {
+		key := strings.TrimSpace(value)
+		reference := strings.TrimSpace(gearset)
+
+		if reference == "" || len(reference) > MaxGearsetRefLength {
+			return nil, fmt.Errorf("%w: %s maps %q to a gear set name of 1 to %d characters",
+				ErrInvalidMode, name, key, MaxGearsetRefLength)
+		}
+		if err := checkInitialValue(name, kind, values, key); err != nil {
+			return nil, fmt.Errorf("%w: %s has gear for %q, which it never holds",
+				ErrInvalidMode, name, key)
+		}
+		mappings[key] = reference
+	}
+	return mappings, nil
 }
 
 // checkInitialValue rejects a starting value the mode can never hold, which

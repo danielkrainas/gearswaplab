@@ -26,13 +26,19 @@ export interface CompositionTree {
 }
 
 /**
- * A registration is a hat block: the event the gear is for. Phases that take a
- * key are the ones that can be written per spell, weapon skill, or name; the
- * same phase without a key is the default for that event.
+ * A registration is a hat block: the event the gear is for.
+ *
+ * How many keys a phase takes is the framework's business, not a preference.
+ * Idle and engaged have one set each. A status set is written per status. The
+ * casting phases and weapon skills have an `_all` form that registers one set
+ * against a list of keys, so those take as many as you like. Weapon sets and
+ * utility sets are named one at a time, because that name is how they are
+ * asked for in game.
  */
 export type RegistrationPhase =
   | 'idle'
   | 'engaged'
+  | 'status'
   | 'fast_cast'
   | 'precast'
   | 'midcast'
@@ -41,30 +47,48 @@ export type RegistrationPhase =
   | 'weapon_set'
   | 'util'
 
+export type PhaseKeys = 'none' | 'one' | 'many'
+
 export interface PhaseDescriptor {
   value: RegistrationPhase
   label: string
-  /** Whether this phase can be narrowed to one spell, skill, or name. */
-  takesKey: boolean
+  keys: PhaseKeys
   keyLabel: string
+  /** Suggestions for the key, where the set of them is known. */
+  suggestions?: readonly string[]
 }
 
+/** Utility sets the framework has its own commands for. */
+export const UTILITY_SETS = ['warp', 'nexus', 'speed'] as const
+
 export const REGISTRATION_PHASES: PhaseDescriptor[] = [
-  { value: 'idle', label: 'Idle', takesKey: false, keyLabel: '' },
-  { value: 'engaged', label: 'Engaged', takesKey: false, keyLabel: '' },
-  { value: 'fast_cast', label: 'Fast Cast', takesKey: false, keyLabel: '' },
-  { value: 'precast', label: 'Precast', takesKey: true, keyLabel: 'Spell or ability' },
-  { value: 'midcast', label: 'Midcast', takesKey: true, keyLabel: 'Spell or ability' },
-  { value: 'pre_midcast', label: 'Pre-Midcast', takesKey: true, keyLabel: 'Spell or ability' },
-  { value: 'weapon_skill', label: 'Weapon Skill', takesKey: true, keyLabel: 'Weapon skill' },
-  { value: 'weapon_set', label: 'Weapon Set', takesKey: true, keyLabel: 'Set name' },
-  { value: 'util', label: 'Util', takesKey: true, keyLabel: 'Name' },
+  { value: 'idle', label: 'Idle', keys: 'none', keyLabel: '' },
+  { value: 'engaged', label: 'Engaged', keys: 'none', keyLabel: '' },
+  {
+    value: 'status',
+    label: 'Status',
+    keys: 'one',
+    keyLabel: 'Status',
+    suggestions: ['Idle', 'Engaged', 'Resting', 'Dead'],
+  },
+  { value: 'fast_cast', label: 'Fast Cast', keys: 'many', keyLabel: 'Spells or abilities' },
+  { value: 'precast', label: 'Precast', keys: 'many', keyLabel: 'Spells or abilities' },
+  { value: 'midcast', label: 'Midcast', keys: 'many', keyLabel: 'Spells or abilities' },
+  { value: 'pre_midcast', label: 'Pre-Midcast', keys: 'many', keyLabel: 'Spells or abilities' },
+  { value: 'weapon_skill', label: 'Weapon Skill', keys: 'many', keyLabel: 'Weapon skills' },
+  { value: 'weapon_set', label: 'Weapon Set', keys: 'one', keyLabel: 'Set name' },
+  { value: 'util', label: 'Util', keys: 'one', keyLabel: 'Name', suggestions: UTILITY_SETS },
 ]
 
 export interface Registration {
   id: string
   phase: RegistrationPhase
-  key?: string
+  /**
+   * What this applies to: spells, weapon skills, or a name. Empty is the
+   * default set for the phase, and more than one generates the framework's
+   * `_all` form.
+   */
+  keys: string[]
   description?: string
   gear: GearExpression
 }
@@ -75,6 +99,8 @@ export type GearExpressionKind =
   | 'mode_switch'
   | 'when'
   | 'combine'
+  | 'choose_first'
+  | 'choose_all'
   | 'empty'
 
 export interface GearSetNode {
@@ -84,13 +110,19 @@ export interface GearSetNode {
   slots: SlotMap
 }
 
+/**
+ * Where a referenced set is looked up. `path` is the framework's own form: a
+ * dotted path into the sets table, such as `weapons.th` or `util.warp`, which
+ * reaches anything registered anywhere rather than only the named sets.
+ */
+export type GearsetScope = 'project' | 'library' | 'path'
+
 export interface NamedGearsetNode {
   id: string
   kind: 'named_gearset'
   description?: string
   name: string
-  /** Where the name is looked up: this project, or the account library. */
-  scope: 'project' | 'library'
+  scope: GearsetScope
 }
 
 export interface ModeBranch {
@@ -123,6 +155,26 @@ export interface CombineNode {
   items: GearExpression[]
 }
 
+/**
+ * One option of a choosing block: gear, when it applies, and how early it is
+ * considered. The framework sorts options by priority and then takes the
+ * first that produces gear, or combines every one that does.
+ */
+export interface SelectorOption {
+  id: string
+  /** Absent means the option always applies. */
+  when?: Predicate
+  priority: number
+  gear: GearExpression
+}
+
+export interface ChooseNode {
+  id: string
+  kind: 'choose_first' | 'choose_all'
+  description?: string
+  options: SelectorOption[]
+}
+
 export interface EmptyNode {
   id: string
   kind: 'empty'
@@ -135,6 +187,7 @@ export type GearExpression =
   | ModeSwitchNode
   | WhenNode
   | CombineNode
+  | ChooseNode
   | EmptyNode
 
 /**
@@ -380,6 +433,8 @@ export const EXPRESSION_KINDS: { value: GearExpressionKind; label: string; hint:
   { value: 'mode_switch', label: 'Mode Switch', hint: 'One branch per value of a mode' },
   { value: 'when', label: 'When', hint: 'Gear that applies only if a condition holds' },
   { value: 'combine', label: 'And Combine', hint: 'Layer sets, later ones winning' },
+  { value: 'choose_first', label: 'Choose First', hint: 'The first option that applies' },
+  { value: 'choose_all', label: 'Choose All', hint: 'Every option that applies, layered' },
   { value: 'empty', label: 'Empty Gear', hint: 'Deliberately no gear' },
 ]
 
@@ -424,6 +479,9 @@ export function newExpression(kind: GearExpressionKind): GearExpression {
       return { id, kind, predicate: newPredicate('mode_is'), then: newExpression('gearset') }
     case 'combine':
       return { id, kind, items: [newExpression('gearset')] }
+    case 'choose_first':
+    case 'choose_all':
+      return { id, kind, options: [newOption()] }
     case 'empty':
       return { id, kind }
   }
@@ -431,6 +489,10 @@ export function newExpression(kind: GearExpressionKind): GearExpression {
 
 export function newBranch(value = ''): ModeBranch {
   return { id: newId(), value, gear: newExpression('gearset') }
+}
+
+export function newOption(priority = 0): SelectorOption {
+  return { id: newId(), priority, gear: newExpression('gearset') }
 }
 
 export function newPredicate(kind: PredicateKind): Predicate {
@@ -454,22 +516,27 @@ export function newPredicate(kind: PredicateKind): Predicate {
   return { id, kind: 'mode_is', mode: '', value: '' }
 }
 
-export function newRegistration(phase: RegistrationPhase = 'idle', key?: string): Registration {
-  const registration: Registration = { id: newId(), phase, gear: newExpression('gearset') }
-  if (key) {
-    registration.key = key
-  }
-  return registration
+export function newRegistration(phase: RegistrationPhase = 'idle', keys: string[] = []): Registration {
+  return { id: newId(), phase, keys, gear: newExpression('gearset') }
+}
+
+export function phaseDescriptor(phase: RegistrationPhase): PhaseDescriptor | undefined {
+  return REGISTRATION_PHASES.find((entry) => entry.value === phase)
 }
 
 /** How a registration reads as a block heading. */
 export function describeRegistration(registration: Registration): string {
-  const phase = REGISTRATION_PHASES.find((entry) => entry.value === registration.phase)
+  const phase = phaseDescriptor(registration.phase)
   const label = phase?.label ?? registration.phase
-  if (registration.key) {
-    return `${label} · ${registration.key}`
+  const keys = registration.keys.filter((key) => key.trim() !== '')
+
+  if (keys.length === 0) {
+    return phase?.keys === 'none' ? label : `Default ${label}`
   }
-  return phase?.takesKey ? `Default ${label}` : label
+  if (keys.length <= 3) {
+    return `${label} · ${keys.join(', ')}`
+  }
+  return `${label} · ${keys.slice(0, 3).join(', ')} and ${keys.length - 3} more`
 }
 
 export function describeExpression(kind: GearExpressionKind): string {
@@ -500,13 +567,19 @@ function normalizeRegistration(raw: unknown): Registration {
     ? (source.phase as RegistrationPhase)
     : 'idle'
 
+  // A registration used to carry a single `key`; a list says the same thing
+  // about one key and more besides.
+  const keys = Array.isArray(source.keys)
+    ? source.keys.filter((key): key is string => typeof key === 'string')
+    : typeof source.key === 'string' && source.key !== ''
+      ? [source.key]
+      : []
+
   const registration: Registration = {
     id: typeof source.id === 'string' ? source.id : newId(),
     phase,
+    keys,
     gear: normalizeExpression(source.gear),
-  }
-  if (typeof source.key === 'string' && source.key !== '') {
-    registration.key = source.key
   }
   if (typeof source.description === 'string' && source.description !== '') {
     registration.description = source.description
@@ -529,7 +602,10 @@ function normalizeExpression(raw: unknown): GearExpression {
         kind: 'named_gearset',
         description,
         name: typeof source.name === 'string' ? source.name : '',
-        scope: source.scope === 'library' ? 'library' : 'project',
+        scope:
+          source.scope === 'library' || source.scope === 'path'
+            ? (source.scope as GearsetScope)
+            : 'project',
       }
 
     case 'mode_switch': {
@@ -563,6 +639,17 @@ function normalizeExpression(raw: unknown): GearExpression {
       }
     }
 
+    case 'choose_first':
+    case 'choose_all': {
+      const options = Array.isArray(source.options) ? source.options : []
+      return {
+        id,
+        kind: source.kind,
+        description,
+        options: options.length ? options.map(normalizeOption) : [newOption()],
+      }
+    }
+
     case 'empty':
       return { id, kind: 'empty', description }
 
@@ -570,6 +657,19 @@ function normalizeExpression(raw: unknown): GearExpression {
       // Including the case where a registration has no gear at all.
       return { id, kind: 'empty', description }
   }
+}
+
+function normalizeOption(raw: unknown): SelectorOption {
+  const source = isRecord(raw) ? raw : {}
+  const option: SelectorOption = {
+    id: typeof source.id === 'string' ? source.id : newId(),
+    priority: typeof source.priority === 'number' ? source.priority : 0,
+    gear: normalizeExpression(source.gear),
+  }
+  if (source.when !== undefined) {
+    option.when = normalizePredicate(source.when)
+  }
+  return option
 }
 
 function normalizeBranch(raw: unknown): ModeBranch {
@@ -665,7 +765,7 @@ export function trimTree(tree: CompositionTree): CompositionTree {
     version: tree.version,
     registrations: tree.registrations.map((registration) => ({
       ...registration,
-      key: blankToUndefined(registration.key),
+      keys: registration.keys.map((key) => key.trim()).filter((key) => key !== ''),
       description: blankToUndefined(registration.description),
       gear: trimExpression(registration.gear),
     })),
@@ -701,6 +801,17 @@ function trimExpression(node: GearExpression): GearExpression {
       }
     case 'combine':
       return { ...node, description, items: node.items.map(trimExpression) }
+    case 'choose_first':
+    case 'choose_all':
+      return {
+        ...node,
+        description,
+        options: node.options.map((option) => ({
+          ...option,
+          when: option.when ? trimPredicate(option.when) : undefined,
+          gear: trimExpression(option.gear),
+        })),
+      }
     case 'empty':
       return { ...node, description }
   }

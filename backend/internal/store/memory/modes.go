@@ -2,6 +2,7 @@ package memory
 
 import (
 	"context"
+	"maps"
 	"strings"
 
 	"github.com/google/uuid"
@@ -31,27 +32,40 @@ func (s *Store) ReplaceProjectModes(_ context.Context, projectID uuid.UUID, mode
 		return nil, store.ErrNotFound
 	}
 
-	// Names are compared folded, matching the unique index on lower(name).
-	seen := map[string]bool{}
+	// Names and shortcuts are compared folded, matching the unique indexes on
+	// lower(name) and lower(shortcut).
+	names := map[string]bool{}
+	shortcuts := map[string]bool{}
 	for _, mode := range modes {
 		folded := strings.ToLower(mode.Name)
-		if seen[folded] {
+		if names[folded] {
 			return nil, store.ErrNameTaken
 		}
-		seen[folded] = true
+		names[folded] = true
+
+		if mode.Shortcut == nil {
+			continue
+		}
+		key := strings.ToLower(*mode.Shortcut)
+		if shortcuts[key] {
+			return nil, store.ErrNameTaken
+		}
+		shortcuts[key] = true
 	}
 
 	stored := make([]*store.Mode, 0, len(modes))
 	for _, mode := range modes {
 		stored = append(stored, &store.Mode{
-			ID:           uuid.New(),
-			ProjectID:    projectID,
-			Name:         mode.Name,
-			Description:  clone(mode.Description),
-			Kind:         mode.Kind,
-			Values:       append([]string{}, mode.Values...),
-			InitialValue: clone(mode.InitialValue),
-			CreatedAt:    s.tick(),
+			ID:              uuid.New(),
+			ProjectID:       projectID,
+			Name:            mode.Name,
+			Description:     clone(mode.Description),
+			Kind:            mode.Kind,
+			Values:          append([]string{}, mode.Values...),
+			InitialValue:    clone(mode.InitialValue),
+			Shortcut:        clone(mode.Shortcut),
+			GearsetMappings: maps.Clone(orEmptyStrings(mode.GearsetMappings)),
+			CreatedAt:       s.tick(),
 		})
 	}
 	s.modes[projectID] = stored
@@ -67,6 +81,15 @@ func copyMode(m *store.Mode) *store.Mode {
 	copied := *m
 	copied.Description = clone(m.Description)
 	copied.InitialValue = clone(m.InitialValue)
-	copied.Values = append([]string(nil), m.Values...)
+	copied.Shortcut = clone(m.Shortcut)
+	copied.Values = append([]string{}, m.Values...)
+	copied.GearsetMappings = maps.Clone(orEmptyStrings(m.GearsetMappings))
 	return &copied
+}
+
+func orEmptyStrings(mappings map[string]string) map[string]string {
+	if mappings == nil {
+		return map[string]string{}
+	}
+	return mappings
 }

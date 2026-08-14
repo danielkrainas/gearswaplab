@@ -4,9 +4,14 @@ import {
   GEAR_SLOTS,
   newBranch,
   newExpression,
+  newOption,
+  newPredicate,
   type GearExpression,
   type GearExpressionKind,
+  type GearsetScope,
   type ModeBranch,
+  type Predicate,
+  type SelectorOption,
 } from '~/lib/tree'
 
 /**
@@ -132,6 +137,43 @@ function branchKey(branch: ModeBranch): string {
   return branch.id
 }
 
+/* The choosing blocks: options with a priority and an optional condition. */
+
+function updateOption(index: number, partial: Partial<SelectorOption>) {
+  if (node.value.kind !== 'choose_first' && node.value.kind !== 'choose_all') {
+    return
+  }
+  patch({
+    options: node.value.options.map((option, i) =>
+      i === index ? { ...option, ...partial } : option,
+    ),
+  })
+}
+
+function addOption() {
+  if (node.value.kind !== 'choose_first' && node.value.kind !== 'choose_all') {
+    return
+  }
+  patch({ options: [...node.value.options, newOption()] })
+}
+
+function removeOption(index: number) {
+  if (node.value.kind !== 'choose_first' && node.value.kind !== 'choose_all') {
+    return
+  }
+  const options = node.value.options.filter((_, i) => i !== index)
+  patch({ options: options.length ? options : [newOption()] })
+}
+
+/** An option with no condition always applies; adding one narrows it. */
+function setOptionCondition(index: number, when: Predicate | undefined) {
+  updateOption(index, { when })
+}
+
+function optionKey(option: SelectorOption): string {
+  return option.id
+}
+
 function updateItem(index: number, gear: GearExpression) {
   if (node.value.kind !== 'combine') {
     return
@@ -211,32 +253,42 @@ function removeItem(index: number) {
         </EditorDialog>
       </div>
 
-      <div v-else-if="node.kind === 'named_gearset'" class="field is-grouped">
-        <div class="control is-expanded">
-          <input
-            class="input is-small"
-            type="text"
-            list="known-gearsets"
-            placeholder="Gear set name"
-            :value="node.name"
-            @input="patch({ name: ($event.target as HTMLInputElement).value })"
-          >
-          <datalist id="known-gearsets">
-            <option v-for="name in gearsetNames" :key="name" :value="name" />
-          </datalist>
-        </div>
-        <div class="control">
-          <div class="select is-small">
-            <select
-              :value="node.scope"
-              aria-label="Where the set is defined"
-              @change="patch({ scope: ($event.target as HTMLSelectElement).value })"
+      <div v-else-if="node.kind === 'named_gearset'">
+        <div class="field is-grouped mb-1">
+          <div class="control is-expanded">
+            <input
+              class="input is-small"
+              type="text"
+              :list="node.scope === 'path' ? undefined : 'known-gearsets'"
+              :placeholder="node.scope === 'path' ? 'Path, e.g. weapons.th' : 'Gear set name'"
+              aria-label="Gear set"
+              :value="node.name"
+              @input="patch({ name: ($event.target as HTMLInputElement).value })"
             >
-              <option value="project">This project</option>
-              <option value="library">Account library</option>
-            </select>
+            <datalist id="known-gearsets">
+              <option v-for="name in gearsetNames" :key="name" :value="name" />
+            </datalist>
+          </div>
+          <div class="control">
+            <div class="select is-small">
+              <select
+                :value="node.scope"
+                aria-label="Where the set is defined"
+                @change="
+                  patch({ scope: ($event.target as HTMLSelectElement).value as GearsetScope })
+                "
+              >
+                <option value="project">This project</option>
+                <option value="library">Account library</option>
+                <option value="path">Path in sets</option>
+              </select>
+            </div>
           </div>
         </div>
+        <p v-if="node.scope === 'path'" class="is-size-7 has-text-grey">
+          A dotted path to any registered set, such as <code>weapons.th</code> or
+          <code>util.warp</code>.
+        </p>
       </div>
 
       <div v-else-if="node.kind === 'mode_switch'">
@@ -342,6 +394,80 @@ function removeItem(index: number) {
           @remove="removeItem(index)"
         />
         <button class="button is-small is-light" @click="addItem">Add layer</button>
+      </div>
+
+      <div v-else-if="node.kind === 'choose_first' || node.kind === 'choose_all'">
+        <p class="is-size-7 has-text-grey mb-2">
+          {{
+            node.kind === 'choose_first'
+              ? 'The first option that produces gear wins. Options are considered by priority, highest first.'
+              : 'Every option that produces gear is layered on, in priority order.'
+          }}
+        </p>
+
+        <div v-for="(option, index) in node.options" :key="optionKey(option)" class="block-branch">
+          <div class="field is-grouped is-align-items-center mb-2">
+            <div class="control">
+              <span class="button is-small is-static">priority</span>
+            </div>
+            <div class="control">
+              <input
+                class="input is-small block-priority"
+                type="number"
+                aria-label="Priority"
+                :value="option.priority"
+                @input="
+                  updateOption(index, {
+                    priority: Number(($event.target as HTMLInputElement).value),
+                  })
+                "
+              >
+            </div>
+            <div class="control">
+              <button
+                v-if="!option.when"
+                class="button is-small is-light"
+                @click="setOptionCondition(index, newPredicate('spell_name'))"
+              >
+                Add condition
+              </button>
+              <button
+                v-else
+                class="button is-small is-light"
+                title="This option applies whenever it is reached"
+                @click="setOptionCondition(index, undefined)"
+              >
+                Drop condition
+              </button>
+            </div>
+            <div class="control">
+              <button
+                class="button is-small is-light"
+                title="Remove this option"
+                @click="removeOption(index)"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+
+          <PredicateEditor
+            v-if="option.when"
+            class="mb-2"
+            :model-value="option.when"
+            :modes="modes"
+            @update:model-value="setOptionCondition(index, $event)"
+          />
+
+          <GearExpressionBlock
+            :model-value="option.gear"
+            :modes="modes"
+            :gearset-names="gearsetNames"
+            @update:model-value="updateOption(index, { gear: $event })"
+          />
+        </div>
+
+        <button class="button is-small is-light" @click="addOption">Add option</button>
       </div>
 
       <p v-else class="is-size-7 has-text-grey">

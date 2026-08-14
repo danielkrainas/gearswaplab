@@ -11,7 +11,7 @@ import (
 )
 
 const modeColumns = `id, project_id, name, description, kind, mode_values,
-	initial_value, created_at`
+	initial_value, shortcut, gearset_mappings, created_at`
 
 // ProjectModes implements store.Store.
 func (s *Store) ProjectModes(ctx context.Context, projectID uuid.UUID) ([]store.Mode, error) {
@@ -60,19 +60,26 @@ func (s *Store) ReplaceProjectModes(ctx context.Context, projectID uuid.UUID, mo
 		if values == nil {
 			values = []string{}
 		}
+		mappings := mode.GearsetMappings
+		if mappings == nil {
+			mappings = map[string]string{}
+		}
 
 		row := tx.QueryRow(ctx, `
 			INSERT INTO project_modes (
-				project_id, position, name, description, kind, mode_values, initial_value
+				project_id, position, name, description, kind, mode_values,
+				initial_value, shortcut, gearset_mappings
 			)
-			VALUES ($1, $2, $3, $4, $5, $6, $7)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 			RETURNING `+modeColumns,
 			projectID, position, mode.Name, mode.Description, mode.Kind,
-			values, mode.InitialValue)
+			values, mode.InitialValue, mode.Shortcut, mappings)
 
 		inserted, err := scanMode(row)
 		if err != nil {
-			if isUniqueViolation(err, "project_modes_project_name_key") {
+			// Two modes claiming one name, or one shortcut: either way the
+			// list contradicts itself.
+			if isUniqueViolation(err, "") {
 				return nil, store.ErrNameTaken
 			}
 			if isForeignKeyViolation(err) {
@@ -92,7 +99,7 @@ func (s *Store) ReplaceProjectModes(ctx context.Context, projectID uuid.UUID, mo
 func scanMode(row pgx.Row) (*store.Mode, error) {
 	var m store.Mode
 	err := row.Scan(&m.ID, &m.ProjectID, &m.Name, &m.Description, &m.Kind,
-		&m.Values, &m.InitialValue, &m.CreatedAt)
+		&m.Values, &m.InitialValue, &m.Shortcut, &m.GearsetMappings, &m.CreatedAt)
 	if err != nil {
 		return nil, err
 	}

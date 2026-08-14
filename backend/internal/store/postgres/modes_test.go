@@ -12,10 +12,12 @@ import (
 
 func idleMode() store.NewMode {
 	return store.NewMode{
-		Name:         "IdleMode",
-		Kind:         store.ModeKindCycle,
-		Values:       []string{"Normal", "DT"},
-		InitialValue: ptr("Normal"),
+		Name:            "IdleMode",
+		Kind:            store.ModeKindCycle,
+		Values:          []string{"Normal", "DT"},
+		InitialValue:    ptr("Normal"),
+		Shortcut:        ptr("^f1"),
+		GearsetMappings: map[string]string{"Normal": "idle", "DT": "idle_dt"},
 	}
 }
 
@@ -54,6 +56,16 @@ func TestReplaceProjectModes(t *testing.T) {
 	// A boolean mode's two values belong to the framework, so it stores none.
 	if len(found[1].Values) != 0 {
 		t.Errorf("boolean values = %v, want none", found[1].Values)
+	}
+	if found[0].Shortcut == nil || *found[0].Shortcut != "^f1" {
+		t.Errorf("shortcut = %v, want ^f1", found[0].Shortcut)
+	}
+	// The mappings round-trip through JSONB whole.
+	if found[0].GearsetMappings["DT"] != "idle_dt" {
+		t.Errorf("gearset_mappings = %v", found[0].GearsetMappings)
+	}
+	if len(found[1].GearsetMappings) != 0 {
+		t.Errorf("gearset_mappings = %v, want none", found[1].GearsetMappings)
 	}
 
 	t.Run("replacing drops what was there", func(t *testing.T) {

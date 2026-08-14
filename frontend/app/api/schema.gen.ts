@@ -680,6 +680,23 @@ export interface components {
              *     of a cycle, and `true` for a boolean.
              */
             initial_value?: string;
+            /**
+             * @description A key the framework binds to toggling this mode in game, in
+             *     Windower's spelling — `^f1` for ctrl+F1, `!p` for alt+P. One key
+             *     binds to one mode, so a project cannot use the same one twice.
+             */
+            shortcut?: string;
+            /**
+             * @description The gear each value of the mode wears, as gearset names or dotted
+             *     paths, keyed by the value. A mode that carries its own mappings can
+             *     be switched on without repeating them at every block that reads it.
+             *
+             *     Keys must be values the mode can hold: one of `values`, or `true` /
+             *     `false` for a boolean mode.
+             */
+            gearset_mappings?: {
+                [key: string]: string;
+            };
         };
         Mode: components["schemas"]["ModeInput"] & {
             /** Format: uuid */

@@ -228,6 +228,15 @@
   border-left-color: hsl(340deg 65% 60%);
 }
 
+.block-node.is-choose_first,
+.block-node.is-choose_all {
+  border-left-color: hsl(15deg 75% 55%);
+}
+
+.block-priority {
+  width: 5rem;
+}
+
 .block-node.is-empty {
   border-left-color: var(--bulma-border);
 }
