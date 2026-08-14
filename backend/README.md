@@ -43,11 +43,16 @@ internal/store/             persistence boundary (postgres + memory for tests)
 ## Running
 
 ```sh
-createdb gearswaplab                        # or point at any PostgreSQL
-export GSL_DATABASE_URL=postgres://…/gearswaplab?sslmode=disable
+docker compose up -d --wait                 # from the repository root
+export GSL_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5433/gearswaplab?sslmode=disable
 make migrate-up
 make run                                    # http://localhost:8080
 ```
+
+The compose file at the repository root runs the development database and
+keeps its data in `.local-data/postgres`, which is gitignored — delete it to
+start over. Any other PostgreSQL works just as well: point
+`GSL_DATABASE_URL` at it and run the migrations.
 
 Configuration is read from the environment; see `.env.example`. `make help`
 lists the other targets.

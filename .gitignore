@@ -3,6 +3,9 @@ node_modules/
 .nuxt/
 .data/
 dist/
+
+# Container state: the development database's data directory lives here.
+.local-data/
 .env
 *.log
 .DS_Store
