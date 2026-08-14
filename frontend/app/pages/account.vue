@@ -113,7 +113,12 @@ const memberSince = computed(() => {
 
         <div class="card mb-5">
           <div class="card-content">
-            <h2 class="title is-6">Your projects</h2>
+            <div class="is-flex is-justify-content-space-between is-align-items-center mb-4">
+              <h2 class="title is-6 mb-0">Your projects</h2>
+              <NuxtLink class="button is-small is-primary is-light" to="/projects/new">
+                New project
+              </NuxtLink>
+            </div>
 
             <p v-if="projectsState === 'loading'" class="has-text-grey">Loading…</p>
             <p v-else-if="projectsState === 'error'" class="has-text-danger">

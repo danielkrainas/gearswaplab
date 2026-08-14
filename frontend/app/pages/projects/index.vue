@@ -121,10 +121,13 @@ onMounted(() => loadPage())
         </div>
 
         <div class="level-right">
-          <NuxtLink class="button is-light" to="/projects/starred">
-            <span class="icon" aria-hidden="true">★</span>
-            <span>Starred</span>
-          </NuxtLink>
+          <div class="buttons mb-0">
+            <NuxtLink class="button is-light" to="/projects/starred">
+              <span class="icon" aria-hidden="true">★</span>
+              <span>Starred</span>
+            </NuxtLink>
+            <NuxtLink class="button is-primary" to="/projects/new">New project</NuxtLink>
+          </div>
         </div>
       </div>
 
@@ -144,7 +147,8 @@ onMounted(() => loadPage())
 
       <div v-else-if="projects.length === 0" class="card">
         <div class="card-content has-text-centered">
-          <p class="has-text-grey">{{ emptyMessage }}</p>
+          <p class="has-text-grey mb-4">{{ emptyMessage }}</p>
+          <NuxtLink class="button is-primary is-light" to="/projects/new">New project</NuxtLink>
         </div>
       </div>
 
