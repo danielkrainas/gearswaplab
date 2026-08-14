@@ -225,13 +225,12 @@ function patchPredicate(partial: Record<string, unknown>) {
           <button class="button is-small is-light" @click="editingGear = true">Edit gear</button>
         </div>
 
-        <GearDialog
-          v-if="editingGear"
-          :title="gearTitle"
-          :slots="node.slots"
-          @update:slots="patch({ slots: $event })"
-          @close="editingGear = false"
-        />
+        <EditorDialog v-if="editingGear" :title="gearTitle" @close="editingGear = false">
+          <GearSlotEditor
+            :model-value="node.slots"
+            @update:model-value="patch({ slots: $event })"
+          />
+        </EditorDialog>
       </div>
 
       <div v-else-if="node.kind === 'named_gearset'" class="field is-grouped">

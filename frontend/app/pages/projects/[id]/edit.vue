@@ -129,6 +129,13 @@ const storedModes = ref('[]')
 const modesDirty = computed(() => JSON.stringify(modes.value) !== storedModes.value)
 const modesError = ref('')
 
+/** The mode open in the editing dialog, by local id; empty when none is. */
+const editingMode = ref('')
+const editingModeIndex = computed(() =>
+  modes.value.findIndex((mode) => mode.localId === editingMode.value),
+)
+const editingModeDraft = computed(() => modes.value[editingModeIndex.value])
+
 /** Modes as the block editor wants them: a name and the values to branch on. */
 const modeOptions = computed(() =>
   modes.value
@@ -172,17 +179,16 @@ function splitValues(values: string): string[] {
 }
 
 function addMode() {
-  modes.value = [
-    ...modes.value,
-    {
-      localId: newId(),
-      name: '',
-      description: '',
-      kind: 'toggle',
-      values: 'off, on',
-      initialValue: 'off',
-    },
-  ]
+  const draft: ModeDraft = {
+    localId: newId(),
+    name: '',
+    description: '',
+    kind: 'toggle',
+    values: 'off, on',
+    initialValue: 'off',
+  }
+  modes.value = [...modes.value, draft]
+  editingMode.value = draft.localId
 }
 
 function updateMode(index: number, patch: Partial<ModeDraft>) {
@@ -219,6 +225,9 @@ function changeModeKind(index: number, kind: 'toggle' | 'enum') {
 }
 
 function removeMode(index: number) {
+  if (modes.value[index]?.localId === editingMode.value) {
+    editingMode.value = ''
+  }
   modes.value = modes.value.filter((_, i) => i !== index)
 }
 
@@ -724,83 +733,137 @@ function markSaved() {
                 mode — that the flow can branch on.
               </p>
 
-              <div v-for="(mode, index) in modes" :key="mode.localId" class="mode-row">
-                <div class="columns is-variable is-2">
-                  <div class="column is-3">
-                    <label class="label is-small mb-1">Name</label>
-                    <input
-                      class="input is-small"
-                      type="text"
-                      placeholder="IdleMode"
-                      :value="mode.name"
-                      @input="updateMode(index, { name: ($event.target as HTMLInputElement).value })"
+              <ul v-else class="gearset-list">
+                <li v-for="(mode, index) in modes" :key="mode.localId" class="gearset-item">
+                  <div class="gearset-item-body">
+                    <p class="has-text-weight-medium">{{ mode.name.trim() || 'Unnamed mode' }}</p>
+                    <p class="is-size-7 has-text-grey">
+                      {{ mode.kind }} · {{ splitValues(mode.values).join(', ') || 'no values' }}
+                      <template v-if="mode.initialValue">· starts at {{ mode.initialValue }}</template>
+                    </p>
+                    <p v-if="mode.description" class="is-size-7 has-text-grey">
+                      {{ mode.description }}
+                    </p>
+                  </div>
+
+                  <div class="buttons are-small mb-0">
+                    <button class="button is-light" @click="editingMode = mode.localId">Edit</button>
+                    <button
+                      class="button is-light"
+                      :title="`Remove ${mode.name.trim() || 'this mode'}`"
+                      @click="removeMode(index)"
                     >
+                      ✕
+                    </button>
                   </div>
-
-                  <div class="column is-2">
-                    <label class="label is-small mb-1">Kind</label>
-                    <div class="select is-small is-fullwidth">
-                      <select
-                        :value="mode.kind"
-                        @change="
-                          changeModeKind(
-                            index,
-                            ($event.target as HTMLSelectElement).value as 'toggle' | 'enum',
-                          )
-                        "
-                      >
-                        <option value="toggle">Toggle</option>
-                        <option value="enum">Enum</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div class="column is-4">
-                    <label class="label is-small mb-1">Values (comma separated)</label>
-                    <input
-                      class="input is-small"
-                      type="text"
-                      placeholder="Normal, DT, Refresh"
-                      :value="mode.values"
-                      @input="setModeValues(index, ($event.target as HTMLInputElement).value)"
-                    >
-                  </div>
-
-                  <div class="column is-2">
-                    <label class="label is-small mb-1">Starts at</label>
-                    <div class="select is-small is-fullwidth">
-                      <select
-                        :value="mode.initialValue"
-                        @change="
-                          updateMode(index, {
-                            initialValue: ($event.target as HTMLSelectElement).value,
-                          })
-                        "
-                      >
-                        <option v-for="value in splitValues(mode.values)" :key="value" :value="value">
-                          {{ value }}
-                        </option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div class="column is-1 is-flex is-align-items-flex-end">
-                    <button class="button is-small is-light" @click="removeMode(index)">✕</button>
-                  </div>
-                </div>
-
-                <input
-                  class="input is-small mb-4"
-                  type="text"
-                  placeholder="Description (optional)"
-                  :value="mode.description"
-                  @input="updateMode(index, { description: ($event.target as HTMLInputElement).value })"
-                >
-              </div>
+                </li>
+              </ul>
 
               <button class="button is-small is-primary is-light" @click="addMode">Add mode</button>
             </div>
           </div>
+
+          <EditorDialog
+            v-if="editingModeDraft"
+            :title="editingModeDraft.name.trim() || 'New mode'"
+            @close="editingMode = ''"
+          >
+            <div class="field">
+              <label class="label is-small" for="mode-name">Name</label>
+              <div class="control">
+                <input
+                  id="mode-name"
+                  class="input is-small"
+                  type="text"
+                  placeholder="e.g. IdleMode"
+                  :value="editingModeDraft.name"
+                  @input="
+                    updateMode(editingModeIndex, { name: ($event.target as HTMLInputElement).value })
+                  "
+                >
+              </div>
+              <p class="help">Blocks in the flow branch on this name.</p>
+            </div>
+
+            <div class="field">
+              <label class="label is-small" for="mode-kind">Kind</label>
+              <div class="control">
+                <div class="select is-small is-fullwidth">
+                  <select
+                    id="mode-kind"
+                    :value="editingModeDraft.kind"
+                    @change="
+                      changeModeKind(
+                        editingModeIndex,
+                        ($event.target as HTMLSelectElement).value as 'toggle' | 'enum',
+                      )
+                    "
+                  >
+                    <option value="toggle">Toggle — two states</option>
+                    <option value="enum">Enum — a list of values</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="label is-small" for="mode-values">Values</label>
+              <div class="control">
+                <input
+                  id="mode-values"
+                  class="input is-small"
+                  type="text"
+                  placeholder="Normal, DT, Refresh"
+                  :value="editingModeDraft.values"
+                  @input="setModeValues(editingModeIndex, ($event.target as HTMLInputElement).value)"
+                >
+              </div>
+              <p class="help">Comma separated, in the order the mode cycles through them.</p>
+            </div>
+
+            <div class="field">
+              <label class="label is-small" for="mode-initial">Starts at</label>
+              <div class="control">
+                <div class="select is-small is-fullwidth">
+                  <select
+                    id="mode-initial"
+                    :value="editingModeDraft.initialValue"
+                    @change="
+                      updateMode(editingModeIndex, {
+                        initialValue: ($event.target as HTMLSelectElement).value,
+                      })
+                    "
+                  >
+                    <option
+                      v-for="value in splitValues(editingModeDraft.values)"
+                      :key="value"
+                      :value="value"
+                    >
+                      {{ value }}
+                    </option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="label is-small" for="mode-description">Description</label>
+              <div class="control">
+                <input
+                  id="mode-description"
+                  class="input is-small"
+                  type="text"
+                  placeholder="Optional"
+                  :value="editingModeDraft.description"
+                  @input="
+                    updateMode(editingModeIndex, {
+                      description: ($event.target as HTMLInputElement).value,
+                    })
+                  "
+                >
+              </div>
+            </div>
+          </EditorDialog>
         </div>
 
         <!-- --------------------------------------------------- gearsets -- -->
@@ -856,7 +919,7 @@ function markSaved() {
             </div>
           </div>
 
-          <GearDialog
+          <EditorDialog
             v-if="editingDraft"
             :title="editingDraft.name.trim() || 'New gear set'"
             :slots="editingDraft.slots"
@@ -899,7 +962,7 @@ function markSaved() {
                 </div>
               </div>
             </template>
-          </GearDialog>
+          </EditorDialog>
         </div>
       </div>
     </div>

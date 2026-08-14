@@ -179,7 +179,7 @@
 }
 
 /* Wide enough for a full set of slots without the dialog itself scrolling. */
-.gear-dialog {
+.editor-dialog {
   max-width: 46rem;
   width: 100%;
 }
@@ -254,7 +254,3 @@
   margin-bottom: 0.75rem;
 }
 
-.mode-row + .mode-row {
-  border-top: 1px solid var(--bulma-border-weak);
-  padding-top: 1rem;
-}
