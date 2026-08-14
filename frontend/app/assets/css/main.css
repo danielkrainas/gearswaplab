@@ -179,7 +179,7 @@
 }
 
 /* Wide enough for a full set of slots without the dialog itself scrolling. */
-.gear-modal {
+.gear-dialog {
   max-width: 46rem;
   width: 100%;
 }

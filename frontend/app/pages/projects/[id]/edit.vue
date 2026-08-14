@@ -856,16 +856,50 @@ function markSaved() {
             </div>
           </div>
 
-          <GearSetModal
+          <GearDialog
             v-if="editingDraft"
-            :name="editingDraft.name"
-            :description="editingDraft.description"
+            :title="editingDraft.name.trim() || 'New gear set'"
             :slots="editingDraft.slots"
-            @update:name="updateGearset(editingIndex, { name: $event })"
-            @update:description="updateGearset(editingIndex, { description: $event })"
             @update:slots="updateGearset(editingIndex, { slots: $event })"
             @close="editingGearset = ''"
-          />
+          >
+            <template #fields>
+              <div class="field">
+                <label class="label is-small" for="gearset-name">Name</label>
+                <div class="control">
+                  <input
+                    id="gearset-name"
+                    class="input is-small"
+                    type="text"
+                    placeholder="e.g. cure"
+                    :value="editingDraft.name"
+                    @input="
+                      updateGearset(editingIndex, { name: ($event.target as HTMLInputElement).value })
+                    "
+                  >
+                </div>
+                <p class="help">Blocks in the flow reference a set by this name.</p>
+              </div>
+
+              <div class="field">
+                <label class="label is-small" for="gearset-description">Description</label>
+                <div class="control">
+                  <input
+                    id="gearset-description"
+                    class="input is-small"
+                    type="text"
+                    placeholder="Optional"
+                    :value="editingDraft.description"
+                    @input="
+                      updateGearset(editingIndex, {
+                        description: ($event.target as HTMLInputElement).value,
+                      })
+                    "
+                  >
+                </div>
+              </div>
+            </template>
+          </GearDialog>
         </div>
       </div>
     </div>

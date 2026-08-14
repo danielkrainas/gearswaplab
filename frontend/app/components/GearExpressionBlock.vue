@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   EXPRESSION_KINDS,
+  GEAR_SLOTS,
   PREDICATE_KINDS,
   newBranch,
   newExpression,
@@ -33,6 +34,37 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [GearExpression]; remove: [] }>()
 
 const node = computed(() => props.modelValue)
+
+/** Whether this block's gear is open in the editing dialog. */
+const editingGear = ref(false)
+
+/**
+ * What an inline set is, at a glance. The block shows this rather than the
+ * whole slot list: a tree is read for its shape, and sixteen inputs inside
+ * every leaf is not a shape anyone can read.
+ */
+const gearSummary = computed(() => {
+  if (node.value.kind !== 'gearset') {
+    return ''
+  }
+
+  const filled = Object.keys(node.value.slots)
+  if (filled.length === 0) {
+    return 'No gear yet'
+  }
+
+  const ordered = [
+    ...GEAR_SLOTS.filter((slot) => filled.includes(slot)),
+    ...filled.filter((slot) => !GEAR_SLOTS.includes(slot as (typeof GEAR_SLOTS)[number])).sort(),
+  ]
+  const shown = ordered.slice(0, 5).map((slot) => slot.replace(/_/g, ' ')).join(', ')
+  const count = `${filled.length} ${filled.length === 1 ? 'slot' : 'slots'}`
+
+  return ordered.length > 5 ? `${count} — ${shown}, …` : `${count} — ${shown}`
+})
+
+/** The dialog is titled by the block's note when it has one. */
+const gearTitle = computed(() => node.value.description?.trim() || 'Gear set')
 
 /** Values of the mode a mode switch branches on, when that mode is known. */
 const branchValues = computed(() => {
@@ -182,11 +214,25 @@ function patchPredicate(partial: Record<string, unknown>) {
     </div>
 
     <div class="block-node-body">
-      <GearSlotEditor
-        v-if="node.kind === 'gearset'"
-        :model-value="node.slots"
-        @update:model-value="patch({ slots: $event })"
-      />
+      <!--
+        The summary and its dialog are one branch of this chain, not two: a
+        second element between the branches would break the v-else that
+        follows.
+      -->
+      <div v-if="node.kind === 'gearset'">
+        <div class="is-flex is-align-items-center is-justify-content-space-between">
+          <p class="is-size-7 has-text-grey">{{ gearSummary }}</p>
+          <button class="button is-small is-light" @click="editingGear = true">Edit gear</button>
+        </div>
+
+        <GearDialog
+          v-if="editingGear"
+          :title="gearTitle"
+          :slots="node.slots"
+          @update:slots="patch({ slots: $event })"
+          @close="editingGear = false"
+        />
+      </div>
 
       <div v-else-if="node.kind === 'named_gearset'" class="field is-grouped">
         <div class="control is-expanded">
