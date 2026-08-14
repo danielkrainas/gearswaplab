@@ -157,6 +157,13 @@
   color: hsl(35deg 85% 45%);
 }
 
+/* Slot names line up down the left of a gear set, so the items line up too. */
+.gear-slot-label {
+  width: 7rem;
+  justify-content: flex-start;
+  text-transform: capitalize;
+}
+
 /*
  * Editor blocks. Nesting is what carries meaning in the canvas, so each block
  * is an indented panel with a coloured spine, and the hue says what kind of

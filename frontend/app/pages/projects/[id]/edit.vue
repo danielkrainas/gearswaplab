@@ -822,7 +822,9 @@ function markSaved() {
                   >
                 </div>
                 <div class="control">
-                  <span class="tag is-light">{{ slotCount(gearset) }} slots</span>
+                  <span class="tag is-light">
+                    {{ slotCount(gearset) }} {{ slotCount(gearset) === 1 ? 'slot' : 'slots' }}
+                  </span>
                 </div>
                 <div class="control">
                   <button
