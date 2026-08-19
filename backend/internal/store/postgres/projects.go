@@ -120,21 +120,36 @@ func (s *Store) ListProjects(ctx context.Context, query store.ProjectQuery) ([]s
 		args = append(args, *query.Visibility)
 		where = append(where, fmt.Sprintf(`p.visibility = $%d`, len(args)))
 	}
+	// Ranking by stars counts them per row, here and in the cursor comparison,
+	// the same way selecting them does: the count is derived rather than kept,
+	// so it cannot drift, and a listing pays for that in the count.
+	order := `p.updated_at DESC, p.id DESC`
+	if query.Sort == store.SortStars {
+		order = starCountColumn + ` DESC, ` + order
+	}
+
 	if query.Cursor != nil {
-		// Keyset paging: strictly after the last row of the previous page in
-		// (updated_at, id) descending order. Comparing the pair as a tuple is
-		// what makes rows sharing a timestamp page correctly.
-		args = append(args, query.Cursor.UpdatedAt, query.Cursor.ID)
-		where = append(where, fmt.Sprintf(`(p.updated_at, p.id) < ($%d, $%d)`, len(args)-1, len(args)))
+		// Keyset paging: strictly after the last row of the previous page, in
+		// whatever order the page is walking. Comparing the whole key as a
+		// tuple is what makes rows sharing a timestamp — or a star count —
+		// page correctly.
+		if query.Sort == store.SortStars && query.Cursor.Stars != nil {
+			args = append(args, *query.Cursor.Stars, query.Cursor.UpdatedAt, query.Cursor.ID)
+			where = append(where, fmt.Sprintf(`(%s, p.updated_at, p.id) < ($%d, $%d, $%d)`,
+				starCountColumn, len(args)-2, len(args)-1, len(args)))
+		} else {
+			args = append(args, query.Cursor.UpdatedAt, query.Cursor.ID)
+			where = append(where, fmt.Sprintf(`(p.updated_at, p.id) < ($%d, $%d)`, len(args)-1, len(args)))
+		}
 	}
 
 	args = append(args, query.Limit)
 	sql := fmt.Sprintf(`
 		SELECT %s FROM projects p
 		WHERE %s
-		ORDER BY p.updated_at DESC, p.id DESC
+		ORDER BY %s
 		LIMIT $%d`,
-		strings.ReplaceAll(columns, "\n\t", " "), strings.Join(where, " AND "), len(args))
+		strings.ReplaceAll(columns, "\n\t", " "), strings.Join(where, " AND "), order, len(args))
 
 	rows, err := s.pool.Query(ctx, sql, args...)
 	if err != nil {

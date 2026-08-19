@@ -407,6 +407,73 @@ func TestListProjectsPagesWithoutGapsOrRepeats(t *testing.T) {
 	}
 }
 
+// Ranking by stars is a different ORDER BY and a different cursor, both of
+// which are the database's to get right, so this is the only place that can
+// say whether a page of a ranked listing continues where the last one ended.
+func TestListProjectsRankedByStarsPagesInOrder(t *testing.T) {
+	st, _ := newTestStore(t)
+	ctx := context.Background()
+	owner := seedUser(t, st, "ranker@example.com")
+
+	// Five projects and five accounts to star them with, so the counts are
+	// 4, 3, 2, 1, 0 and every page boundary falls between two of them.
+	names := []string{"four", "three", "two", "one", "none"}
+	projects := make([]*store.Project, len(names))
+	for i, name := range names {
+		projects[i] = seedProject(t, st, owner.ID, name, store.VisibilityPublic)
+	}
+	for i := range 4 {
+		fan := seedUser(t, st, fmt.Sprintf("fan-%d@example.com", i))
+		for j := range 4 - i {
+			if _, err := st.SetProjectStar(ctx, projects[j].ID, fan.ID, true); err != nil {
+				t.Fatalf("star: %v", err)
+			}
+		}
+	}
+
+	seen := []string{}
+	counts := []int{}
+	var cursor *store.ProjectCursor
+
+	for page := 0; ; page++ {
+		if page > len(names) {
+			t.Fatal("paging did not terminate")
+		}
+
+		rows, err := st.ListProjects(ctx, store.ProjectQuery{
+			ViewerID: owner.ID, Sort: store.SortStars, Limit: 2, Cursor: cursor,
+		})
+		if err != nil {
+			t.Fatalf("page %d: %v", page, err)
+		}
+		if len(rows) == 0 {
+			break
+		}
+
+		for _, project := range rows {
+			seen = append(seen, project.Name)
+			counts = append(counts, project.StarCount)
+		}
+
+		last := rows[len(rows)-1]
+		stars := last.StarCount
+		cursor = &store.ProjectCursor{UpdatedAt: last.UpdatedAt, ID: last.ID, Stars: &stars}
+	}
+
+	want := []string{"four", "three", "two", "one", "none"}
+	if len(seen) != len(want) {
+		t.Fatalf("saw %v, want %v", seen, want)
+	}
+	for i := range want {
+		if seen[i] != want[i] {
+			t.Fatalf("order = %v, want %v", seen, want)
+		}
+		if counts[i] != len(want)-1-i {
+			t.Errorf("%q reported %d stars, want %d", seen[i], counts[i], len(want)-1-i)
+		}
+	}
+}
+
 func TestSetProjectStar(t *testing.T) {
 	st, _ := newTestStore(t)
 	ctx := context.Background()

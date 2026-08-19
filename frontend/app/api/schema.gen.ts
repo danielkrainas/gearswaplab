@@ -200,9 +200,10 @@ export interface paths {
         /**
          * List projects visible to the caller
          * @description Returns the caller's own projects plus the public projects of others,
-         *     most recently updated first. `tree` is omitted here — a list of
-         *     composition trees would be large and is never what a list view needs;
-         *     fetch a single project to get it.
+         *     most recently updated first, or ranked by stars when `sort` asks for
+         *     it. `tree` is omitted here — a list of composition trees would be
+         *     large and is never what a list view needs; fetch a single project to
+         *     get it.
          *
          *     Paging is by opaque cursor: pass the `next_cursor` of a page back as
          *     `cursor`. A missing `next_cursor` means the end of the results.
@@ -1200,6 +1201,16 @@ export interface operations {
                  */
                 starred?: "me";
                 visibility?: components["schemas"]["Visibility"];
+                /**
+                 * @description `recent` is most recently updated first, and is the default.
+                 *     `stars` ranks by how many stars a project has, most first, falling
+                 *     back to the recent order between projects on the same number — so
+                 *     the ranking is total and a page cannot repeat a project.
+                 *
+                 *     Ranking says nothing about what is visible: combine it with
+                 *     `visibility=public` to browse what other people have published.
+                 */
+                sort?: "recent" | "stars";
             };
             header?: never;
             path?: never;

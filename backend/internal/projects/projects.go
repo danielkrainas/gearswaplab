@@ -33,6 +33,8 @@ var (
 	ErrInvalidName = errors.New("projects: invalid name")
 	// ErrInvalidVisibility means the visibility is not one this API knows.
 	ErrInvalidVisibility = errors.New("projects: invalid visibility")
+	// ErrInvalidSort means the ordering is not one this API knows.
+	ErrInvalidSort = errors.New("projects: invalid sort")
 	// ErrInvalidCursor means the paging cursor was not one we issued.
 	ErrInvalidCursor = paging.ErrInvalidCursor
 )
@@ -127,8 +129,11 @@ type ListInput struct {
 	StarredOnly bool
 	// Visibility narrows to one visibility.
 	Visibility *store.Visibility
-	Limit      int
-	Cursor     string
+	// Sort is the order to rank the page in. Empty means most recently
+	// updated first.
+	Sort   store.ProjectSort
+	Limit  int
+	Cursor string
 }
 
 // Page is one page of projects. Items carry no composition tree — a list of
@@ -214,6 +219,15 @@ func (s *Service) List(ctx context.Context, viewerID uuid.UUID, in ListInput) (*
 		return nil, ErrInvalidVisibility
 	}
 
+	sort := in.Sort
+	switch sort {
+	case "":
+		sort = store.SortRecent
+	case store.SortRecent, store.SortStars:
+	default:
+		return nil, ErrInvalidSort
+	}
+
 	cursor, err := decodeCursor(in.Cursor)
 	if err != nil {
 		return nil, err
@@ -233,6 +247,7 @@ func (s *Service) List(ctx context.Context, viewerID uuid.UUID, in ListInput) (*
 		OwnerID:    in.Owner,
 		StarredBy:  starredBy,
 		Visibility: in.Visibility,
+		Sort:       sort,
 		Limit:      limit + 1,
 		Cursor:     cursor,
 	})
@@ -244,7 +259,14 @@ func (s *Service) List(ctx context.Context, viewerID uuid.UUID, in ListInput) (*
 	if len(rows) > limit {
 		rows = rows[:limit]
 		last := rows[len(rows)-1]
-		nextCursor = encodeCursor(store.ProjectCursor{UpdatedAt: last.UpdatedAt, ID: last.ID})
+		position := store.ProjectCursor{UpdatedAt: last.UpdatedAt, ID: last.ID}
+		if sort == store.SortStars {
+			// The next page continues from where this row ranked, so it takes
+			// the count with it.
+			stars := last.StarCount
+			position.Stars = &stars
+		}
+		nextCursor = encodeCursor(position)
 	}
 
 	items, err := s.viewsFor(ctx, viewerID, rows)
@@ -556,7 +578,11 @@ func normalizeName(name string) (string, error) {
 }
 
 func encodeCursor(cursor store.ProjectCursor) string {
-	return paging.Encode(paging.Position{UpdatedAt: cursor.UpdatedAt, ID: cursor.ID})
+	return paging.Encode(paging.Position{
+		UpdatedAt: cursor.UpdatedAt,
+		ID:        cursor.ID,
+		Stars:     cursor.Stars,
+	})
 }
 
 func decodeCursor(encoded string) (*store.ProjectCursor, error) {
@@ -564,5 +590,9 @@ func decodeCursor(encoded string) (*store.ProjectCursor, error) {
 	if err != nil || position == nil {
 		return nil, err
 	}
-	return &store.ProjectCursor{UpdatedAt: position.UpdatedAt, ID: position.ID}, nil
+	return &store.ProjectCursor{
+		UpdatedAt: position.UpdatedAt,
+		ID:        position.ID,
+		Stars:     position.Stars,
+	}, nil
 }

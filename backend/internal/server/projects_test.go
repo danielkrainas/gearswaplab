@@ -530,6 +530,100 @@ func TestListProjectsRejectsGarbageCursor(t *testing.T) {
 
 // Stars are per user and counted once: the button is a toggle, and the toggle
 // reflects the caller's own star, not anyone else's.
+// Browsing for something worth reading is a different question from what has
+// been touched lately, so a listing can be ranked by stars — and paged in that
+// order without repeating or losing a project.
+func TestListProjectsRankedByStars(t *testing.T) {
+	h, owner := registerTestUser(t, "ranked@example.com")
+	fans := []api.AuthTokens{
+		registerUser(t, h, "fan-one@example.com"),
+		registerUser(t, h, "fan-two@example.com"),
+		registerUser(t, h, "fan-three@example.com"),
+	}
+
+	// Three public projects, starred two, one, and none.
+	popular := createProject(t, h, owner.AccessToken, "Popular", `,"visibility":"public"`)
+	middling := createProject(t, h, owner.AccessToken, "Middling", `,"visibility":"public"`)
+	ignored := createProject(t, h, owner.AccessToken, "Ignored", `,"visibility":"public"`)
+
+	for _, fan := range fans[:2] {
+		rec := doAuthed(t, h, http.MethodPut, "/v1/projects/"+popular.Id.String()+"/star", "", fan.AccessToken)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("star: status = %d", rec.Code)
+		}
+	}
+	rec := doAuthed(t, h, http.MethodPut, "/v1/projects/"+middling.Id.String()+"/star", "", fans[2].AccessToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("star: status = %d", rec.Code)
+	}
+
+	rec = doAuthed(t, h, http.MethodGet, "/v1/projects?visibility=public&sort=stars", "", fans[0].AccessToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200 (body %q)", rec.Code, rec.Body.String())
+	}
+
+	page := decodePage(t, rec)
+	if len(page.Items) != 3 {
+		t.Fatalf("listed %d projects, want 3", len(page.Items))
+	}
+	if page.Items[0].Id != popular.Id || page.Items[1].Id != middling.Id || page.Items[2].Id != ignored.Id {
+		t.Errorf("order = %q, %q, %q; want most starred first",
+			page.Items[0].Name, page.Items[1].Name, page.Items[2].Name)
+	}
+	if page.Items[0].StarCount != 2 || page.Items[1].StarCount != 1 || page.Items[2].StarCount != 0 {
+		t.Errorf("star counts = %d, %d, %d", page.Items[0].StarCount, page.Items[1].StarCount,
+			page.Items[2].StarCount)
+	}
+
+	// One at a time, the ranking holds across pages: the cursor carries where
+	// the last row ranked, not only when it was touched.
+	seen := []string{}
+	cursor := ""
+	for range 3 {
+		path := "/v1/projects?visibility=public&sort=stars&limit=1"
+		if cursor != "" {
+			path += "&cursor=" + cursor
+		}
+		rec = doAuthed(t, h, http.MethodGet, path, "", fans[0].AccessToken)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("paged: status = %d (body %q)", rec.Code, rec.Body.String())
+		}
+		paged := decodePage(t, rec)
+		if len(paged.Items) != 1 {
+			t.Fatalf("page held %d projects, want 1", len(paged.Items))
+		}
+		seen = append(seen, paged.Items[0].Name)
+		if paged.NextCursor == nil {
+			break
+		}
+		cursor = *paged.NextCursor
+	}
+	if len(seen) != 3 || seen[0] != "Popular" || seen[1] != "Middling" || seen[2] != "Ignored" {
+		t.Errorf("paged through %v, want the same order one page at a time", seen)
+	}
+}
+
+// The default is unchanged: a listing nobody asked to rank is still what was
+// touched most recently.
+func TestListProjectsDefaultsToRecent(t *testing.T) {
+	h, owner := registerTestUser(t, "default-order@example.com")
+	fan := registerUser(t, h, "default-fan@example.com")
+
+	older := createProject(t, h, owner.AccessToken, "Older", `,"visibility":"public"`)
+	newer := createProject(t, h, owner.AccessToken, "Newer", `,"visibility":"public"`)
+
+	rec := doAuthed(t, h, http.MethodPut, "/v1/projects/"+older.Id.String()+"/star", "", fan.AccessToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("star: status = %d", rec.Code)
+	}
+
+	rec = doAuthed(t, h, http.MethodGet, "/v1/projects?visibility=public", "", fan.AccessToken)
+	page := decodePage(t, rec)
+	if len(page.Items) != 2 || page.Items[0].Id != newer.Id {
+		t.Errorf("first = %q, want the most recently updated despite the other's star", page.Items[0].Name)
+	}
+}
+
 func TestStarProject(t *testing.T) {
 	h, owner := registerTestUser(t, "star-owner@example.com")
 	fan := registerUser(t, h, "star-fan@example.com")

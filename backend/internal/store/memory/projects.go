@@ -94,8 +94,15 @@ func (s *Store) ListProjects(_ context.Context, query store.ProjectQuery) ([]sto
 		matches = append(matches, project)
 	}
 
-	// Most recently updated first, breaking ties by id so paging is stable.
+	// Most recently updated first, or most starred first when that is what
+	// was asked for; ties break by id so paging is stable either way.
+	byStars := query.Sort == store.SortStars
 	slices.SortFunc(matches, func(a, b *store.Project) int {
+		if byStars {
+			if count := s.countStarsLocked(b.ID) - s.countStarsLocked(a.ID); count != 0 {
+				return count
+			}
+		}
 		if !a.UpdatedAt.Equal(b.UpdatedAt) {
 			return b.UpdatedAt.Compare(a.UpdatedAt)
 		}
@@ -104,7 +111,11 @@ func (s *Store) ListProjects(_ context.Context, query store.ProjectQuery) ([]sto
 
 	if query.Cursor != nil {
 		matches = slices.DeleteFunc(matches, func(p *store.Project) bool {
-			return !afterCursor(p, *query.Cursor)
+			stars := 0
+			if byStars {
+				stars = s.countStarsLocked(p.ID)
+			}
+			return !afterCursor(p, stars, byStars, *query.Cursor)
 		})
 	}
 	if query.Limit > 0 && len(matches) > query.Limit {
@@ -250,7 +261,14 @@ func visibleTo(project *store.Project, viewer uuid.UUID) bool {
 
 // afterCursor reports whether the project sorts strictly after the cursor
 // position, matching the tuple comparison the SQL implementation uses.
-func afterCursor(project *store.Project, cursor store.ProjectCursor) bool {
+// afterCursor reports whether a project falls after the last row of the
+// previous page, in the order that page was walking: the star count comes
+// first when the listing is ranked by it, and the rest of the key breaks the
+// ties it leaves.
+func afterCursor(project *store.Project, stars int, byStars bool, cursor store.ProjectCursor) bool {
+	if byStars && cursor.Stars != nil && stars != *cursor.Stars {
+		return stars < *cursor.Stars
+	}
 	if !project.UpdatedAt.Equal(cursor.UpdatedAt) {
 		return project.UpdatedAt.Before(cursor.UpdatedAt)
 	}

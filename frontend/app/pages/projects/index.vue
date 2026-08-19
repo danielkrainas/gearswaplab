@@ -15,9 +15,19 @@ const route = useRoute()
 const router = useRouter()
 const api = useApi()
 
-type Filter = 'all' | 'mine' | 'public'
+type Filter = 'popular' | 'all' | 'mine' | 'public'
 
+/**
+ * The views on offer. Popular comes first because it is what someone with no
+ * project of their own is here for, and is not the default because someone
+ * who does have one is usually coming back to it.
+ */
 const FILTERS: { value: Filter; label: string; empty: string }[] = [
+  {
+    value: 'popular',
+    label: 'Popular',
+    empty: 'Nothing has been starred yet. Publishing a project puts it here for others to find.',
+  },
   {
     value: 'all',
     label: 'Everything visible',
@@ -57,7 +67,17 @@ const loadingMore = ref(false)
 const query = computed(() => ({
   ...(filter.value === 'mine' ? { owner: 'me' } : {}),
   ...(filter.value === 'public' ? { visibility: 'public' as const } : {}),
+  // Popular is public projects, ranked: what other people have published and
+  // what other people thought of it.
+  ...(filter.value === 'popular'
+    ? { visibility: 'public' as const, sort: 'stars' as const }
+    : {}),
 }))
+
+/** What the listing is ordered by, which the subtitle says out loud. */
+const ordering = computed(() =>
+  filter.value === 'popular' ? 'Most starred first.' : 'Most recently updated first.',
+)
 
 async function loadPage(append = false) {
   loadError.value = ''
@@ -115,7 +135,7 @@ onMounted(() => loadPage())
           <div>
             <h1 class="title is-4 mb-1">Projects</h1>
             <p class="subtitle is-6 has-text-grey mb-0">
-              Yours, and everything others have published. Most recently updated first.
+              Yours, and everything others have published. {{ ordering }}
             </p>
           </div>
         </div>

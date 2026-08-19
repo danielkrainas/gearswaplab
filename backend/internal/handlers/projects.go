@@ -30,6 +30,9 @@ func (h *Handler) ListProjects(ctx context.Context, request api.ListProjectsRequ
 		visibility := store.Visibility(*request.Params.Visibility)
 		in.Visibility = &visibility
 	}
+	if request.Params.Sort != nil {
+		in.Sort = store.ProjectSort(*request.Params.Sort)
+	}
 	// The spec allows one value here, so its presence is the whole meaning.
 	in.StarredOnly = request.Params.Starred != nil
 	if request.Params.Owner != nil {
@@ -243,6 +246,7 @@ func parseOwner(owner string, viewerID uuid.UUID) (*uuid.UUID, error) {
 func isProjectInputError(err error) bool {
 	return errors.Is(err, projects.ErrInvalidName) ||
 		errors.Is(err, projects.ErrInvalidVisibility) ||
+		errors.Is(err, projects.ErrInvalidSort) ||
 		errors.Is(err, projects.ErrUnknownFramework) ||
 		errors.Is(err, projects.ErrInvalidCursor)
 }

@@ -151,11 +151,26 @@ type ProjectUpdate struct {
 }
 
 // ProjectCursor is the position of a keyset page, taken from the last row of
-// the previous page.
+// the previous page. Stars is set only on a page ranked by them.
 type ProjectCursor struct {
 	UpdatedAt time.Time
 	ID        uuid.UUID
+	Stars     *int
 }
+
+// ProjectSort is the order a listing walks in.
+type ProjectSort string
+
+// Project orderings.
+const (
+	// SortRecent is most recently updated first, which is what a list of
+	// things being worked on wants.
+	SortRecent ProjectSort = "recent"
+	// SortStars is most starred first, which is what browsing for something
+	// worth reading wants. Projects on the same number of stars fall back to
+	// the recent order, so the ranking is total and pages cannot repeat a row.
+	SortStars ProjectSort = "stars"
+)
 
 // ProjectQuery selects a page of projects.
 type ProjectQuery struct {
@@ -169,6 +184,8 @@ type ProjectQuery struct {
 	StarredBy *uuid.UUID
 	// Visibility narrows to one visibility.
 	Visibility *Visibility
+	// Sort is the order to walk in. The zero value is SortRecent.
+	Sort ProjectSort
 	// Limit is the maximum number of rows to return.
 	Limit int
 	// Cursor continues a previous page.
