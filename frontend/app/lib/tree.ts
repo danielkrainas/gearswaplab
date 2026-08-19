@@ -90,7 +90,12 @@ export interface Registration {
    */
   keys: string[]
   description?: string
-  gear: GearExpression
+  /**
+   * What to wear. Absent means the socket was left empty, which is not the
+   * same as the `empty` node: that one is gear someone chose to write down —
+   * "no gear, deliberately" — and it stays on the canvas as a block.
+   */
+  gear?: GearExpression
   /**
    * Where this sits on the canvas. Layout is part of the document: a tree
    * that comes back rearranged is a tree someone has to read again.
@@ -134,7 +139,8 @@ export interface NamedGearsetNode {
 export interface ModeBranch {
   id: string
   value: string
-  gear: GearExpression
+  /** Absent means the branch's socket is empty; see Registration.gear. */
+  gear?: GearExpression
 }
 
 export interface ModeSwitchNode {
@@ -150,7 +156,8 @@ export interface WhenNode {
   kind: 'when'
   description?: string
   predicate: Predicate
-  then: GearExpression
+  /** Absent means the socket is empty; see Registration.gear. */
+  then?: GearExpression
   otherwise?: GearExpression
 }
 
@@ -171,7 +178,8 @@ export interface SelectorOption {
   /** Absent means the option always applies. */
   when?: Predicate
   priority: number
-  gear: GearExpression
+  /** Absent means the option's socket is empty; see Registration.gear. */
+  gear?: GearExpression
 }
 
 export interface ChooseNode {
@@ -585,7 +593,7 @@ function normalizeRegistration(raw: unknown): Registration {
     id: typeof source.id === 'string' ? source.id : newId(),
     phase,
     keys,
-    gear: normalizeExpression(source.gear),
+    gear: normalizeOptionalExpression(source.gear),
   }
   if (typeof source.description === 'string' && source.description !== '') {
     registration.description = source.description
@@ -595,6 +603,16 @@ function normalizeRegistration(raw: unknown): Registration {
     registration.y = source.y
   }
   return registration
+}
+
+/**
+ * Reads gear that may not be there. A socket someone left empty is stored as
+ * nothing at all, so nothing is what it reads back as — turning it into an
+ * `empty` node here is what used to put a block on the canvas that nobody
+ * asked for and deleting could not remove, since the next read put it back.
+ */
+function normalizeOptionalExpression(raw: unknown): GearExpression | undefined {
+  return raw === undefined || raw === null ? undefined : normalizeExpression(raw)
 }
 
 function normalizeExpression(raw: unknown): GearExpression {
@@ -625,7 +643,10 @@ function normalizeExpression(raw: unknown): GearExpression {
         kind: 'mode_switch',
         description,
         mode: typeof source.mode === 'string' ? source.mode : '',
-        branches: branches.length ? branches.map(normalizeBranch) : [newBranch()],
+        // No branches is a mode switch nobody has filled in yet, which the
+        // canvas draws as an empty socket. Inventing one here would put a
+        // branch back every time the project was read.
+        branches: branches.map(normalizeBranch),
       }
     }
 
@@ -635,8 +656,8 @@ function normalizeExpression(raw: unknown): GearExpression {
         kind: 'when',
         description,
         predicate: normalizePredicate(source.predicate),
-        then: normalizeExpression(source.then),
-        otherwise: source.otherwise === undefined ? undefined : normalizeExpression(source.otherwise),
+        then: normalizeOptionalExpression(source.then),
+        otherwise: normalizeOptionalExpression(source.otherwise),
       }
 
     case 'combine': {
@@ -645,7 +666,7 @@ function normalizeExpression(raw: unknown): GearExpression {
         id,
         kind: 'combine',
         description,
-        items: items.length ? items.map(normalizeExpression) : [newExpression('gearset')],
+        items: items.map(normalizeExpression),
       }
     }
 
@@ -656,7 +677,7 @@ function normalizeExpression(raw: unknown): GearExpression {
         id,
         kind: source.kind,
         description,
-        options: options.length ? options.map(normalizeOption) : [newOption()],
+        options: options.map(normalizeOption),
       }
     }
 
@@ -664,7 +685,8 @@ function normalizeExpression(raw: unknown): GearExpression {
       return { id, kind: 'empty', description }
 
     default:
-      // Including the case where a registration has no gear at all.
+      // Gear this editor cannot read becomes a visible empty node rather than
+      // disappearing. Gear that is not there at all never reaches here.
       return { id, kind: 'empty', description }
   }
 }
@@ -674,7 +696,7 @@ function normalizeOption(raw: unknown): SelectorOption {
   const option: SelectorOption = {
     id: typeof source.id === 'string' ? source.id : newId(),
     priority: typeof source.priority === 'number' ? source.priority : 0,
-    gear: normalizeExpression(source.gear),
+    gear: normalizeOptionalExpression(source.gear),
   }
   if (source.when !== undefined) {
     option.when = normalizePredicate(source.when)
@@ -687,7 +709,7 @@ function normalizeBranch(raw: unknown): ModeBranch {
   return {
     id: typeof source.id === 'string' ? source.id : newId(),
     value: typeof source.value === 'string' ? source.value : '',
-    gear: normalizeExpression(source.gear),
+    gear: normalizeOptionalExpression(source.gear),
   }
 }
 
@@ -716,7 +738,9 @@ function normalizePredicate(raw: unknown): Predicate {
     return {
       id,
       kind,
-      tests: tests.length ? tests.map(normalizePredicate) : [newPredicate('spell_name')],
+      // As with branches and options: an empty group is drawn as an empty
+      // socket, and filling it in here would put a test back every read.
+      tests: tests.map(normalizePredicate),
     }
   }
 
@@ -777,7 +801,7 @@ export function trimTree(tree: CompositionTree): CompositionTree {
       ...registration,
       keys: registration.keys.map((key) => key.trim()).filter((key) => key !== ''),
       description: blankToUndefined(registration.description),
-      gear: trimExpression(registration.gear),
+      gear: registration.gear && trimExpression(registration.gear),
     })),
   }
 }
@@ -798,7 +822,7 @@ function trimExpression(node: GearExpression): GearExpression {
         branches: node.branches.map((branch) => ({
           ...branch,
           value: branch.value.trim(),
-          gear: trimExpression(branch.gear),
+          gear: branch.gear && trimExpression(branch.gear),
         })),
       }
     case 'when':
@@ -806,8 +830,8 @@ function trimExpression(node: GearExpression): GearExpression {
         ...node,
         description,
         predicate: trimPredicate(node.predicate),
-        then: trimExpression(node.then),
-        otherwise: node.otherwise ? trimExpression(node.otherwise) : undefined,
+        then: node.then && trimExpression(node.then),
+        otherwise: node.otherwise && trimExpression(node.otherwise),
       }
     case 'combine':
       return { ...node, description, items: node.items.map(trimExpression) }
@@ -819,7 +843,7 @@ function trimExpression(node: GearExpression): GearExpression {
         options: node.options.map((option) => ({
           ...option,
           when: option.when ? trimPredicate(option.when) : undefined,
-          gear: trimExpression(option.gear),
+          gear: option.gear && trimExpression(option.gear),
         })),
       }
     case 'empty':

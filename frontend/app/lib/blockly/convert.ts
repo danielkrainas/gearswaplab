@@ -1,7 +1,6 @@
 import { NAME_CONDITIONS } from '~/lib/blockly/blocks'
 import {
   emptyTree,
-  newExpression,
   newId,
   newPredicate,
   REGISTRATION_PHASES,
@@ -290,16 +289,30 @@ function blockToRegistration(block: BlockState): Registration {
   return registration
 }
 
-/** A stack of gear is a combine; one block is itself; nothing is empty gear. */
-function stackToGear(block: BlockState | undefined): GearExpression {
+/**
+ * A stack of gear is a combine; one block is itself; an empty socket is
+ * nothing.
+ *
+ * Nothing is not the `empty` node. That node is the "no gear, deliberately"
+ * block, and it only ever comes from someone placing one — reading an empty
+ * socket as `empty` would draw that block back into the socket on the next
+ * load, over and over, which is no way to leave a socket empty.
+ *
+ * A combine has no block of its own, so its id is derived from the block at
+ * the top of the stack rather than minted fresh. Reading the same workspace
+ * twice has to produce the same tree: an id that changed every time made the
+ * canvas look like it had been edited whenever it was read, and the page
+ * above answered by reloading it under the cursor.
+ */
+function stackToGear(block: BlockState | undefined): GearExpression | undefined {
   const stack = unchain(block)
   if (stack.length === 0) {
-    return newExpression('empty')
+    return undefined
   }
   if (stack.length === 1) {
     return blockToGear(stack[0]!)
   }
-  return { id: newId(), kind: 'combine', items: stack.map(blockToGear) }
+  return { id: `combine:${stack[0]!.id ?? newId()}`, kind: 'combine', items: stack.map(blockToGear) }
 }
 
 function blockToGear(block: BlockState): GearExpression {
@@ -324,13 +337,14 @@ function blockToGear(block: BlockState): GearExpression {
       }
 
     case 'gsl_mode_switch': {
-      const branches = unchain(block.inputs?.BRANCHES?.block).map(blockToBranch)
+      // An empty socket is an empty socket here too: a branch invented to
+      // fill one would be drawn back into it and could not be deleted.
       return {
         id,
         kind: 'mode_switch',
         description,
         mode: text(block, 'MODE'),
-        branches: branches.length ? branches : [{ id: newId(), value: '', gear: newExpression('gearset') }],
+        branches: unchain(block.inputs?.BRANCHES?.block).map(blockToBranch),
       }
     }
 
@@ -342,18 +356,17 @@ function blockToGear(block: BlockState): GearExpression {
         description,
         predicate: stackToPredicate(block.inputs?.COND?.block) ?? newPredicate('spell_name'),
         then: stackToGear(block.inputs?.THEN?.block),
-        otherwise: otherwise ? stackToGear(otherwise) : undefined,
+        otherwise: stackToGear(otherwise),
       }
     }
 
     case 'gsl_choose_first':
     case 'gsl_choose_all': {
-      const options = unchain(block.inputs?.OPTIONS?.block).map(blockToOption)
       return {
         id,
         kind: block.type === 'gsl_choose_first' ? 'choose_first' : 'choose_all',
         description,
-        options: options.length ? options : [{ id: newId(), priority: 0, gear: newExpression('gearset') }],
+        options: unchain(block.inputs?.OPTIONS?.block).map(blockToOption),
       }
     }
 
@@ -384,7 +397,11 @@ function blockToOption(block: BlockState): SelectorOption {
   return option
 }
 
-/** A stack of conditions is an `all`; one is itself; none is no condition. */
+/**
+ * A stack of conditions is an `all`; one is itself; none is no condition. Like
+ * a combine, the group has no block of its own, so its id is derived from the
+ * top of the stack and stays the same each time the workspace is read.
+ */
 function stackToPredicate(block: BlockState | undefined): Predicate | undefined {
   const stack = unchain(block)
   if (stack.length === 0) {
@@ -393,7 +410,7 @@ function stackToPredicate(block: BlockState | undefined): Predicate | undefined 
   if (stack.length === 1) {
     return blockToPredicate(stack[0]!)
   }
-  return { id: newId(), kind: 'all', tests: stack.map(blockToPredicate) }
+  return { id: `all:${stack[0]!.id ?? newId()}`, kind: 'all', tests: stack.map(blockToPredicate) }
 }
 
 function blockToPredicate(block: BlockState): Predicate {
@@ -403,11 +420,10 @@ function blockToPredicate(block: BlockState): Predicate {
   switch (block.type) {
     case 'gsl_all':
     case 'gsl_any': {
-      const tests = unchain(block.inputs?.TESTS?.block).map(blockToPredicate)
       return {
         id,
         kind: block.type === 'gsl_all' ? 'all' : 'any',
-        tests: tests.length ? tests : [newPredicate('spell_name')],
+        tests: unchain(block.inputs?.TESTS?.block).map(blockToPredicate),
       }
     }
 
