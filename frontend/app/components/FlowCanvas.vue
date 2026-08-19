@@ -128,7 +128,7 @@ onMounted(async () => {
     renderer: 'zelos',
     readOnly: props.readonly,
     trashcan: true,
-    zoom: { controls: true, wheel: true, startScale: 0.9, minScale: 0.4, maxScale: 2 },
+    zoom: { controls: true, wheel: true, startScale: 0.75, minScale: 0.3, maxScale: 2 },
     grid: { spacing: 24, length: 3, colour: '#e6e6ef', snap: true },
     move: { scrollbars: true, drag: true, wheel: true },
   })
