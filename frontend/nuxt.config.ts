@@ -5,6 +5,8 @@ export default defineNuxtConfig({
 
   modules: ['@pinia/nuxt'],
 
+  devServer: { port: 3031 },
+
   css: ['bulma/css/bulma.min.css', '~/assets/css/main.css'],
 
   // Pages behind the auth guard render on the client only. The session lives
@@ -21,7 +23,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       // Where the Go API lives. Override with NUXT_PUBLIC_API_BASE.
-      apiBase: 'http://localhost:8080/v1',
+      apiBase: 'http://localhost:8099/v1',
     },
   },
 

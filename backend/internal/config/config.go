@@ -21,7 +21,7 @@ type Config struct {
 
 	LogLevel slog.Level
 
-	// Addr is the listen address, e.g. ":8080".
+	// Addr is the listen address, e.g. ":8099".
 	Addr            string
 	ReadTimeout     time.Duration
 	WriteTimeout    time.Duration
@@ -88,8 +88,8 @@ func Load() (Config, error) {
 	cfg := Config{
 		Env:                envString("GSL_ENV", "development"),
 		Version:            Version,
-		Addr:               envString("GSL_ADDR", ":8080"),
-		CORSAllowedOrigins: envStringSlice("GSL_CORS_ALLOWED_ORIGINS", []string{"http://localhost:3000"}),
+		Addr:               envString("GSL_ADDR", ":8099"),
+		CORSAllowedOrigins: envStringSlice("GSL_CORS_ALLOWED_ORIGINS", []string{"http://localhost:3031"}),
 	}
 
 	cfg.Database = DatabaseConfig{

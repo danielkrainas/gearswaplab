@@ -7,10 +7,10 @@ state, and a typed API client generated from the backend's OpenAPI document.
 
 ```sh
 pnpm install
-pnpm dev                      # http://localhost:3000
+pnpm dev                      # http://localhost:3031
 ```
 
-The API base defaults to `http://localhost:8080/v1`. Point it elsewhere with
+The API base defaults to `http://localhost:8099/v1`. Point it elsewhere with
 `NUXT_PUBLIC_API_BASE`:
 
 ```sh
