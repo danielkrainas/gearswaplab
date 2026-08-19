@@ -378,6 +378,120 @@ func TestForkOwnProject(t *testing.T) {
 
 // A project says whose it is, by the name everyone knows them by, so a page
 // showing someone else's work can say who wrote it.
+// A version counts the saves an author has made: a project starts at one, each
+// save moves it on, and what they said about it is kept with the number.
+func TestRecordingSavesMovesTheVersionOn(t *testing.T) {
+	h, owner := registerTestUser(t, "versions@example.com")
+	stranger := registerUser(t, h, "version-stranger@example.com")
+
+	project := createProject(t, h, owner.AccessToken, "Versioned", `,"visibility":"public"`)
+	if project.Version != 1 {
+		t.Fatalf("version = %d, want a new project to start at 1", project.Version)
+	}
+
+	path := "/v1/projects/" + project.Id.String() + "/versions"
+
+	rec := doAuthed(t, h, http.MethodPost, path, `{"reason":"Reworked the midcast sets"}`, owner.AccessToken)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("record: status = %d, want 201 (body %q)", rec.Code, rec.Body.String())
+	}
+	var recorded api.ProjectVersion
+	if err := json.Unmarshal(rec.Body.Bytes(), &recorded); err != nil {
+		t.Fatalf("decode version: %v", err)
+	}
+	if recorded.Version != 2 {
+		t.Errorf("version = %d, want 2", recorded.Version)
+	}
+	if recorded.Reason == nil || *recorded.Reason != "Reworked the midcast sets" {
+		t.Errorf("reason = %v, want what was said about it", recorded.Reason)
+	}
+
+	// A save nobody had anything to say about is still a save, and records no
+	// reason rather than an empty one.
+	rec = doAuthed(t, h, http.MethodPost, path, `{"reason":"   "}`, owner.AccessToken)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("record: status = %d, want 201", rec.Code)
+	}
+	// A fresh value to decode into: an absent field leaves what was already
+	// there, which would hide exactly what this is checking.
+	var unexplained api.ProjectVersion
+	if err := json.Unmarshal(rec.Body.Bytes(), &unexplained); err != nil {
+		t.Fatalf("decode version: %v", err)
+	}
+	if unexplained.Version != 3 || unexplained.Reason != nil {
+		t.Errorf("version = %d, reason = %v; want 3 and nothing", unexplained.Version, unexplained.Reason)
+	}
+
+	// The project reports where it has got to.
+	rec = doAuthed(t, h, http.MethodGet, "/v1/projects/"+project.Id.String(), "", owner.AccessToken)
+	if got := decodeProject(t, rec).Version; got != 3 {
+		t.Errorf("project version = %d, want 3", got)
+	}
+
+	// The history reads newest first, and includes the version it started at.
+	rec = doAuthed(t, h, http.MethodGet, path, "", stranger.AccessToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("history: status = %d, want 200 (body %q)", rec.Code, rec.Body.String())
+	}
+	var history []api.ProjectVersion
+	if err := json.Unmarshal(rec.Body.Bytes(), &history); err != nil {
+		t.Fatalf("decode history: %v", err)
+	}
+	if len(history) != 3 {
+		t.Fatalf("history holds %d entries, want 3", len(history))
+	}
+	if history[0].Version != 3 || history[1].Version != 2 || history[2].Version != 1 {
+		t.Errorf("history = %d, %d, %d; want newest first", history[0].Version, history[1].Version,
+			history[2].Version)
+	}
+	if history[1].Reason == nil || *history[1].Reason != "Reworked the midcast sets" {
+		t.Errorf("the reason did not survive: %v", history[1].Reason)
+	}
+
+	// Saving is the owner's act.
+	rec = doAuthed(t, h, http.MethodPost, path, `{"reason":"not mine to save"}`, stranger.AccessToken)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("stranger: status = %d, want 403 (body %q)", rec.Code, rec.Body.String())
+	}
+}
+
+// A fork takes a version as well as a tree, and says which one afterwards.
+func TestForkNotesTheVersionItWasTakenFrom(t *testing.T) {
+	h, owner := registerTestUser(t, "fork-version@example.com")
+	forker := registerUser(t, h, "fork-version-taker@example.com")
+
+	source := createProject(t, h, owner.AccessToken, "Moving target", `,"visibility":"public"`)
+	for range 2 {
+		rec := doAuthed(t, h, http.MethodPost, "/v1/projects/"+source.Id.String()+"/versions", "", owner.AccessToken)
+		if rec.Code != http.StatusCreated {
+			t.Fatalf("record: status = %d", rec.Code)
+		}
+	}
+
+	rec := doAuthed(t, h, http.MethodPost, "/v1/projects/"+source.Id.String()+"/fork", "", forker.AccessToken)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("fork: status = %d (body %q)", rec.Code, rec.Body.String())
+	}
+	fork := decodeProject(t, rec)
+
+	if fork.Version != 1 {
+		t.Errorf("fork version = %d, want a new project to start at 1", fork.Version)
+	}
+	if fork.ForkedFrom == nil || fork.ForkedFrom.Version != 3 {
+		t.Fatalf("forked_from = %+v, want the source at version 3", fork.ForkedFrom)
+	}
+
+	// The source moving on afterwards does not change what was taken.
+	rec = doAuthed(t, h, http.MethodPost, "/v1/projects/"+source.Id.String()+"/versions", "", owner.AccessToken)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("record: status = %d", rec.Code)
+	}
+	rec = doAuthed(t, h, http.MethodGet, "/v1/projects/"+fork.Id.String(), "", forker.AccessToken)
+	if got := decodeProject(t, rec).ForkedFrom; got == nil || got.Version != 3 {
+		t.Errorf("forked_from = %+v, want it still at version 3", got)
+	}
+}
+
 func TestProjectCarriesItsAuthor(t *testing.T) {
 	h, owner := registerTestUser(t, "author@example.com")
 	reader := registerUser(t, h, "reader@example.com")

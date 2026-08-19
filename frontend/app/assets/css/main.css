@@ -184,6 +184,17 @@
   width: 100%;
 }
 
+/* A history reads down the version numbers, so they and the dates beside them
+ * take only the width they need and leave the rest to what was said. */
+.version-number {
+  width: 3rem;
+}
+
+.version-date {
+  width: 8rem;
+  white-space: nowrap;
+}
+
 /* Slot names line up down the left of a gear set, so the items line up too. */
 .gear-slot-label {
   width: 7rem;

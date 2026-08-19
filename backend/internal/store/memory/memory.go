@@ -29,6 +29,9 @@ type Store struct {
 	// way the SQL implementation orders them by position.
 	modes    map[uuid.UUID][]*store.Mode
 	gearsets map[uuid.UUID]*store.Gearset
+	// versions are a project's saves, oldest first, the way the SQL
+	// implementation keeps a row per save.
+	versions map[uuid.UUID][]store.ProjectVersion
 	// lastTick keeps generated timestamps strictly increasing; see tick.
 	lastTick time.Time
 }
@@ -53,6 +56,7 @@ func New() *Store {
 		stars:      map[starKey]time.Time{},
 		modes:      map[uuid.UUID][]*store.Mode{},
 		gearsets:   map[uuid.UUID]*store.Gearset{},
+		versions:   map[uuid.UUID][]store.ProjectVersion{},
 	}
 }
 

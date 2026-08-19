@@ -474,6 +474,97 @@ func TestListProjectsRankedByStarsPagesInOrder(t *testing.T) {
 	}
 }
 
+// The version and the row that explains it move together, in one transaction,
+// and a project takes its history with it when it goes — both of which are the
+// database's to enforce.
+func TestProjectVersionsMoveWithTheProject(t *testing.T) {
+	st, pool := newTestStore(t)
+	ctx := context.Background()
+	owner := seedUser(t, st, "versioner@example.com")
+
+	project := seedProject(t, st, owner.ID, "Versioned", store.VisibilityPrivate)
+	if project.Version != 1 {
+		t.Fatalf("version = %d, want a new project to start at 1", project.Version)
+	}
+
+	// Created counts as the first version, so the history is complete rather
+	// than starting at whatever save happened next.
+	versions, err := st.ProjectVersions(ctx, project.ID)
+	if err != nil {
+		t.Fatalf("versions: %v", err)
+	}
+	if len(versions) != 1 || versions[0].Version != 1 || versions[0].Reason != nil {
+		t.Fatalf("history = %+v, want one unexplained first version", versions)
+	}
+
+	reason := "Reworked the idle sets"
+	recorded, err := st.RecordProjectVersion(ctx, project.ID, &reason)
+	if err != nil {
+		t.Fatalf("record: %v", err)
+	}
+	if recorded.Version != 2 || recorded.Reason == nil || *recorded.Reason != reason {
+		t.Errorf("recorded = %+v, want version 2 with its reason", recorded)
+	}
+
+	if _, err := st.RecordProjectVersion(ctx, project.ID, nil); err != nil {
+		t.Fatalf("record: %v", err)
+	}
+
+	read, err := st.ProjectByID(ctx, project.ID)
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if read.Version != 3 {
+		t.Errorf("project version = %d, want 3", read.Version)
+	}
+
+	versions, err = st.ProjectVersions(ctx, project.ID)
+	if err != nil {
+		t.Fatalf("versions: %v", err)
+	}
+	if len(versions) != 3 || versions[0].Version != 3 || versions[2].Version != 1 {
+		t.Fatalf("history = %+v, want three entries newest first", versions)
+	}
+
+	if _, err := st.RecordProjectVersion(ctx, uuid.New(), nil); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("recording against a missing project: err = %v, want ErrNotFound", err)
+	}
+
+	// A fork records which version it took, and keeps that number after the
+	// source has moved on and after it is gone.
+	version := read.Version
+	fork, err := st.CreateProject(ctx, store.NewProject{
+		OwnerID: owner.ID, Name: "Fork", Visibility: store.VisibilityPrivate,
+		Framework:    store.FrameworkRef{ID: "snugswap", Version: "1.0.0"},
+		ForkedFromID: &project.ID, ForkedFromVersion: &version,
+	})
+	if err != nil {
+		t.Fatalf("fork: %v", err)
+	}
+
+	if err := st.DeleteProject(ctx, project.ID); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+
+	read, err = st.ProjectByID(ctx, fork.ID)
+	if err != nil {
+		t.Fatalf("read fork: %v", err)
+	}
+	if read.ForkedFromVersion == nil || *read.ForkedFromVersion != 3 {
+		t.Errorf("forked_from_version = %v, want it kept at 3", read.ForkedFromVersion)
+	}
+
+	// The deleted project's history goes with it.
+	var left int
+	if err := pool.QueryRow(ctx,
+		`SELECT count(*) FROM project_versions WHERE project_id = $1`, project.ID).Scan(&left); err != nil {
+		t.Fatalf("count versions: %v", err)
+	}
+	if left != 0 {
+		t.Errorf("%d version rows outlived the project", left)
+	}
+}
+
 func TestSetProjectStar(t *testing.T) {
 	st, _ := newTestStore(t)
 	ctx := context.Background()

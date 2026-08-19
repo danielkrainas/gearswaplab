@@ -97,9 +97,9 @@ type View struct {
 	// project rather than being looked up again by whoever displays it.
 	Owner store.User
 	// Source is the project this was forked from, when it was forked and the
-	// source is still there. It carries enough to name it — whose it is and
-	// what it is called — because "forked from" is attribution, and an id
-	// attributes nothing to anyone reading it.
+	// source is still there. It carries enough to name it — whose it is, what
+	// it is called, and which version was taken — because "forked from" is
+	// attribution, and an id attributes nothing to anyone reading it.
 	Source *Source
 	// ViewerHasStarred reports whether the viewer's own star is among the
 	// project's StarCount.
@@ -108,9 +108,13 @@ type View struct {
 
 // Source is the project a fork came from, as much of it as saying so needs.
 type Source struct {
-	ID    uuid.UUID
-	Name  string
-	Owner store.User
+	ID   uuid.UUID
+	Name string
+	// Version is the version that was copied, which is a fact about the fork
+	// rather than about the source: the source has moved on since, and this
+	// still says what was taken.
+	Version int
+	Owner   store.User
 }
 
 // Stars is the star state of one project for one viewer.
@@ -371,15 +375,19 @@ func (s *Service) Fork(ctx context.Context, viewerID, id uuid.UUID, name *string
 	}
 
 	sourceID := source.ID
+	sourceVersion := source.Version
 	fork, err := s.store.CreateProject(ctx, store.NewProject{
-		OwnerID:      viewerID,
-		Name:         forkName,
-		Description:  source.Description,
-		Job:          source.Job,
-		Visibility:   store.VisibilityPrivate,
-		Framework:    source.Framework,
-		ForkedFromID: &sourceID,
-		Tree:         source.Tree,
+		OwnerID:     viewerID,
+		Name:        forkName,
+		Description: source.Description,
+		Job:         source.Job,
+		Visibility:  store.VisibilityPrivate,
+		Framework:   source.Framework,
+		// Which version was taken, so the fork says what it started from even
+		// after the source has moved on.
+		ForkedFromID:      &sourceID,
+		ForkedFromVersion: &sourceVersion,
+		Tree:              source.Tree,
 	})
 	if err != nil {
 		return nil, err
@@ -433,6 +441,57 @@ func (s *Service) copyContents(ctx context.Context, ownerID, forkID uuid.UUID, m
 		}
 	}
 	return nil
+}
+
+// Bounds on what an author can say about a save, generous enough for a
+// paragraph and short of an essay nobody will read in a list.
+const MaxChangeReasonLength = 500
+
+// ErrInvalidChangeReason means the note attached to a save is too long.
+var ErrInvalidChangeReason = errors.New("projects: change reason is too long")
+
+// RecordSave moves a project to its next version and records what the author
+// said about the change. Saving is the owner's act, so only they can do it.
+//
+// The version counts saves rather than writes: the editor writes a flow, a
+// list of modes, or a handful of gear sets in one go, and the save they make
+// is one thing that happened, whichever of those it touched.
+func (s *Service) RecordSave(ctx context.Context, viewerID, id uuid.UUID, reason *string) (*store.ProjectVersion, error) {
+	if err := s.RequireOwner(ctx, viewerID, id); err != nil {
+		return nil, err
+	}
+
+	trimmed := reason
+	if reason != nil {
+		note := strings.TrimSpace(*reason)
+		if len(note) > MaxChangeReasonLength {
+			return nil, ErrInvalidChangeReason
+		}
+		// Nothing said is nothing recorded, rather than an empty line in the
+		// history where a reason would be.
+		trimmed = nil
+		if note != "" {
+			trimmed = &note
+		}
+	}
+
+	version, err := s.store.RecordProjectVersion(ctx, id, trimmed)
+	if errors.Is(err, store.ErrNotFound) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return version, nil
+}
+
+// History returns a project's saves, newest first, for anyone who may read the
+// project.
+func (s *Service) History(ctx context.Context, viewerID, id uuid.UUID) ([]store.ProjectVersion, error) {
+	if err := s.RequireVisible(ctx, viewerID, id); err != nil {
+		return nil, err
+	}
+	return s.store.ProjectVersions(ctx, id)
 }
 
 // SetStar adds or removes the caller's star on a project they can see, their
@@ -532,7 +591,20 @@ func (s *Service) viewsFor(ctx context.Context, viewerID uuid.UUID, rows []store
 		}
 		author := accounts[source.OwnerID]
 		author.ID = source.OwnerID
-		views[i].Source = &Source{ID: source.ID, Name: source.Name, Owner: author}
+
+		// The version copied is the fork's own record of what it took. A fork
+		// made before versions existed has none, and reads as the source's
+		// first.
+		version := 1
+		if rows[i].ForkedFromVersion != nil {
+			version = *rows[i].ForkedFromVersion
+		}
+		views[i].Source = &Source{
+			ID:      source.ID,
+			Name:    source.Name,
+			Version: version,
+			Owner:   author,
+		}
 	}
 	return views, nil
 }

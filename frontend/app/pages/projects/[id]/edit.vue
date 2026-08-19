@@ -529,31 +529,80 @@ const canSave = computed(() => {
   return true
 })
 
+/**
+ * Saving happens in two steps: the author says what changed, and then it is
+ * written.
+ *
+ * A save moves the project to its next version, and a version with a note on
+ * it is worth more later than a number on its own — so the button opens the
+ * dialog, and the dialog does the saving. Saying nothing is allowed: most
+ * saves speak for themselves.
+ */
+const askingToSave = ref(false)
+const changeReason = ref('')
+
+/** What the API accepts, so the box stops where the server would. */
+const MAX_CHANGE_REASON = 500
+
+function askToSave() {
+  if (!canSave.value) {
+    return
+  }
+  changeReason.value = ''
+  askingToSave.value = true
+}
+
 async function save() {
+  askingToSave.value = false
   saving.value = true
   saveError.value = ''
 
   try {
-    if (tab.value === 'flow') {
-      await saveFlow()
-    } else if (tab.value === 'modes') {
-      await saveModes()
-    } else {
-      await saveGearsets()
+    const written =
+      tab.value === 'flow'
+        ? await saveFlow()
+        : tab.value === 'modes'
+          ? await saveModes()
+          : await saveGearsets()
+
+    // The version is recorded once everything the save touched has landed:
+    // a save is one thing that happened, whichever tab it was made from, and
+    // a version that counted a failed write would be a lie about the project.
+    if (written) {
+      await recordVersion()
     }
   } finally {
     saving.value = false
   }
 }
 
-async function saveFlow() {
+/** Moves the project to its next version, with what the author said about it. */
+async function recordVersion() {
+  const note = changeReason.value.trim()
+  const { data, error } = await api.POST('/projects/{projectId}/versions', {
+    params: { path: { projectId: projectId.value } },
+    body: note ? { reason: note } : {},
+  })
+  if (error || !data) {
+    // What was being edited is saved; only the note about it is not, which is
+    // worth saying rather than leaving the page looking as if nothing landed.
+    saveError.value = errorMessage(error, 'Saved, but the version was not recorded')
+    return
+  }
+
+  if (project.value) {
+    project.value = { ...project.value, version: data.version }
+  }
+}
+
+async function saveFlow(): Promise<boolean> {
   const { data, error } = await api.PATCH('/projects/{projectId}', {
     params: { path: { projectId: projectId.value } },
     body: { tree: trimTree(tree.value) as unknown as Record<string, never> },
   })
   if (error) {
     saveError.value = errorMessage(error, 'Could not save the flow')
-    return
+    return false
   }
 
   project.value = data
@@ -562,9 +611,10 @@ async function saveFlow() {
   tree.value = normalizeTree(data.tree)
   storedTree.value = JSON.stringify(tree.value)
   markSaved()
+  return true
 }
 
-async function saveModes() {
+async function saveModes(): Promise<boolean> {
   const body = modes.value.map((mode) => ({
     name: mode.name.trim(),
     kind: mode.kind,
@@ -582,12 +632,13 @@ async function saveModes() {
   })
   if (error) {
     saveError.value = errorMessage(error, 'Could not save the modes')
-    return
+    return false
   }
 
   modes.value = modeDraftsFrom(data)
   storedModes.value = JSON.stringify(modes.value)
   markSaved()
+  return true
 }
 
 /**
@@ -599,7 +650,7 @@ async function saveModes() {
  * did land plus what did not, which keeps the tab honest about what is still
  * only in the browser.
  */
-async function saveGearsets() {
+async function saveGearsets(): Promise<boolean> {
   for (const gearsetId of removedGearsetIds.value) {
     const { error, response } = await api.DELETE('/gearsets/{gearsetId}', {
       params: { path: { gearsetId } },
@@ -608,7 +659,7 @@ async function saveGearsets() {
     // outcome this asked for.
     if (error && response?.status !== 404) {
       saveError.value = errorMessage(error, 'Could not remove a gear set')
-      return
+      return false
     }
   }
   removedGearsetIds.value = []
@@ -636,7 +687,7 @@ async function saveGearsets() {
       saveError.value = errorMessage(error, `Could not save ${body.name || 'the gear set'}`)
       gearsets.value = [...saved, ...gearsets.value.slice(saved.length)]
       storedGearsets.value = JSON.stringify(saved)
-      return
+      return false
     }
 
     saved.push(...gearsetDraftsFrom([data]))
@@ -645,6 +696,7 @@ async function saveGearsets() {
   gearsets.value = saved
   storedGearsets.value = JSON.stringify(saved)
   markSaved()
+  return true
 }
 
 function markSaved() {
@@ -689,7 +741,7 @@ function markSaved() {
                 class="button is-primary"
                 :class="{ 'is-loading': saving }"
                 :disabled="!canSave"
-                @click="save"
+                @click="askToSave"
               >
                 {{ saveLabel }}
               </button>
@@ -1046,6 +1098,33 @@ function markSaved() {
             />
           </EditorDialog>
         </div>
+
+        <EditorDialog
+          v-if="askingToSave"
+          :title="`Save ${project.name}`"
+          confirm-label="Save"
+          @done="save"
+          @cancel="askingToSave = false"
+        >
+          <p class="is-size-7 has-text-grey mb-3">
+            This becomes version {{ project.version + 1 }}. A note here is what the history will
+            say about it later; a save that speaks for itself needs none.
+          </p>
+
+          <div class="field">
+            <label class="label is-small" for="change-reason">What changed</label>
+            <div class="control">
+              <textarea
+                id="change-reason"
+                v-model="changeReason"
+                class="textarea is-small"
+                rows="3"
+                :maxlength="MAX_CHANGE_REASON"
+                placeholder="Optional"
+              />
+            </div>
+          </div>
+        </EditorDialog>
       </div>
     </div>
   </section>

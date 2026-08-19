@@ -15,7 +15,7 @@
  * Putting it back is the caller's job, since only the caller knows what it
  * was: this only says which of the two happened.
  */
-defineProps<{ title: string }>()
+withDefaults(defineProps<{ title: string; confirmLabel?: string }>(), { confirmLabel: 'Done' })
 
 const emit = defineEmits<{ done: []; cancel: [] }>()
 
@@ -53,7 +53,7 @@ onUnmounted(() => {
       </section>
 
       <footer class="modal-card-foot is-justify-content-flex-end">
-        <button class="button is-primary" @click="emit('done')">Done</button>
+        <button class="button is-primary" @click="emit('done')">{{ confirmLabel }}</button>
       </footer>
     </div>
   </div>

@@ -118,6 +118,14 @@ type Project struct {
 	Visibility   Visibility
 	Framework    FrameworkRef
 	ForkedFromID *uuid.UUID
+	// ForkedFromVersion is which version of the source was copied, on a
+	// project that is a fork. It stays true after the source moves on, or is
+	// deleted: it says what was taken, not what exists now.
+	ForkedFromVersion *int
+	// Version is what number save the project is on. It starts at one and is
+	// moved by RecordProjectVersion rather than by writing the project, since
+	// a save is a thing that happened rather than a field someone sets.
+	Version int
 	// StarCount is how many users have starred the project. It is derived
 	// from the stars themselves, so it is read-only here: change it by
 	// setting a star, not by writing the project.
@@ -129,14 +137,25 @@ type Project struct {
 
 // NewProject describes a project to create.
 type NewProject struct {
-	OwnerID      uuid.UUID
-	Name         string
-	Description  *string
-	Job          *string
-	Visibility   Visibility
-	Framework    FrameworkRef
-	ForkedFromID *uuid.UUID
-	Tree         map[string]any
+	OwnerID     uuid.UUID
+	Name        string
+	Description *string
+	Job         *string
+	Visibility  Visibility
+	Framework   FrameworkRef
+	// ForkedFromID and ForkedFromVersion are set together, on a fork: which
+	// project it was taken from, and which of its versions.
+	ForkedFromID      *uuid.UUID
+	ForkedFromVersion *int
+	Tree              map[string]any
+}
+
+// ProjectVersion is one save of a project: which number it was, what the
+// author said about it, and when it happened.
+type ProjectVersion struct {
+	Version   int
+	Reason    *string
+	CreatedAt time.Time
 }
 
 // ProjectUpdate carries the fields a caller asked to change. Nil fields are
@@ -379,6 +398,14 @@ type Store interface {
 	UpdateProject(ctx context.Context, id uuid.UUID, upd ProjectUpdate) (*Project, error)
 	// DeleteProject removes a project, or returns ErrNotFound.
 	DeleteProject(ctx context.Context, id uuid.UUID) error
+
+	// RecordProjectVersion moves a project to its next version and records the
+	// save, with whatever the author said about it. The two happen together,
+	// so the number on the project and the row that explains it cannot
+	// disagree. It returns ErrNotFound if the project does not exist.
+	RecordProjectVersion(ctx context.Context, projectID uuid.UUID, reason *string) (*ProjectVersion, error)
+	// ProjectVersions returns a project's saves, newest first.
+	ProjectVersions(ctx context.Context, projectID uuid.UUID) ([]ProjectVersion, error)
 
 	// SetProjectStar adds or removes one user's star on a project and returns
 	// the project's resulting star count. A user's star counts at most once,

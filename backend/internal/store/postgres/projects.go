@@ -20,12 +20,12 @@ import (
 // stars it reports. The alias `p` is the projects row the count belongs to,
 // which is why every statement below names the table `p`.
 const projectColumns = `p.id, p.owner_id, p.name, p.description, p.job, p.visibility,
-	p.framework_id, p.framework_version, p.forked_from_id, ` + starCountColumn + `, p.tree,
-	p.created_at, p.updated_at`
+	p.framework_id, p.framework_version, p.forked_from_id, p.forked_from_version, p.version,
+	` + starCountColumn + `, p.tree, p.created_at, p.updated_at`
 
 const projectListColumns = `p.id, p.owner_id, p.name, p.description, p.job, p.visibility,
-	p.framework_id, p.framework_version, p.forked_from_id, ` + starCountColumn + `,
-	p.created_at, p.updated_at`
+	p.framework_id, p.framework_version, p.forked_from_id, p.forked_from_version, p.version,
+	` + starCountColumn + `, p.created_at, p.updated_at`
 
 const starCountColumn = `(SELECT count(*) FROM project_stars s WHERE s.project_id = p.id)`
 
@@ -40,21 +40,98 @@ func (s *Store) CreateProject(ctx context.Context, in store.NewProject) (*store.
 		visibility = store.VisibilityPrivate
 	}
 
-	row := s.pool.QueryRow(ctx, `
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("postgres: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	row := tx.QueryRow(ctx, `
 		INSERT INTO projects AS p (
 			id, owner_id, name, description, job, visibility,
-			framework_id, framework_version, forked_from_id, tree
+			framework_id, framework_version, forked_from_id, forked_from_version, tree
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 		RETURNING `+projectColumns,
 		uuid.New(), in.OwnerID, in.Name, in.Description, in.Job, visibility,
-		in.Framework.ID, in.Framework.Version, in.ForkedFromID, tree)
+		in.Framework.ID, in.Framework.Version, in.ForkedFromID, in.ForkedFromVersion, tree)
 
 	project, err := scanProject(row)
 	if err != nil {
 		return nil, fmt.Errorf("postgres: insert project: %w", err)
 	}
+
+	// A project exists at version one, and its history says so from the start
+	// rather than beginning at whatever save happens next.
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO project_versions (project_id, version, created_at)
+		VALUES ($1, $2, $3)`, project.ID, project.Version, project.CreatedAt); err != nil {
+		return nil, fmt.Errorf("postgres: insert first version: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("postgres: commit: %w", err)
+	}
 	return project, nil
+}
+
+// RecordProjectVersion implements store.Store.
+func (s *Store) RecordProjectVersion(ctx context.Context, projectID uuid.UUID, reason *string) (*store.ProjectVersion, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("postgres: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var version int
+	err = tx.QueryRow(ctx, `
+		UPDATE projects SET version = version + 1, updated_at = now()
+		WHERE id = $1
+		RETURNING version`, projectID).Scan(&version)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, store.ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("postgres: bump version: %w", err)
+	}
+
+	var recorded store.ProjectVersion
+	err = tx.QueryRow(ctx, `
+		INSERT INTO project_versions (project_id, version, reason)
+		VALUES ($1, $2, $3)
+		RETURNING version, reason, created_at`, projectID, version, reason).
+		Scan(&recorded.Version, &recorded.Reason, &recorded.CreatedAt)
+	if err != nil {
+		return nil, fmt.Errorf("postgres: insert version: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("postgres: commit: %w", err)
+	}
+	return &recorded, nil
+}
+
+// ProjectVersions implements store.Store.
+func (s *Store) ProjectVersions(ctx context.Context, projectID uuid.UUID) ([]store.ProjectVersion, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT version, reason, created_at
+		FROM project_versions
+		WHERE project_id = $1
+		ORDER BY version DESC`, projectID)
+	if err != nil {
+		return nil, fmt.Errorf("postgres: query versions: %w", err)
+	}
+	defer rows.Close()
+
+	versions := []store.ProjectVersion{}
+	for rows.Next() {
+		var v store.ProjectVersion
+		if err := rows.Scan(&v.Version, &v.Reason, &v.CreatedAt); err != nil {
+			return nil, fmt.Errorf("postgres: scan version: %w", err)
+		}
+		versions = append(versions, v)
+	}
+	return versions, rows.Err()
 }
 
 // ProjectByID implements store.Store.
@@ -287,8 +364,8 @@ func (s *Store) StarredProjects(ctx context.Context, userID uuid.UUID, projectID
 func scanProject(row pgx.Row) (*store.Project, error) {
 	var p store.Project
 	err := row.Scan(&p.ID, &p.OwnerID, &p.Name, &p.Description, &p.Job, &p.Visibility,
-		&p.Framework.ID, &p.Framework.Version, &p.ForkedFromID, &p.StarCount, &p.Tree,
-		&p.CreatedAt, &p.UpdatedAt)
+		&p.Framework.ID, &p.Framework.Version, &p.ForkedFromID, &p.ForkedFromVersion, &p.Version,
+		&p.StarCount, &p.Tree, &p.CreatedAt, &p.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -304,8 +381,8 @@ func scanProjectRow(row pgx.Row, withTree bool) (*store.Project, error) {
 
 	var p store.Project
 	err := row.Scan(&p.ID, &p.OwnerID, &p.Name, &p.Description, &p.Job, &p.Visibility,
-		&p.Framework.ID, &p.Framework.Version, &p.ForkedFromID, &p.StarCount,
-		&p.CreatedAt, &p.UpdatedAt)
+		&p.Framework.ID, &p.Framework.Version, &p.ForkedFromID, &p.ForkedFromVersion, &p.Version,
+		&p.StarCount, &p.CreatedAt, &p.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}

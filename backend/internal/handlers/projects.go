@@ -165,6 +165,63 @@ func (h *Handler) DeleteProject(ctx context.Context, request api.DeleteProjectRe
 	return api.DeleteProject204Response{}, nil
 }
 
+// ListProjectVersions returns a project's saves, newest first.
+func (h *Handler) ListProjectVersions(ctx context.Context, request api.ListProjectVersionsRequestObject) (api.ListProjectVersionsResponseObject, error) {
+	principal, err := auth.Require(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	versions, err := h.projects.History(ctx, principal.UserID, request.ProjectId)
+	switch {
+	case errors.Is(err, projects.ErrNotFound):
+		return api.ListProjectVersions404JSONResponse{NotFoundJSONResponse: notFound()}, nil
+	case err != nil:
+		return nil, err
+	}
+
+	out := make([]api.ProjectVersion, 0, len(versions))
+	for _, version := range versions {
+		out = append(out, api.ProjectVersion{
+			Version:   version.Version,
+			Reason:    version.Reason,
+			CreatedAt: version.CreatedAt,
+		})
+	}
+	return api.ListProjectVersions200JSONResponse(out), nil
+}
+
+// RecordProjectSave moves a project to its next version.
+func (h *Handler) RecordProjectSave(ctx context.Context, request api.RecordProjectSaveRequestObject) (api.RecordProjectSaveResponseObject, error) {
+	principal, err := auth.Require(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	var reason *string
+	if request.Body != nil {
+		reason = request.Body.Reason
+	}
+
+	version, err := h.projects.RecordSave(ctx, principal.UserID, request.ProjectId, reason)
+	switch {
+	case errors.Is(err, projects.ErrNotFound):
+		return api.RecordProjectSave404JSONResponse{NotFoundJSONResponse: notFound()}, nil
+	case errors.Is(err, projects.ErrForbidden):
+		return api.RecordProjectSave403JSONResponse{ForbiddenJSONResponse: notOwner()}, nil
+	case errors.Is(err, projects.ErrInvalidChangeReason):
+		return api.RecordProjectSave400JSONResponse{BadRequestJSONResponse: badRequest(err.Error())}, nil
+	case err != nil:
+		return nil, err
+	}
+
+	return api.RecordProjectSave201JSONResponse{
+		Version:   version.Version,
+		Reason:    version.Reason,
+		CreatedAt: version.CreatedAt,
+	}, nil
+}
+
 // ForkProject copies a visible project into the caller's account.
 func (h *Handler) ForkProject(ctx context.Context, request api.ForkProjectRequestObject) (api.ForkProjectResponseObject, error) {
 	principal, err := auth.Require(ctx)
@@ -297,6 +354,7 @@ func apiProject(project *projects.View) api.Project {
 			Version: project.Framework.Version,
 		},
 		ForkedFrom:       apiSource(project.Source),
+		Version:          project.Version,
 		StarCount:        project.StarCount,
 		ViewerHasStarred: project.ViewerHasStarred,
 		CreatedAt:        project.CreatedAt,
@@ -311,8 +369,9 @@ func apiSource(source *projects.Source) *api.ProjectSource {
 		return nil
 	}
 	return &api.ProjectSource{
-		Id:   source.ID,
-		Name: source.Name,
+		Id:      source.ID,
+		Name:    source.Name,
+		Version: source.Version,
 		Owner: api.ProjectOwner{
 			Id:          source.Owner.ID,
 			Username:    source.Owner.Username,

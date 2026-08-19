@@ -28,20 +28,65 @@ func (s *Store) CreateProject(_ context.Context, in store.NewProject) (*store.Pr
 
 	now := s.tick()
 	project := &store.Project{
-		ID:           uuid.New(),
-		OwnerID:      in.OwnerID,
-		Name:         in.Name,
-		Description:  clone(in.Description),
-		Job:          clone(in.Job),
-		Visibility:   visibility,
-		Framework:    in.Framework,
-		ForkedFromID: cloneUUID(in.ForkedFromID),
-		Tree:         maps.Clone(tree),
-		CreatedAt:    now,
-		UpdatedAt:    now,
+		ID:                uuid.New(),
+		OwnerID:           in.OwnerID,
+		Name:              in.Name,
+		Description:       clone(in.Description),
+		Job:               clone(in.Job),
+		Visibility:        visibility,
+		Framework:         in.Framework,
+		ForkedFromID:      cloneUUID(in.ForkedFromID),
+		ForkedFromVersion: cloneInt(in.ForkedFromVersion),
+		Version:           1,
+		Tree:              maps.Clone(tree),
+		CreatedAt:         now,
+		UpdatedAt:         now,
 	}
 	s.projects[project.ID] = project
+	// A project exists at version one, and its history says so from the start.
+	s.versions[project.ID] = []store.ProjectVersion{{Version: 1, CreatedAt: now}}
 	return s.copyProject(project, true), nil
+}
+
+// RecordProjectVersion implements store.Store.
+func (s *Store) RecordProjectVersion(_ context.Context, projectID uuid.UUID, reason *string) (*store.ProjectVersion, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	project, ok := s.projects[projectID]
+	if !ok {
+		return nil, store.ErrNotFound
+	}
+
+	project.Version++
+	project.UpdatedAt = s.tick()
+
+	recorded := store.ProjectVersion{
+		Version:   project.Version,
+		Reason:    clone(reason),
+		CreatedAt: project.UpdatedAt,
+	}
+	s.versions[projectID] = append(s.versions[projectID], recorded)
+
+	copied := recorded
+	copied.Reason = clone(recorded.Reason)
+	return &copied, nil
+}
+
+// ProjectVersions implements store.Store.
+func (s *Store) ProjectVersions(_ context.Context, projectID uuid.UUID) ([]store.ProjectVersion, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	stored := s.versions[projectID]
+	versions := make([]store.ProjectVersion, 0, len(stored))
+	// Newest first, the way the SQL implementation orders them.
+	for i := len(stored) - 1; i >= 0; i-- {
+		version := stored[i]
+		version.Reason = clone(stored[i].Reason)
+		versions = append(versions, version)
+	}
+	return versions, nil
 }
 
 // ProjectByID implements store.Store.
@@ -172,14 +217,15 @@ func (s *Store) DeleteProject(_ context.Context, id uuid.UUID) error {
 	}
 	delete(s.projects, id)
 
-	// A deleted project takes its stars, modes, and job-scoped gearsets with
-	// it, as the schema's ON DELETE CASCADE does.
+	// A deleted project takes its stars, modes, versions, and job-scoped
+	// gearsets with it, as the schema's ON DELETE CASCADE does.
 	for key := range s.stars {
 		if key.projectID == id {
 			delete(s.stars, key)
 		}
 	}
 	delete(s.modes, id)
+	delete(s.versions, id)
 	for gearsetID, gearset := range s.gearsets {
 		if gearset.ProjectID != nil && *gearset.ProjectID == id {
 			delete(s.gearsets, gearsetID)
@@ -283,12 +329,21 @@ func (s *Store) copyProject(p *store.Project, withTree bool) *store.Project {
 	copied.Description = clone(p.Description)
 	copied.Job = clone(p.Job)
 	copied.ForkedFromID = cloneUUID(p.ForkedFromID)
+	copied.ForkedFromVersion = cloneInt(p.ForkedFromVersion)
 	copied.StarCount = s.countStarsLocked(p.ID)
 	copied.Tree = nil
 	if withTree {
 		copied.Tree = maps.Clone(p.Tree)
 	}
 	return &copied
+}
+
+func cloneInt(n *int) *int {
+	if n == nil {
+		return nil
+	}
+	v := *n
+	return &v
 }
 
 func cloneUUID(id *uuid.UUID) *uuid.UUID {

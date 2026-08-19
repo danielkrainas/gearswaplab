@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { errorMessage, type Project } from '~/api/client'
+import { errorMessage, type Project, type ProjectVersion } from '~/api/client'
 import { emptyTree, normalizeTree, type CompositionTree } from '~/lib/tree'
 
 definePageMeta({ middleware: 'auth' })
@@ -57,6 +57,7 @@ async function loadProject() {
   project.value = data
   tree.value = normalizeTree(data.tree)
   state.value = 'ok'
+  await loadHistory()
 }
 
 onMounted(loadProject)
@@ -152,8 +153,28 @@ const author = computed(() => {
  */
 const forkedFrom = computed(() => {
   const source = project.value?.forked_from
-  return source ? `${source.owner.username ?? 'unknown'}@${source.name}` : ''
+  return source ? `${source.owner.username ?? 'unknown'}/${source.name}@${source.version}` : ''
 })
+
+/**
+ * What has been saved, newest first. The version on its own is a number; the
+ * notes beside it are what make it mean anything to somebody deciding whether
+ * to take a copy.
+ */
+const history = ref<ProjectVersion[]>([])
+
+async function loadHistory() {
+  const { data } = await api.GET('/projects/{projectId}/versions', {
+    params: { path: { projectId: projectId.value } },
+  })
+  // A history that would not load is not worth an error over the whole page:
+  // the project is still perfectly readable without it.
+  history.value = data ?? []
+}
+
+function savedOn(version: ProjectVersion): string {
+  return new Date(version.created_at).toLocaleDateString()
+}
 </script>
 
 <template>
@@ -264,6 +285,10 @@ const forkedFrom = computed(() => {
                   </td>
                 </tr>
                 <tr>
+                  <th class="has-text-grey has-text-weight-normal">Version</th>
+                  <td>{{ project.version }}</td>
+                </tr>
+                <tr>
                   <th class="has-text-grey has-text-weight-normal">Stars</th>
                   <td>{{ project.star_count }}</td>
                 </tr>
@@ -277,6 +302,28 @@ const forkedFrom = computed(() => {
                     <NuxtLink :to="`/projects/${project.forked_from.id}`">
                       {{ forkedFrom }}
                     </NuxtLink>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div v-if="history.length > 1" class="card mt-4">
+          <div class="card-content">
+            <h2 class="title is-6 mb-3">History</h2>
+            <table class="table is-fullwidth is-narrow">
+              <tbody>
+                <tr v-for="version in history" :key="version.version">
+                  <th class="has-text-grey has-text-weight-normal version-number">
+                    {{ version.version }}
+                  </th>
+                  <td class="has-text-grey is-size-7 version-date">{{ savedOn(version) }}</td>
+                  <td>
+                    <span v-if="version.reason">{{ version.reason }}</span>
+                    <span v-else class="has-text-grey">
+                      {{ version.version === 1 ? 'Created' : 'Saved' }}
+                    </span>
                   </td>
                 </tr>
               </tbody>

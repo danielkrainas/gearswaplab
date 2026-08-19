@@ -239,6 +239,39 @@ export interface paths {
         patch: operations["updateProject"];
         trace?: never;
     };
+    "/projects/{projectId}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A project's saves, newest first
+         * @description One entry per save, with whatever the author said about it. Readable by
+         *     anyone who can read the project.
+         */
+        get: operations["listProjectVersions"];
+        put?: never;
+        /**
+         * Record a save, moving the project to its next version
+         * @description A version counts the saves an author has made, not the requests a
+         *     client sent: a save can write the flow, the modes, or a handful of gear
+         *     sets, and is one thing that happened whichever of those it touched. The
+         *     client writes those first and records the save when they have all
+         *     landed, with whatever the author wants to say about the change.
+         *
+         *     Only the owner can save a project, and each call moves it on by one.
+         */
+        post: operations["recordProjectSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{projectId}/fork": {
         parameters: {
             query?: never;
@@ -627,6 +660,11 @@ export interface components {
             visibility: components["schemas"]["Visibility"];
             framework: components["schemas"]["FrameworkRef"];
             forked_from?: components["schemas"]["ProjectSource"];
+            /**
+             * @description What number save this project is on. Every project starts at 1 and
+             *     moves on each time its author records a save.
+             */
+            version: number;
             /** @description How many users have starred this project */
             star_count: number;
             /** @description Whether the calling user has starred this project */
@@ -689,7 +727,28 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /**
+             * @description The version that was copied, which is a fact about the fork rather
+             *     than about the source: the source may have moved on since, and
+             *     this still says what was taken.
+             */
+            version: number;
             owner: components["schemas"]["ProjectOwner"];
+        };
+        /** @description One save of a project. */
+        ProjectVersion: {
+            version: number;
+            /** @description What the author said about the change, when they said anything */
+            reason?: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        RecordSaveRequest: {
+            /**
+             * @description What changed, in the author's words. Optional: a save that speaks
+             *     for itself needs no note, and an empty one is recorded as none.
+             */
+            reason?: string;
         };
         ForkProjectRequest: {
             /** @description Name for the copy. Defaults to the source name. */
@@ -1327,6 +1386,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Project"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listProjectVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The project's history */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectVersion"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    recordProjectSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RecordSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description The new version */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectVersion"];
                 };
             };
             400: components["responses"]["BadRequest"];

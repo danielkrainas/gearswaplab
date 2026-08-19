@@ -402,6 +402,57 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /projects/{projectId}/versions:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      tags: [projects]
+      operationId: listProjectVersions
+      summary: A project's saves, newest first
+      description: |
+        One entry per save, with whatever the author said about it. Readable by
+        anyone who can read the project.
+      responses:
+        "200":
+          description: The project's history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProjectVersion"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [projects]
+      operationId: recordProjectSave
+      summary: Record a save, moving the project to its next version
+      description: |
+        A version counts the saves an author has made, not the requests a
+        client sent: a save can write the flow, the modes, or a handful of gear
+        sets, and is one thing that happened whichever of those it touched. The
+        client writes those first and records the save when they have all
+        landed, with whatever the author wants to say about the change.
+
+        Only the owner can save a project, and each call moves it on by one.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordSaveRequest"
+      responses:
+        "201":
+          description: The new version
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectVersion"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /projects/{projectId}/fork:
     parameters:
       - $ref: "#/components/parameters/ProjectId"
@@ -1107,7 +1158,7 @@ components:
         file needs — modes, gearsets, and the composition tree — belongs to the
         project, and codegen emits it as one self-contained document.
       required:
-        [id, owner, name, visibility, framework, star_count,
+        [id, owner, name, visibility, framework, version, star_count,
          viewer_has_starred, created_at, updated_at]
       properties:
         id:
@@ -1128,6 +1179,12 @@ components:
           $ref: "#/components/schemas/FrameworkRef"
         forked_from:
           $ref: "#/components/schemas/ProjectSource"
+        version:
+          type: integer
+          minimum: 1
+          description: |
+            What number save this project is on. Every project starts at 1 and
+            moves on each time its author records a save.
         star_count:
           type: integer
           description: How many users have starred this project
@@ -1220,15 +1277,47 @@ components:
         the reference. It names the source rather than only identifying it,
         because "forked from" is attribution and an id attributes nothing to
         anyone reading it.
-      required: [id, name, owner]
+      required: [id, name, version, owner]
       properties:
         id:
           type: string
           format: uuid
         name:
           type: string
+        version:
+          type: integer
+          minimum: 1
+          description: |
+            The version that was copied, which is a fact about the fork rather
+            than about the source: the source may have moved on since, and
+            this still says what was taken.
         owner:
           $ref: "#/components/schemas/ProjectOwner"
+
+    ProjectVersion:
+      type: object
+      description: One save of a project.
+      required: [version, created_at]
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          description: What the author said about the change, when they said anything
+        created_at:
+          type: string
+          format: date-time
+
+    RecordSaveRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          description: |
+            What changed, in the author's words. Optional: a save that speaks
+            for itself needs no note, and an empty one is recorded as none.
 
     ForkProjectRequest:
       type: object
