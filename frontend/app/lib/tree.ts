@@ -155,7 +155,11 @@ export interface WhenNode {
   id: string
   kind: 'when'
   description?: string
-  predicate: Predicate
+  /**
+   * What has to hold. Absent means the "only when" socket is empty, the same
+   * way an empty gear socket is absent rather than a node of its own.
+   */
+  predicate?: Predicate
   /** Absent means the socket is empty; see Registration.gear. */
   then?: GearExpression
   otherwise?: GearExpression
@@ -655,7 +659,9 @@ function normalizeExpression(raw: unknown): GearExpression {
         id,
         kind: 'when',
         description,
-        predicate: normalizePredicate(source.predicate),
+        predicate: source.predicate === undefined || source.predicate === null
+          ? undefined
+          : normalizePredicate(source.predicate),
         then: normalizeOptionalExpression(source.then),
         otherwise: normalizeOptionalExpression(source.otherwise),
       }
@@ -829,7 +835,7 @@ function trimExpression(node: GearExpression): GearExpression {
       return {
         ...node,
         description,
-        predicate: trimPredicate(node.predicate),
+        predicate: node.predicate && trimPredicate(node.predicate),
         then: node.then && trimExpression(node.then),
         otherwise: node.otherwise && trimExpression(node.otherwise),
       }

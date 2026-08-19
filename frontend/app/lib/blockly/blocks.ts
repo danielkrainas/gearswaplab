@@ -39,6 +39,10 @@ const COLOURS = {
   choose: 15,
   empty: 0,
   condition: 290,
+  // The grouping conditions sit a shade apart from the conditions they hold.
+  // A group drawn in its children's colour is a group you cannot see the edge
+  // of, which makes a nested stack look like it has spilled out of one.
+  conditionGroup: 320,
 }
 
 /** Conditions that ask about one name, and what to call each one. */
@@ -161,17 +165,17 @@ export function defineBlocks(Blockly: typeof BlocklyType, onEditGear: (blockId: 
     },
     {
       type: 'gsl_when',
-      message0: 'when',
-      message1: '%1',
-      args1: [{ type: 'input_statement', name: 'COND', check: CONDITION }],
-      message2: 'wear %1',
-      args2: [{ type: 'input_statement', name: 'THEN', check: GEAR }],
-      message3: 'otherwise wear %1',
-      args3: [{ type: 'input_statement', name: 'ELSE', check: GEAR }],
+      message0: 'only when %1',
+      args0: [{ type: 'input_statement', name: 'COND', check: CONDITION }],
+      message1: 'wear %1',
+      args1: [{ type: 'input_statement', name: 'THEN', check: GEAR }],
+      message2: 'otherwise wear %1',
+      args2: [{ type: 'input_statement', name: 'ELSE', check: GEAR }],
       previousStatement: GEAR,
       nextStatement: GEAR,
       colour: COLOURS.when,
-      tooltip: 'Gear that applies only while the conditions hold.',
+      tooltip:
+        'Gear that applies only while the conditions hold. Conditions go in the "only when" slot; the two below it take gear.',
     },
     {
       type: 'gsl_choose_first',
@@ -220,8 +224,9 @@ export function defineBlocks(Blockly: typeof BlocklyType, onEditGear: (blockId: 
       args1: [{ type: 'input_statement', name: 'TESTS', check: CONDITION }],
       previousStatement: CONDITION,
       nextStatement: CONDITION,
-      colour: COLOURS.condition,
-      tooltip: 'Every condition inside must hold.',
+      colour: COLOURS.conditionGroup,
+      tooltip:
+        'Every condition inside must hold. Like any condition, this goes in an "only when" slot rather than in a slot that wears gear.',
     },
     {
       type: 'gsl_any',
@@ -230,8 +235,9 @@ export function defineBlocks(Blockly: typeof BlocklyType, onEditGear: (blockId: 
       args1: [{ type: 'input_statement', name: 'TESTS', check: CONDITION }],
       previousStatement: CONDITION,
       nextStatement: CONDITION,
-      colour: COLOURS.condition,
-      tooltip: 'One of the conditions inside is enough.',
+      colour: COLOURS.conditionGroup,
+      tooltip:
+        'One of the conditions inside is enough. Like any condition, this goes in an "only when" slot rather than in a slot that wears gear.',
     },
     {
       type: 'gsl_cond_name',

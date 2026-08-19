@@ -2,7 +2,6 @@ import { NAME_CONDITIONS } from '~/lib/blockly/blocks'
 import {
   emptyTree,
   newId,
-  newPredicate,
   REGISTRATION_PHASES,
   TREE_VERSION,
   type CompositionTree,
@@ -354,7 +353,7 @@ function blockToGear(block: BlockState): GearExpression {
         id,
         kind: 'when',
         description,
-        predicate: stackToPredicate(block.inputs?.COND?.block) ?? newPredicate('spell_name'),
+        predicate: stackToPredicate(block.inputs?.COND?.block),
         then: stackToGear(block.inputs?.THEN?.block),
         otherwise: stackToGear(otherwise),
       }
