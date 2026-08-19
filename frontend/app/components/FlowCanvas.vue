@@ -121,6 +121,11 @@ onMounted(async () => {
 
   workspace = blockly.inject(host.value!, {
     toolbox: TOOLBOX,
+    // Zelos is the renderer that draws a connection's shape from what it
+    // accepts, which is what makes a condition a hexagon and the hole it goes
+    // in hexagonal. The rest of its look — chunky, Scratch-like — is the one
+    // the design asked for anyway.
+    renderer: 'zelos',
     readOnly: props.readonly,
     trashcan: true,
     zoom: { controls: true, wheel: true, startScale: 0.9, minScale: 0.4, maxScale: 2 },

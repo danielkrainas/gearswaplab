@@ -14,19 +14,31 @@ import {
 /**
  * The block language.
  *
- * Everything stacks. A gear block has a previous and a next connection rather
- * than a single output, so a slot holding two of them means "layer these",
- * which is what the framework's combine does — the same shape you would draw
- * on paper. Conditions stack the same way, and a stack of them is "all of
- * these", which is the framework's default.
+ * Two shapes, and the shape says what a block is. Gear stacks: a gear block
+ * has a previous and a next connection rather than a single output, so a slot
+ * holding two of them means "layer these", which is what the framework's
+ * combine does — the same shape you would draw on paper. That is why there is
+ * no separate "and combine" block here: stacking is the combine. The tree
+ * still has one, and two stacked blocks become it.
  *
- * That is why there is no separate "and combine" block here: stacking is the
- * combine. The tree still has one, and two stacked blocks become it.
+ * A condition plugs in. It is a hexagon, and the slots that take one are
+ * hexagonal holes, so a condition cannot be dropped where gear belongs and a
+ * slot that wants one says so by its shape rather than by the reader knowing
+ * the rule. Combining conditions is written down for the same reason — "all
+ * of" and "any of" are blocks with a hole for each condition — rather than
+ * implied by stacking them.
  */
 
-/** Connection checks, so a gear block cannot land in a condition slot. */
+/**
+ * Connection checks, so a gear block cannot land in a condition slot.
+ *
+ * A condition carries `Boolean` beside its own name because that is the check
+ * the renderer reads to draw a connection as a hexagon. The name in front of
+ * it is what actually keeps the two apart: checks match when they have a name
+ * in common, and nothing that carries gear carries this one.
+ */
 const GEAR = 'Gear'
-const CONDITION = 'Condition'
+const CONDITION = ['Condition', 'Boolean']
 const BRANCH = 'Branch'
 const OPTION = 'Option'
 
@@ -76,6 +88,23 @@ export const STAT_CONDITIONS: [string, string][] = [
   ['MP %', 'mpp'],
 ]
 
+/** Draws one of the small white glyphs a clickable field carries. */
+function glyph(path: string): string {
+  return (
+    'data:image/svg+xml;charset=utf-8,' +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white">' + path + '</svg>',
+    )
+  )
+}
+
+/** The buttons that add and remove a group's holes. */
+const PLUS_ICON = glyph('<path d="M11 5h2v14h-2z"/><path d="M5 11h14v2H5z"/>')
+const MINUS_ICON = glyph('<path d="M5 11h14v2H5z"/>')
+
+/** How many holes a group shows when nothing says otherwise. */
+export const GROUP_SOCKETS = 2
+
 /** A pencil, for the field that opens the gear dialog. */
 const EDIT_ICON =
   'data:image/svg+xml;charset=utf-8,' +
@@ -97,6 +126,26 @@ export function describeSlots(slots: SlotMap): string {
   ]
   const shown = ordered.slice(0, 4).map((slot) => slot.replace(/_/g, ' ')).join(', ')
   return ordered.length > 4 ? `${shown}, …` : shown
+}
+
+/** The two grouping conditions: their block type, label, and tooltip. */
+const CONDITION_GROUPS: [string, string, string][] = [
+  [
+    'gsl_all',
+    'all of',
+    'Every condition plugged in must hold. This is a condition itself, so it goes in a hexagonal hole rather than in a slot that wears gear.',
+  ],
+  [
+    'gsl_any',
+    'any of',
+    'One of the conditions plugged in is enough. This is a condition itself, so it goes in a hexagonal hole rather than in a slot that wears gear.',
+  ],
+]
+
+/** A grouping block, which carries how many holes it has. */
+type GroupBlock = BlocklyType.BlockSvg & {
+  sockets: number
+  drawSockets(): void
 }
 
 /**
@@ -166,7 +215,7 @@ export function defineBlocks(Blockly: typeof BlocklyType, onEditGear: (blockId: 
     {
       type: 'gsl_when',
       message0: 'only when %1',
-      args0: [{ type: 'input_statement', name: 'COND', check: CONDITION }],
+      args0: [{ type: 'input_value', name: 'COND', check: CONDITION }],
       message1: 'wear %1',
       args1: [{ type: 'input_statement', name: 'THEN', check: GEAR }],
       message2: 'otherwise wear %1',
@@ -202,7 +251,7 @@ export function defineBlocks(Blockly: typeof BlocklyType, onEditGear: (blockId: 
       message0: 'option, priority %1',
       args0: [{ type: 'field_number', name: 'PRIORITY', value: 0, precision: 1 }],
       message1: 'only when %1',
-      args1: [{ type: 'input_statement', name: 'WHEN', check: CONDITION }],
+      args1: [{ type: 'input_value', name: 'WHEN', check: CONDITION }],
       message2: 'wear %1',
       args2: [{ type: 'input_statement', name: 'GEAR', check: GEAR }],
       previousStatement: OPTION,
@@ -218,36 +267,13 @@ export function defineBlocks(Blockly: typeof BlocklyType, onEditGear: (blockId: 
     },
 
     {
-      type: 'gsl_all',
-      message0: 'all of',
-      message1: '%1',
-      args1: [{ type: 'input_statement', name: 'TESTS', check: CONDITION }],
-      previousStatement: CONDITION,
-      nextStatement: CONDITION,
-      colour: COLOURS.conditionGroup,
-      tooltip:
-        'Every condition inside must hold. Like any condition, this goes in an "only when" slot rather than in a slot that wears gear.',
-    },
-    {
-      type: 'gsl_any',
-      message0: 'any of',
-      message1: '%1',
-      args1: [{ type: 'input_statement', name: 'TESTS', check: CONDITION }],
-      previousStatement: CONDITION,
-      nextStatement: CONDITION,
-      colour: COLOURS.conditionGroup,
-      tooltip:
-        'One of the conditions inside is enough. Like any condition, this goes in an "only when" slot rather than in a slot that wears gear.',
-    },
-    {
       type: 'gsl_cond_name',
       message0: '%1 %2',
       args0: [
         { type: 'field_dropdown', name: 'KIND', options: NAME_CONDITIONS },
         { type: 'field_input', name: 'VALUE', text: '' },
       ],
-      previousStatement: CONDITION,
-      nextStatement: CONDITION,
+      output: CONDITION,
       colour: COLOURS.condition,
     },
     {
@@ -257,8 +283,7 @@ export function defineBlocks(Blockly: typeof BlocklyType, onEditGear: (blockId: 
         { type: 'field_dropdown', name: 'KIND', options: LIST_CONDITIONS },
         { type: 'field_input', name: 'VALUES', text: '' },
       ],
-      previousStatement: CONDITION,
-      nextStatement: CONDITION,
+      output: CONDITION,
       colour: COLOURS.condition,
       tooltip: 'Several names, separated by commas. Any one of them matches.',
     },
@@ -276,8 +301,7 @@ export function defineBlocks(Blockly: typeof BlocklyType, onEditGear: (blockId: 
           ],
         },
       ],
-      previousStatement: CONDITION,
-      nextStatement: CONDITION,
+      output: CONDITION,
       colour: COLOURS.condition,
     },
     {
@@ -292,8 +316,7 @@ export function defineBlocks(Blockly: typeof BlocklyType, onEditGear: (blockId: 
         },
         { type: 'field_number', name: 'VALUE', value: 50 },
       ],
-      previousStatement: CONDITION,
-      nextStatement: CONDITION,
+      output: CONDITION,
       colour: COLOURS.condition,
     },
     {
@@ -303,11 +326,83 @@ export function defineBlocks(Blockly: typeof BlocklyType, onEditGear: (blockId: 
         { type: 'field_input', name: 'MODE', text: '' },
         { type: 'field_input', name: 'VALUE', text: '' },
       ],
-      previousStatement: CONDITION,
-      nextStatement: CONDITION,
+      output: CONDITION,
       colour: COLOURS.condition,
     },
   ])
+
+  /**
+   * "all of" and "any of": a hexagon with a hole for each condition it holds.
+   *
+   * How many holes is the block's own state rather than a fixed part of its
+   * definition, because a group holds as many conditions as someone puts in
+   * it. The buttons add and remove one at a time; a condition in the hole
+   * being removed is unplugged onto the canvas rather than thrown away.
+   */
+  for (const [type, label, tooltip] of CONDITION_GROUPS) {
+    Blockly.Blocks[type] = {
+      sockets: GROUP_SOCKETS,
+
+      init(this: GroupBlock) {
+        this.sockets = GROUP_SOCKETS
+        this.appendDummyInput('LABEL')
+          .appendField(label)
+          .appendField(
+            new Blockly.FieldImage(PLUS_ICON, 12, 12, 'One more condition', () => {
+              this.sockets += 1
+              this.drawSockets()
+            }),
+          )
+          .appendField(
+            new Blockly.FieldImage(MINUS_ICON, 12, 12, 'One condition fewer', () => {
+              if (this.sockets <= GROUP_SOCKETS) {
+                return
+              }
+              this.sockets -= 1
+              this.drawSockets()
+            }),
+          )
+        this.setOutput(true, CONDITION)
+        this.setColour(COLOURS.conditionGroup)
+        this.setTooltip(tooltip)
+        this.drawSockets()
+      },
+
+      /** Brings the holes on the block in line with how many there should be. */
+      drawSockets(this: GroupBlock) {
+        let drawn = 0
+        while (this.getInput(`COND${drawn}`)) {
+          drawn += 1
+        }
+
+        for (let i = drawn; i < this.sockets; i++) {
+          this.appendValueInput(`COND${i}`).setCheck(CONDITION)
+        }
+        for (let i = this.sockets; i < drawn; i++) {
+          // Whatever was plugged in stays on the canvas: a hole going away is
+          // not a reason to lose the condition someone wrote. It is set down
+          // beside the group rather than left where it was — behind it, where
+          // it would look like it had gone.
+          const held = this.getInput(`COND${i}`)?.connection?.targetBlock()
+          if (held) {
+            held.unplug()
+            held.moveBy(this.getHeightWidth().width + 24, 0)
+            held.bumpNeighbours()
+          }
+          this.removeInput(`COND${i}`, true)
+        }
+      },
+
+      saveExtraState(this: GroupBlock) {
+        return { sockets: this.sockets }
+      },
+
+      loadExtraState(this: GroupBlock, state: { sockets?: number }) {
+        this.sockets = Math.max(GROUP_SOCKETS, state.sockets ?? GROUP_SOCKETS)
+        this.drawSockets()
+      },
+    }
+  }
 
   /**
    * The gear set block holds a slot map, which is more than a field can carry

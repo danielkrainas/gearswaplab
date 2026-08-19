@@ -1,4 +1,4 @@
-import { NAME_CONDITIONS } from '~/lib/blockly/blocks'
+import { GROUP_SOCKETS, NAME_CONDITIONS } from '~/lib/blockly/blocks'
 import {
   emptyTree,
   newId,
@@ -25,9 +25,10 @@ import {
  * check, and free of the ordering traps that come with wiring connections by
  * hand.
  *
- * Two shapes differ between the two. A stack of gear blocks is a `combine`,
- * and a stack of conditions is an `all` — stacking is what those blocks mean
- * on a canvas, so the tree's node for them has no block of its own.
+ * One shape differs between the two: a stack of gear blocks is a `combine`,
+ * since stacking is what those blocks mean on a canvas, so that node has no
+ * block of its own. A condition group does have one — conditions plug into
+ * holes rather than stack, so an `all` is the block someone put down.
  */
 
 export interface BlockState {
@@ -126,7 +127,7 @@ function gearToBlock(gear: GearExpression): BlockState {
         ...base,
         type: 'gsl_when',
         inputs: {
-          ...inputOf('COND', predicateToStack(gear.predicate)),
+          ...predicateInput('COND', gear.predicate),
           ...inputOf('THEN', gearToStack(gear.then)),
           ...inputOf('ELSE', gearToStack(gear.otherwise)),
         },
@@ -167,25 +168,15 @@ function optionToBlock(option: SelectorOption): BlockState {
     id: option.id,
     fields: { PRIORITY: option.priority },
     inputs: {
-      ...inputOf('WHEN', option.when ? predicateToStack(option.when) : undefined),
+      ...predicateInput('WHEN', option.when),
       ...inputOf('GEAR', gearToStack(option.gear)),
     },
   }
 }
 
-/**
- * An `all` is a stack; anything else is one block. An `all` someone wrote as
- * an "all of" block keeps its block: the two are the same condition, so the
- * only way to put back what was there is to remember which was drawn.
- */
-function predicateToStack(predicate: Predicate | undefined): BlockState | undefined {
-  if (!predicate) {
-    return undefined
-  }
-  if (predicate.kind === 'all' && !predicate.grouped) {
-    return chain(predicate.tests.map(predicateToBlock))
-  }
-  return predicateToBlock(predicate)
+/** Wraps a condition as the contents of the hole named `name`. */
+function predicateInput(name: string, predicate: Predicate | undefined): BlockState['inputs'] {
+  return predicate ? { [name]: { block: predicateToBlock(predicate) } } : {}
 }
 
 function predicateToBlock(predicate: Predicate): BlockState {
@@ -193,12 +184,21 @@ function predicateToBlock(predicate: Predicate): BlockState {
 
   switch (predicate.kind) {
     case 'all':
-    case 'any':
+    case 'any': {
+      // A group has a hole per condition, and never fewer than it is drawn
+      // with, so a group that holds one still has somewhere to put the next.
+      const holes: NonNullable<BlockState['inputs']> = {}
+      predicate.tests.forEach((test, index) => {
+        holes[`COND${index}`] = { block: predicateToBlock(test) }
+      })
+
       return {
         ...base,
         type: predicate.kind === 'all' ? 'gsl_all' : 'gsl_any',
-        inputs: inputOf('TESTS', chain(predicate.tests.map(predicateToBlock))),
+        extraState: { sockets: Math.max(GROUP_SOCKETS, predicate.tests.length) },
+        inputs: holes,
       }
+    }
 
     case 'spell_name_any':
     case 'spell_type_any':
@@ -357,7 +357,7 @@ function blockToGear(block: BlockState): GearExpression {
         id,
         kind: 'when',
         description,
-        predicate: stackToPredicate(block.inputs?.COND?.block),
+        predicate: plugged(block.inputs?.COND?.block),
         then: stackToGear(block.inputs?.THEN?.block),
         otherwise: stackToGear(otherwise),
       }
@@ -393,27 +393,16 @@ function blockToOption(block: BlockState): SelectorOption {
     gear: stackToGear(block.inputs?.GEAR?.block),
   }
 
-  const when = stackToPredicate(block.inputs?.WHEN?.block)
+  const when = plugged(block.inputs?.WHEN?.block)
   if (when) {
     option.when = when
   }
   return option
 }
 
-/**
- * A stack of conditions is an `all`; one is itself; none is no condition. Like
- * a combine, the group has no block of its own, so its id is derived from the
- * top of the stack and stays the same each time the workspace is read.
- */
-function stackToPredicate(block: BlockState | undefined): Predicate | undefined {
-  const stack = unchain(block)
-  if (stack.length === 0) {
-    return undefined
-  }
-  if (stack.length === 1) {
-    return blockToPredicate(stack[0]!)
-  }
-  return { id: `all:${stack[0]!.id ?? newId()}`, kind: 'all', tests: stack.map(blockToPredicate) }
+/** The condition in a hole, or nothing when the hole is empty. */
+function plugged(block: BlockState | undefined): Predicate | undefined {
+  return block ? blockToPredicate(block) : undefined
 }
 
 function blockToPredicate(block: BlockState): Predicate {
@@ -423,15 +412,17 @@ function blockToPredicate(block: BlockState): Predicate {
   switch (block.type) {
     case 'gsl_all':
     case 'gsl_any': {
-      const tests = unchain(block.inputs?.TESTS?.block).map(blockToPredicate)
-      return block.type === 'gsl_all'
-        // An `all` on the canvas is a block someone put there rather than a
-        // stack read as an `all`, and comes back as the block it was. An
-        // `any` has only the one form, so it says nothing extra.
-        // Fields in the order `normalizeTree` writes them: the page above
-        // compares the two as text to know whether anything has changed.
-        ? { id, kind: 'all', tests, grouped: true }
-        : { id, kind: 'any', tests }
+      // Holes are numbered, and an empty one holds nothing rather than a gap
+      // in the list, so a group's conditions are what is plugged into it, in
+      // the order the holes are drawn.
+      const tests = Object.entries(block.inputs ?? {})
+        .filter(([name]) => /^COND\d+$/.test(name))
+        .sort(([left], [right]) => Number(left.slice(4)) - Number(right.slice(4)))
+        .map(([, hole]) => hole.block)
+        .filter((held): held is BlockState => held !== undefined)
+        .map(blockToPredicate)
+
+      return { id, kind: block.type === 'gsl_all' ? 'all' : 'any', tests }
     }
 
     case 'gsl_cond_any_of':
