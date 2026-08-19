@@ -70,6 +70,30 @@ func (s *Store) ProjectByID(ctx context.Context, id uuid.UUID) (*store.Project, 
 	return project, nil
 }
 
+// ProjectsByID implements store.Store.
+func (s *Store) ProjectsByID(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]store.Project, error) {
+	found := make(map[uuid.UUID]store.Project, len(ids))
+	if len(ids) == 0 {
+		return found, nil
+	}
+
+	rows, err := s.pool.Query(ctx,
+		`SELECT `+projectListColumns+` FROM projects p WHERE p.id = ANY($1)`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("postgres: query projects: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		project, err := scanProjectRow(rows, false)
+		if err != nil {
+			return nil, fmt.Errorf("postgres: scan project: %w", err)
+		}
+		found[project.ID] = *project
+	}
+	return found, rows.Err()
+}
+
 // ListProjects implements store.Store.
 func (s *Store) ListProjects(ctx context.Context, query store.ProjectQuery) ([]store.Project, error) {
 	columns := projectListColumns

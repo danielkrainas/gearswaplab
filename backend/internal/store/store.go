@@ -349,6 +349,11 @@ type Store interface {
 	// ProjectByID returns a project including its tree, or ErrNotFound. It
 	// applies no visibility rules; the caller decides who may see it.
 	ProjectByID(ctx context.Context, id uuid.UUID) (*Project, error)
+	// ProjectsByID returns the projects with the given ids, keyed by id and
+	// without their trees. Ids that match nothing are absent rather than
+	// present and empty, and asking for none is not an error. Like
+	// ProjectByID it applies no visibility rules.
+	ProjectsByID(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]Project, error)
 	// ListProjects returns a page of projects the viewer may see, most
 	// recently updated first.
 	ListProjects(ctx context.Context, query ProjectQuery) ([]Project, error)

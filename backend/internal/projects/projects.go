@@ -94,9 +94,21 @@ type View struct {
 	// work and a page that shows it says whose, so the owner travels with the
 	// project rather than being looked up again by whoever displays it.
 	Owner store.User
+	// Source is the project this was forked from, when it was forked and the
+	// source is still there. It carries enough to name it — whose it is and
+	// what it is called — because "forked from" is attribution, and an id
+	// attributes nothing to anyone reading it.
+	Source *Source
 	// ViewerHasStarred reports whether the viewer's own star is among the
 	// project's StarCount.
 	ViewerHasStarred bool
+}
+
+// Source is the project a fork came from, as much of it as saying so needs.
+type Source struct {
+	ID    uuid.UUID
+	Name  string
+	Owner store.User
 }
 
 // Stars is the star state of one project for one viewer.
@@ -436,13 +448,11 @@ func (s *Service) viewFor(ctx context.Context, viewerID uuid.UUID, project *stor
 // stars, asking for all of each at once rather than once per row.
 func (s *Service) viewsFor(ctx context.Context, viewerID uuid.UUID, rows []store.Project) ([]View, error) {
 	ids := make([]uuid.UUID, len(rows))
-	owners := make([]uuid.UUID, 0, len(rows))
-	listed := map[uuid.UUID]bool{}
+	sourceIDs := make([]uuid.UUID, 0, len(rows))
 	for i := range rows {
 		ids[i] = rows[i].ID
-		if !listed[rows[i].OwnerID] {
-			listed[rows[i].OwnerID] = true
-			owners = append(owners, rows[i].OwnerID)
+		if rows[i].ForkedFromID != nil {
+			sourceIDs = append(sourceIDs, *rows[i].ForkedFromID)
 		}
 	}
 
@@ -450,7 +460,29 @@ func (s *Service) viewsFor(ctx context.Context, viewerID uuid.UUID, rows []store
 	if err != nil {
 		return nil, err
 	}
-	authors, err := s.store.UsersByID(ctx, owners)
+	// The sources come first: naming one means naming its owner too, so both
+	// sets of accounts are fetched in the same request rather than in two.
+	sources, err := s.store.ProjectsByID(ctx, sourceIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	people := make([]uuid.UUID, 0, len(rows)+len(sources))
+	listed := map[uuid.UUID]bool{}
+	for i := range rows {
+		if !listed[rows[i].OwnerID] {
+			listed[rows[i].OwnerID] = true
+			people = append(people, rows[i].OwnerID)
+		}
+	}
+	for _, source := range sources {
+		if !listed[source.OwnerID] {
+			listed[source.OwnerID] = true
+			people = append(people, source.OwnerID)
+		}
+	}
+
+	accounts, err := s.store.UsersByID(ctx, people)
 	if err != nil {
 		return nil, err
 	}
@@ -459,13 +491,26 @@ func (s *Service) viewsFor(ctx context.Context, viewerID uuid.UUID, rows []store
 	for i := range rows {
 		// An owner who is no longer there leaves the id behind, which is
 		// still who the project belongs to.
-		owner := authors[rows[i].OwnerID]
+		owner := accounts[rows[i].OwnerID]
 		owner.ID = rows[i].OwnerID
 		views[i] = View{
 			Project:          rows[i],
 			Owner:            owner,
 			ViewerHasStarred: starred[rows[i].ID],
 		}
+
+		if rows[i].ForkedFromID == nil {
+			continue
+		}
+		// A deleted source clears the backreference, so a source that is not
+		// there is one that was removed between reading the two.
+		source, ok := sources[*rows[i].ForkedFromID]
+		if !ok {
+			continue
+		}
+		author := accounts[source.OwnerID]
+		author.ID = source.OwnerID
+		views[i].Source = &Source{ID: source.ID, Name: source.Name, Owner: author}
 	}
 	return views, nil
 }

@@ -292,11 +292,28 @@ func apiProject(project *projects.View) api.Project {
 			Id:      project.Framework.ID,
 			Version: project.Framework.Version,
 		},
-		ForkedFromId:     project.ForkedFromID,
+		ForkedFrom:       apiSource(project.Source),
 		StarCount:        project.StarCount,
 		ViewerHasStarred: project.ViewerHasStarred,
 		CreatedAt:        project.CreatedAt,
 		UpdatedAt:        project.UpdatedAt,
+	}
+}
+
+// apiSource renders where a fork came from, which is nothing at all when the
+// project is not a fork or its source has since been deleted.
+func apiSource(source *projects.Source) *api.ProjectSource {
+	if source == nil {
+		return nil
+	}
+	return &api.ProjectSource{
+		Id:   source.ID,
+		Name: source.Name,
+		Owner: api.ProjectOwner{
+			Id:          source.Owner.ID,
+			Username:    source.Owner.Username,
+			DisplayName: source.Owner.DisplayName,
+		},
 	}
 }
 

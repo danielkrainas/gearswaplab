@@ -625,8 +625,7 @@ export interface components {
             job?: string;
             visibility: components["schemas"]["Visibility"];
             framework: components["schemas"]["FrameworkRef"];
-            /** Format: uuid */
-            forked_from_id?: string;
+            forked_from?: components["schemas"]["ProjectSource"];
             /** @description How many users have starred this project */
             star_count: number;
             /** @description Whether the calling user has starred this project */
@@ -677,6 +676,19 @@ export interface components {
             id: string;
             username?: components["schemas"]["Username"];
             display_name: string;
+        };
+        /**
+         * @description The project a fork was made from, present only on a fork whose source
+         *     still exists — deleting a project leaves its forks in place and clears
+         *     the reference. It names the source rather than only identifying it,
+         *     because "forked from" is attribution and an id attributes nothing to
+         *     anyone reading it.
+         */
+        ProjectSource: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            owner: components["schemas"]["ProjectOwner"];
         };
         ForkProjectRequest: {
             /** @description Name for the copy. Defaults to the source name. */

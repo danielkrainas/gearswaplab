@@ -132,6 +132,18 @@ const author = computed(() => {
   }
   return owner.username ? `@${owner.username}` : owner.display_name
 })
+
+/**
+ * What a fork came from, as the name of the thing rather than a link with
+ * nothing to read: whose it was, then what they called it. An account that has
+ * not chosen a username is "unknown" — the display name is theirs to change
+ * and is not a handle, so it would read as one thing here and another
+ * everywhere else.
+ */
+const forkedFrom = computed(() => {
+  const source = project.value?.forked_from
+  return source ? `${source.owner.username ?? 'unknown'}@${source.name}` : ''
+})
 </script>
 
 <template>
@@ -249,11 +261,11 @@ const author = computed(() => {
                   <th class="has-text-grey has-text-weight-normal">Author</th>
                   <td>{{ author }}</td>
                 </tr>
-                <tr v-if="project.forked_from_id">
+                <tr v-if="project.forked_from">
                   <th class="has-text-grey has-text-weight-normal">Forked from</th>
                   <td>
-                    <NuxtLink :to="`/projects/${project.forked_from_id}`">
-                      the original project
+                    <NuxtLink :to="`/projects/${project.forked_from.id}`">
+                      {{ forkedFrom }}
                     </NuxtLink>
                   </td>
                 </tr>

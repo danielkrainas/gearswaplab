@@ -56,6 +56,20 @@ func (s *Store) ProjectByID(_ context.Context, id uuid.UUID) (*store.Project, er
 	return s.copyProject(project, true), nil
 }
 
+// ProjectsByID implements store.Store.
+func (s *Store) ProjectsByID(_ context.Context, ids []uuid.UUID) (map[uuid.UUID]store.Project, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	found := make(map[uuid.UUID]store.Project, len(ids))
+	for _, id := range ids {
+		if project, ok := s.projects[id]; ok {
+			found[id] = *s.copyProject(project, false)
+		}
+	}
+	return found, nil
+}
+
 // ListProjects implements store.Store.
 func (s *Store) ListProjects(_ context.Context, query store.ProjectQuery) ([]store.Project, error) {
 	s.mu.RLock()

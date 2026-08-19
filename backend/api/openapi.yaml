@@ -1111,9 +1111,8 @@ components:
           $ref: "#/components/schemas/Visibility"
         framework:
           $ref: "#/components/schemas/FrameworkRef"
-        forked_from_id:
-          type: string
-          format: uuid
+        forked_from:
+          $ref: "#/components/schemas/ProjectSource"
         star_count:
           type: integer
           description: How many users have starred this project
@@ -1197,6 +1196,24 @@ components:
           $ref: "#/components/schemas/Username"
         display_name:
           type: string
+
+    ProjectSource:
+      type: object
+      description: |
+        The project a fork was made from, present only on a fork whose source
+        still exists — deleting a project leaves its forks in place and clears
+        the reference. It names the source rather than only identifying it,
+        because "forked from" is attribution and an id attributes nothing to
+        anyone reading it.
+      required: [id, name, owner]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        owner:
+          $ref: "#/components/schemas/ProjectOwner"
 
     ForkProjectRequest:
       type: object

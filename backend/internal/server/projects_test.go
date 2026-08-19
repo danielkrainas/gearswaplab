@@ -72,8 +72,8 @@ func TestCreateProject(t *testing.T) {
 	if project.Framework.Id != "snugswap" || project.Framework.Version != "1.0.0" {
 		t.Errorf("framework = %+v", project.Framework)
 	}
-	if project.ForkedFromId != nil {
-		t.Errorf("forked_from_id = %v, want none", project.ForkedFromId)
+	if project.ForkedFrom != nil {
+		t.Errorf("forked_from = %v, want none", project.ForkedFrom)
 	}
 	if project.CreatedAt.IsZero() || project.UpdatedAt.IsZero() {
 		t.Error("timestamps not set")
@@ -272,8 +272,16 @@ func TestForkCopiesIntoTheCallersAccount(t *testing.T) {
 	if fork.Visibility != api.Private {
 		t.Errorf("visibility = %q, want private", fork.Visibility)
 	}
-	if fork.ForkedFromId == nil || *fork.ForkedFromId != source.Id {
-		t.Errorf("forked_from_id = %v, want %v", fork.ForkedFromId, source.Id)
+	// Where it came from is named, not just identified: the page that shows
+	// a fork says whose work it was and what they called it.
+	if fork.ForkedFrom == nil || fork.ForkedFrom.Id != source.Id {
+		t.Fatalf("forked_from = %v, want %v", fork.ForkedFrom, source.Id)
+	}
+	if fork.ForkedFrom.Name != source.Name {
+		t.Errorf("forked_from.name = %q, want %q", fork.ForkedFrom.Name, source.Name)
+	}
+	if got := fork.ForkedFrom.Owner.Username; got == nil || *got != "fork-source" {
+		t.Errorf("forked_from.owner.username = %v, want fork-source", got)
 	}
 	if fork.Job == nil || *fork.Job != "DRK" {
 		t.Errorf("job = %v, want it copied", fork.Job)
