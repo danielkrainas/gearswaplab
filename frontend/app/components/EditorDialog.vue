@@ -7,17 +7,21 @@
  * around. Here the thing is the only thing on screen while it is being
  * edited, and the page is still where it was when the dialog closes.
  *
- * Edits land as they are made, the way they do everywhere else in the editor:
- * closing is closing, not discarding, and nothing reaches the server until
- * the page is saved.
+ * The dialog is an edit you either keep or drop. Done keeps it; the close
+ * button, Escape, and a click on the background all mean "never mind", and
+ * leave the thing being edited as it was — a dialog someone dismissed should
+ * not have changed anything, least of all have added something.
+ *
+ * Putting it back is the caller's job, since only the caller knows what it
+ * was: this only says which of the two happened.
  */
 defineProps<{ title: string }>()
 
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{ done: []; cancel: [] }>()
 
 function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape') {
-    emit('close')
+    emit('cancel')
   }
 }
 
@@ -36,12 +40,12 @@ onUnmounted(() => {
 
 <template>
   <div class="modal is-active">
-    <div class="modal-background" @click="emit('close')" />
+    <div class="modal-background" @click="emit('cancel')" />
 
     <div class="modal-card editor-dialog" role="dialog" aria-modal="true" :aria-label="title">
       <header class="modal-card-head">
         <p class="modal-card-title is-size-5">{{ title }}</p>
-        <button class="delete" aria-label="Close" @click="emit('close')" />
+        <button class="delete" aria-label="Cancel" @click="emit('cancel')" />
       </header>
 
       <section class="modal-card-body">
@@ -49,7 +53,7 @@ onUnmounted(() => {
       </section>
 
       <footer class="modal-card-foot is-justify-content-flex-end">
-        <button class="button is-primary" @click="emit('close')">Done</button>
+        <button class="button is-primary" @click="emit('done')">Done</button>
       </footer>
     </div>
   </div>

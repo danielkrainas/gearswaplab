@@ -36,6 +36,8 @@ let observer: ResizeObserver | null = null
 /** The gear set block open in the dialog, if any. */
 const editingBlockId = ref('')
 const editingSlots = ref<SlotMap>({})
+/** The block's gear as the dialog found it, for a dialog that gets dismissed. */
+let slotsBeforeEdit: SlotMap = {}
 
 type GearsetBlock = BlocklyType.Block & { slots: SlotMap }
 
@@ -44,8 +46,20 @@ function editGear(blockId: string) {
   if (!block) {
     return
   }
+  slotsBeforeEdit = { ...block.slots }
   editingSlots.value = { ...block.slots }
   editingBlockId.value = blockId
+}
+
+/** Done: the block keeps what was typed into it. */
+function keepGear() {
+  editingBlockId.value = ''
+}
+
+/** Dismissed: the block wears what it wore before the dialog opened. */
+function discardGear() {
+  applyGear(slotsBeforeEdit)
+  editingBlockId.value = ''
 }
 
 /**
@@ -183,7 +197,7 @@ watch(
       {{ strays === 1 ? 'it is' : 'they are' }} not part of the flow and will not be saved.
     </p>
 
-    <EditorDialog v-if="editingBlockId" title="Gear set" @close="editingBlockId = ''">
+    <EditorDialog v-if="editingBlockId" title="Gear set" @done="keepGear" @cancel="discardGear">
       <GearSlotEditor :model-value="editingSlots" @update:model-value="applyGear" />
     </EditorDialog>
   </div>

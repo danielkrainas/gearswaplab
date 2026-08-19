@@ -162,6 +162,19 @@ function splitValues(values: string): string[] {
     .filter((value) => value !== '')
 }
 
+/**
+ * What the thing being edited looked like when its dialog opened.
+ *
+ * The dialogs edit the list as they are typed into, which is what makes them
+ * feel like part of the page rather than a form. Dismissing one has to undo
+ * that, so what was there is kept until the dialog is done with: put back on
+ * a cancel, thrown away on a Done. A dialog opened on something that did not
+ * exist a moment before has nothing to put back, and cancelling takes the
+ * whole thing away again.
+ */
+const modeBeforeEdit = ref<ModeDraft | null>(null)
+const modeIsNew = ref(false)
+
 function addMode() {
   const draft: ModeDraft = {
     localId: newId(),
@@ -174,7 +187,36 @@ function addMode() {
     gearsetMappings: {},
   }
   modes.value = [...modes.value, draft]
+  modeBeforeEdit.value = null
+  modeIsNew.value = true
   editingMode.value = draft.localId
+}
+
+function editMode(localId: string) {
+  const mode = modes.value.find((entry) => entry.localId === localId)
+  modeBeforeEdit.value = mode ? structuredClone(toRaw(mode)) : null
+  modeIsNew.value = false
+  editingMode.value = localId
+}
+
+/** Done: what is in the list is what was wanted. */
+function keepModeEdits() {
+  modeBeforeEdit.value = null
+  modeIsNew.value = false
+  editingMode.value = ''
+}
+
+/** Dismissed: the mode goes back to what it was, or away if it was new. */
+function discardModeEdits() {
+  const index = editingModeIndex.value
+  const before = modeBeforeEdit.value
+
+  if (index >= 0) {
+    modes.value = modeIsNew.value
+      ? modes.value.filter((_, i) => i !== index)
+      : modes.value.map((mode, i) => (i === index && before ? before : mode))
+  }
+  keepModeEdits()
 }
 
 /** What a mode can start at, and can wear gear for: its values, or true/false. */
@@ -251,7 +293,8 @@ function changeModeKind(index: number, kind: ModeKind) {
 
 function removeMode(index: number) {
   if (modes.value[index]?.localId === editingMode.value) {
-    editingMode.value = ''
+    // Nothing to put back once it is gone, so the dialog closes for good.
+    keepModeEdits()
   }
   modes.value = modes.value.filter((_, i) => i !== index)
 }
@@ -334,10 +377,43 @@ const gearsetProblems = computed(() => {
   return [...new Set(problems)]
 })
 
+/** The same keeping and putting back the modes dialog does; see modeBeforeEdit. */
+const gearsetBeforeEdit = ref<GearsetDraft | null>(null)
+const gearsetIsNew = ref(false)
+
 function addGearset() {
   const draft: GearsetDraft = { localId: newId(), name: '', description: '', slots: {} }
   gearsets.value = [...gearsets.value, draft]
+  gearsetBeforeEdit.value = null
+  gearsetIsNew.value = true
   editingGearset.value = draft.localId
+}
+
+function editGearset(localId: string) {
+  const gearset = gearsets.value.find((entry) => entry.localId === localId)
+  gearsetBeforeEdit.value = gearset ? structuredClone(toRaw(gearset)) : null
+  gearsetIsNew.value = false
+  editingGearset.value = localId
+}
+
+/** Done: what is in the list is what was wanted. */
+function keepGearsetEdits() {
+  gearsetBeforeEdit.value = null
+  gearsetIsNew.value = false
+  editingGearset.value = ''
+}
+
+/** Dismissed: the set goes back to what it was, or away if it was new. */
+function discardGearsetEdits() {
+  const index = editingIndex.value
+  const before = gearsetBeforeEdit.value
+
+  if (index >= 0) {
+    gearsets.value = gearsetIsNew.value
+      ? gearsets.value.filter((_, i) => i !== index)
+      : gearsets.value.map((gearset, i) => (i === index && before ? before : gearset))
+  }
+  keepGearsetEdits()
 }
 
 function updateGearset(index: number, patch: Partial<GearsetDraft>) {
@@ -352,7 +428,8 @@ function removeGearset(index: number) {
     removedGearsetIds.value = [...removedGearsetIds.value, gearset.serverId]
   }
   if (gearset?.localId === editingGearset.value) {
-    editingGearset.value = ''
+    // Nothing to put back once it is gone, so the dialog closes for good.
+    keepGearsetEdits()
   }
   gearsets.value = gearsets.value.filter((_, i) => i !== index)
 }
@@ -680,7 +757,7 @@ function markSaved() {
                   </div>
 
                   <div class="buttons are-small mb-0">
-                    <button class="button is-light" @click="editingMode = mode.localId">Edit</button>
+                    <button class="button is-light" @click="editMode(mode.localId)">Edit</button>
                     <button
                       class="button is-light"
                       :title="`Remove ${mode.name.trim() || 'this mode'}`"
@@ -699,7 +776,8 @@ function markSaved() {
           <EditorDialog
             v-if="editingModeDraft"
             :title="editingModeDraft.name.trim() || 'New mode'"
-            @close="editingMode = ''"
+            @done="keepModeEdits"
+            @cancel="discardModeEdits"
           >
             <div class="field">
               <label class="label is-small" for="mode-name">Name</label>
@@ -896,7 +974,7 @@ function markSaved() {
                   </span>
 
                   <div class="buttons are-small mb-0">
-                    <button class="button is-light" @click="editingGearset = gearset.localId">
+                    <button class="button is-light" @click="editGearset(gearset.localId)">
                       Edit
                     </button>
                     <button
@@ -919,7 +997,8 @@ function markSaved() {
           <EditorDialog
             v-if="editingDraft"
             :title="editingDraft.name.trim() || 'New gear set'"
-            @close="editingGearset = ''"
+            @done="keepGearsetEdits"
+            @cancel="discardGearsetEdits"
           >
             <div class="field">
               <label class="label is-small" for="gearset-name">Name</label>
