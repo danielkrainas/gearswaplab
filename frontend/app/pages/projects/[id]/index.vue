@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { errorMessage, type Project } from '~/api/client'
+import { emptyTree, normalizeTree, type CompositionTree } from '~/lib/tree'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -15,6 +16,14 @@ const isOwner = computed(() => project.value?.owner.id === auth.user?.id)
 const state = ref<'loading' | 'ok' | 'missing' | 'error'>('loading')
 const loadError = ref('')
 const project = ref<Project | null>(null)
+
+/**
+ * The flow, to look at. A project is its flow more than it is its name and
+ * its star count, so the page shows it rather than describing it — read-only,
+ * because this is where someone decides whether to fork it, not where they
+ * change it.
+ */
+const tree = ref<CompositionTree>(emptyTree())
 
 /**
  * Star failures are reported next to the button rather than replacing the
@@ -46,6 +55,7 @@ async function loadProject() {
   }
 
   project.value = data
+  tree.value = normalizeTree(data.tree)
   state.value = 'ok'
 }
 
@@ -271,6 +281,16 @@ const forkedFrom = computed(() => {
                 </tr>
               </tbody>
             </table>
+          </div>
+        </div>
+
+        <div class="card mt-4">
+          <div class="card-content">
+            <h2 class="title is-6 mb-3">Flow</h2>
+            <FlowCanvas v-if="tree.registrations.length" :model-value="tree" readonly />
+            <p v-else class="has-text-grey">
+              Nothing here yet. A flow is the gear this project wears, and what it wears it for.
+            </p>
           </div>
         </div>
       </div>

@@ -42,6 +42,12 @@ let slotsBeforeEdit: SlotMap = {}
 type GearsetBlock = BlocklyType.Block & { slots: SlotMap }
 
 function editGear(blockId: string) {
+  // A canvas someone is only reading has no dialogs to open: the pencil is
+  // still drawn on the block, and clicking it does nothing.
+  if (props.readonly) {
+    return
+  }
+
   const block = workspace?.getBlockById(blockId) as GearsetBlock | null
   if (!block) {
     return
@@ -134,7 +140,9 @@ onMounted(async () => {
   defineBlocks(blockly, editGear)
 
   workspace = blockly.inject(host.value!, {
-    toolbox: TOOLBOX,
+    // Nothing to drag in when the canvas is there to be read, so the toolbox
+    // would be a column of blocks that go nowhere.
+    ...(props.readonly ? {} : { toolbox: TOOLBOX }),
     // Zelos is the renderer that draws a connection's shape from what it
     // accepts, which is what makes a condition a hexagon and the hole it goes
     // in hexagonal. The rest of its look — chunky, Scratch-like — is the one
@@ -187,12 +195,14 @@ watch(
   <div class="flow-canvas">
     <div ref="host" class="flow-canvas-host" />
 
-    <p v-if="modelValue.registrations.length === 0" class="flow-canvas-hint">
+    <!-- Only worth saying to someone who can act on it; a canvas with nothing
+         on it is not shown to a reader in the first place. -->
+    <p v-if="!readonly && modelValue.registrations.length === 0" class="flow-canvas-hint">
       Drag a <strong>Registration</strong> in from the left to start: it is the event you are
       dressing for. Stack gear blocks under it, and stacked blocks layer over each other.
     </p>
 
-    <p v-if="strays > 0" class="help is-warning-dark mt-2">
+    <p v-if="strays > 0 && !readonly" class="help is-warning-dark mt-2">
       {{ strays }} {{ strays === 1 ? 'block is' : 'blocks are' }} not under a registration, so
       {{ strays === 1 ? 'it is' : 'they are' }} not part of the flow and will not be saved.
     </p>
