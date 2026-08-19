@@ -229,6 +229,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/User"
         "401": { $ref: "#/components/responses/Unauthorized" }
+    patch:
+      tags: [auth]
+      operationId: updateCurrentUser
+      summary: Change the authenticated account
+      description: |
+        Sets the account's username. This is how an account that has none —
+        one made before usernames existed, or one that signed in through an
+        identity provider — gets the name everyone else sees it by. A username
+        already held by another account is refused with 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRequest"
+      responses:
+        "200":
+          description: The updated account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { $ref: "#/components/responses/Conflict" }
 
   # ------------------------------------------------------------ frameworks --
   /frameworks:
@@ -884,7 +909,7 @@ components:
     # ------------------------------------------------------------- auth ----
     RegisterRequest:
       type: object
-      required: [email, password]
+      required: [email, password, username]
       properties:
         email:
           type: string
@@ -893,9 +918,19 @@ components:
           type: string
           format: password
           minLength: 12
+        username:
+          $ref: "#/components/schemas/Username"
         display_name:
           type: string
           maxLength: 64
+          description: Defaults to the username when absent
+
+    UpdateUserRequest:
+      type: object
+      required: [username]
+      properties:
+        username:
+          $ref: "#/components/schemas/Username"
 
     LoginRequest:
       type: object
@@ -957,11 +992,18 @@ components:
         An account, however it was created. `email` and `password` are absent
         on accounts that only ever signed in through an identity provider, so
         clients must not assume either is present.
+
+        `username` is absent until the account has chosen one, which is the
+        case for accounts made before usernames existed and for accounts that
+        arrived through an identity provider. A client that finds it missing
+        should ask for one before going further.
       required: [id, display_name, roles, has_password, identities, created_at]
       properties:
         id:
           type: string
           format: uuid
+        username:
+          $ref: "#/components/schemas/Username"
         email:
           type: string
           format: email
@@ -985,6 +1027,16 @@ components:
         created_at:
           type: string
           format: date-time
+
+    Username:
+      type: string
+      minLength: 3
+      maxLength: 32
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+      description: |
+        What other people see an account called, and unique across the service
+        however it is capitalized. Letters, digits, hyphens, and underscores,
+        starting with a letter or a digit.
 
     AuthIdentity:
       type: object
@@ -1040,15 +1092,14 @@ components:
         file needs — modes, gearsets, and the composition tree — belongs to the
         project, and codegen emits it as one self-contained document.
       required:
-        [id, owner_id, name, visibility, framework, star_count,
+        [id, owner, name, visibility, framework, star_count,
          viewer_has_starred, created_at, updated_at]
       properties:
         id:
           type: string
           format: uuid
-        owner_id:
-          type: string
-          format: uuid
+        owner:
+          $ref: "#/components/schemas/ProjectOwner"
         name:
           type: string
         description:
@@ -1130,6 +1181,22 @@ components:
           $ref: "#/components/schemas/FrameworkRef"
         tree:
           $ref: "#/components/schemas/CompositionTree"
+
+    ProjectOwner:
+      type: object
+      description: |
+        Who a project belongs to, as much of them as anyone reading the project
+        needs. `username` is absent while the account has not chosen one, and
+        `display_name` is what to fall back on.
+      required: [id, display_name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          $ref: "#/components/schemas/Username"
+        display_name:
+          type: string
 
     ForkProjectRequest:
       type: object

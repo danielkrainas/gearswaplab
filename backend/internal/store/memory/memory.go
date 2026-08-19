@@ -81,6 +81,11 @@ func (s *Store) CreateUser(_ context.Context, in store.NewUser) (*store.User, er
 			return nil, store.ErrIdentityTaken
 		}
 	}
+	if in.Username != nil {
+		if _, ok := s.findByUsernameLocked(*in.Username); ok {
+			return nil, store.ErrUsernameTaken
+		}
+	}
 
 	roles := in.Roles
 	if len(roles) == 0 {
@@ -89,6 +94,7 @@ func (s *Store) CreateUser(_ context.Context, in store.NewUser) (*store.User, er
 	now := time.Now().UTC()
 	user := &store.User{
 		ID:           uuid.New(),
+		Username:     clone(in.Username),
 		Email:        clone(in.Email),
 		PasswordHash: clone(in.PasswordHash),
 		DisplayName:  in.DisplayName,
@@ -158,6 +164,12 @@ func (s *Store) UpdateUser(_ context.Context, id uuid.UUID, upd store.UserUpdate
 	user, ok := s.users[id]
 	if !ok {
 		return nil, store.ErrNotFound
+	}
+	if upd.Username != nil {
+		if held, taken := s.findByUsernameLocked(*upd.Username); taken && held.ID != id {
+			return nil, store.ErrUsernameTaken
+		}
+		user.Username = clone(upd.Username)
 	}
 	if upd.DisplayName != nil {
 		user.DisplayName = *upd.DisplayName
@@ -277,6 +289,31 @@ func (s *Store) DeleteExpiredRefreshTokens(_ context.Context, before time.Time) 
 	return n, nil
 }
 
+// UsersByID implements store.Store.
+func (s *Store) UsersByID(_ context.Context, ids []uuid.UUID) (map[uuid.UUID]store.User, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	found := make(map[uuid.UUID]store.User, len(ids))
+	for _, id := range ids {
+		if user, ok := s.users[id]; ok {
+			found[id] = *copyUser(user)
+		}
+	}
+	return found, nil
+}
+
+// findByUsernameLocked matches the way the database does: folded, so one name
+// belongs to one account however it is capitalized.
+func (s *Store) findByUsernameLocked(username string) (*store.User, bool) {
+	for _, user := range s.users {
+		if user.Username != nil && strings.EqualFold(*user.Username, username) {
+			return user, true
+		}
+	}
+	return nil, false
+}
+
 func (s *Store) findByEmailLocked(email string) (*store.User, bool) {
 	for _, user := range s.users {
 		if user.Email != nil && strings.EqualFold(*user.Email, email) {
@@ -288,6 +325,7 @@ func (s *Store) findByEmailLocked(email string) (*store.User, bool) {
 
 func copyUser(u *store.User) *store.User {
 	copied := *u
+	copied.Username = clone(u.Username)
 	copied.Email = clone(u.Email)
 	copied.PasswordHash = clone(u.PasswordHash)
 	copied.AvatarURL = clone(u.AvatarURL)

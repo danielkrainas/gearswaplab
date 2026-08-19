@@ -278,8 +278,12 @@ func notOwner() api.ForbiddenJSONResponse {
 // responses.
 func apiProject(project *projects.View) api.Project {
 	return api.Project{
-		Id:          project.ID,
-		OwnerId:     project.OwnerID,
+		Id: project.ID,
+		Owner: api.ProjectOwner{
+			Id:          project.Owner.ID,
+			Username:    project.Owner.Username,
+			DisplayName: project.Owner.DisplayName,
+		},
 		Name:        project.Name,
 		Description: project.Description,
 		Job:         project.Job,

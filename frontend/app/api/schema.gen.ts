@@ -163,7 +163,14 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change the authenticated account
+         * @description Sets the account's username. This is how an account that has none —
+         *     one made before usernames existed, or one that signed in through an
+         *     identity provider — gets the name everyone else sees it by. A username
+         *     already held by another account is refused with 409.
+         */
+        patch: operations["updateCurrentUser"];
         trace?: never;
     };
     "/frameworks": {
@@ -508,7 +515,12 @@ export interface components {
             email: string;
             /** Format: password */
             password: string;
+            username: components["schemas"]["Username"];
+            /** @description Defaults to the username when absent */
             display_name?: string;
+        };
+        UpdateUserRequest: {
+            username: components["schemas"]["Username"];
         };
         LoginRequest: {
             /** Format: email */
@@ -544,10 +556,16 @@ export interface components {
          * @description An account, however it was created. `email` and `password` are absent
          *     on accounts that only ever signed in through an identity provider, so
          *     clients must not assume either is present.
+         *
+         *     `username` is absent until the account has chosen one, which is the
+         *     case for accounts made before usernames existed and for accounts that
+         *     arrived through an identity provider. A client that finds it missing
+         *     should ask for one before going further.
          */
         User: {
             /** Format: uuid */
             id: string;
+            username?: components["schemas"]["Username"];
             /** Format: email */
             email?: string;
             display_name: string;
@@ -561,6 +579,12 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        /**
+         * @description What other people see an account called, and unique across the service
+         *     however it is capitalized. Letters, digits, hyphens, and underscores,
+         *     starting with a letter or a digit.
+         */
+        Username: string;
         AuthIdentity: {
             provider: components["schemas"]["AuthProvider"];
             provider_user_id: string;
@@ -594,8 +618,7 @@ export interface components {
         Project: {
             /** Format: uuid */
             id: string;
-            /** Format: uuid */
-            owner_id: string;
+            owner: components["schemas"]["ProjectOwner"];
             name: string;
             description?: string;
             /** @description FFXI job abbreviation, e.g. WHM */
@@ -643,6 +666,17 @@ export interface components {
             visibility?: components["schemas"]["Visibility"];
             framework?: components["schemas"]["FrameworkRef"];
             tree?: components["schemas"]["CompositionTree"];
+        };
+        /**
+         * @description Who a project belongs to, as much of them as anyone reading the project
+         *     needs. `username` is absent while the account has not chosen one, and
+         *     `display_name` is what to fall back on.
+         */
+        ProjectOwner: {
+            /** Format: uuid */
+            id: string;
+            username?: components["schemas"]["Username"];
+            display_name: string;
         };
         ForkProjectRequest: {
             /** @description Name for the copy. Defaults to the source name. */
@@ -1086,6 +1120,33 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    updateCurrentUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateUserRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
         };
     };
     listFrameworks: {

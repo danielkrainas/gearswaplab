@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/mail"
+	"regexp"
 	"strings"
 	"time"
 
@@ -31,6 +32,10 @@ var (
 	ErrProviderUnavailable = errors.New("auth: identity provider is not configured")
 	// ErrIdentityClaimed means the provider account belongs to another user.
 	ErrIdentityClaimed = errors.New("auth: identity is linked to another account")
+	// ErrUsernameTaken means the username belongs to another account.
+	ErrUsernameTaken = errors.New("auth: username is already taken")
+	// ErrInvalidUsername means the username is not one this service accepts.
+	ErrInvalidUsername = errors.New("auth: username must be 3 to 32 characters, using letters, digits, hyphens, and underscores")
 )
 
 // Password length bounds. The lower bound mirrors the OpenAPI schema; the
@@ -40,6 +45,17 @@ const (
 	MinPasswordLength = 12
 	MaxPasswordLength = 1024
 )
+
+// Username bounds, mirroring the OpenAPI schema.
+const (
+	MinUsernameLength = 3
+	MaxUsernameLength = 32
+)
+
+// What a username may be made of. Names are how people refer to each other, so
+// they stay to characters that survive being read aloud, typed from memory,
+// and put in a URL.
+var usernamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]*$`)
 
 // Service implements registration, sign-in, token rotation, and sign-out.
 type Service struct {
@@ -99,6 +115,7 @@ type TokenPair struct {
 type RegisterInput struct {
 	Email       string
 	Password    string
+	Username    string
 	DisplayName string
 	UserAgent   *string
 }
@@ -113,6 +130,11 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (*store.User, 
 		return nil, nil, err
 	}
 
+	username, err := normalizeUsername(in.Username)
+	if err != nil {
+		return nil, nil, err
+	}
+
 	hash, err := HashPassword(in.Password, s.params)
 	if err != nil {
 		return nil, nil, err
@@ -120,16 +142,22 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (*store.User, 
 
 	displayName := strings.TrimSpace(in.DisplayName)
 	if displayName == "" {
-		displayName = displayNameFromEmail(email)
+		// The name someone chose to be known by is a better greeting than the
+		// front of their email address.
+		displayName = username
 	}
 
 	user, err := s.store.CreateUser(ctx, store.NewUser{
+		Username:     &username,
 		Email:        &email,
 		PasswordHash: &hash,
 		DisplayName:  displayName,
 	})
 	if errors.Is(err, store.ErrEmailTaken) {
 		return nil, nil, ErrEmailTaken
+	}
+	if errors.Is(err, store.ErrUsernameTaken) {
+		return nil, nil, ErrUsernameTaken
 	}
 	if err != nil {
 		return nil, nil, err
@@ -334,6 +362,36 @@ func (s *Service) issueTokensWithID(ctx context.Context, user *store.User, userA
 	}, record.ID, nil
 }
 
+// SetUsername gives an account its username, which is how everyone else sees
+// it. An account that arrived through an identity provider, or that predates
+// usernames, has none until its owner chooses one.
+func (s *Service) SetUsername(ctx context.Context, userID uuid.UUID, username string) (*store.User, error) {
+	normalized, err := normalizeUsername(username)
+	if err != nil {
+		return nil, err
+	}
+
+	user, err := s.store.UpdateUser(ctx, userID, store.UserUpdate{Username: &normalized})
+	if errors.Is(err, store.ErrUsernameTaken) {
+		return nil, ErrUsernameTaken
+	}
+	if err != nil {
+		return nil, err
+	}
+	return user, nil
+}
+
+func normalizeUsername(username string) (string, error) {
+	username = strings.TrimSpace(username)
+	if len(username) < MinUsernameLength || len(username) > MaxUsernameLength {
+		return "", ErrInvalidUsername
+	}
+	if !usernamePattern.MatchString(username) {
+		return "", ErrInvalidUsername
+	}
+	return username, nil
+}
+
 func normalizeEmail(email string) (string, error) {
 	email = strings.TrimSpace(email)
 	if email == "" || len(email) > 254 {
@@ -353,10 +411,3 @@ func checkPasswordLength(password string) error {
 	return nil
 }
 
-func displayNameFromEmail(email string) string {
-	local, _, _ := strings.Cut(email, "@")
-	if local == "" {
-		return "player"
-	}
-	return local
-}

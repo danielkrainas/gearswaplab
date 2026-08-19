@@ -18,6 +18,12 @@ defineProps<{ projects: Project[] }>()
 function updatedOn(project: Project): string {
   return new Date(project.updated_at).toLocaleDateString()
 }
+
+/** Whose it is: the name everyone knows them by, or what to call them until
+ * they have chosen one. */
+function author(project: Project): string {
+  return project.owner.username ? `@${project.owner.username}` : project.owner.display_name
+}
 </script>
 
 <template>
@@ -40,6 +46,8 @@ function updatedOn(project: Project): string {
         </p>
 
         <p class="project-item-meta">
+          {{ author(project) }}
+          <span aria-hidden="true">·</span>
           {{ project.framework.id }} {{ project.framework.version }}
           <span aria-hidden="true">·</span>
           updated {{ updatedOn(project) }}

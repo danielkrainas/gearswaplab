@@ -130,6 +130,63 @@ func TestEmailUniquenessIsCaseInsensitive(t *testing.T) {
 	}
 }
 
+// One username belongs to one account, in whatever case it is written, on the
+// way in and afterwards. The index is what enforces it, so this is the only
+// place that can say whether it does.
+func TestUsernameUniquenessIsCaseInsensitive(t *testing.T) {
+	st, _ := newTestStore(t)
+	ctx := context.Background()
+
+	if _, err := st.CreateUser(ctx, store.NewUser{
+		Username: ptr("Kupo"), Email: ptr("first@example.com"),
+		PasswordHash: ptr("hash"), DisplayName: "first",
+	}); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+
+	_, err := st.CreateUser(ctx, store.NewUser{
+		Username: ptr("kupo"), Email: ptr("second@example.com"),
+		PasswordHash: ptr("hash"), DisplayName: "second",
+	})
+	if !errors.Is(err, store.ErrUsernameTaken) {
+		t.Fatalf("create: err = %v, want ErrUsernameTaken", err)
+	}
+
+	// An account that has none yet — one from an identity provider, or one
+	// made before usernames — claims one afterwards, and cannot claim a name
+	// somebody else holds.
+	later, err := st.CreateUser(ctx, store.NewUser{
+		Email: ptr("later@example.com"), PasswordHash: ptr("hash"), DisplayName: "later",
+	})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if later.Username != nil {
+		t.Fatalf("username = %v, want none until one is chosen", later.Username)
+	}
+
+	if _, err := st.UpdateUser(ctx, later.ID, store.UserUpdate{Username: ptr("KUPO")}); !errors.Is(err, store.ErrUsernameTaken) {
+		t.Fatalf("update: err = %v, want ErrUsernameTaken", err)
+	}
+
+	updated, err := st.UpdateUser(ctx, later.ID, store.UserUpdate{Username: ptr("moogle")})
+	if err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	if updated.Username == nil || *updated.Username != "moogle" {
+		t.Errorf("username = %v, want moogle", updated.Username)
+	}
+
+	// And the batch lookup the project pages read authors through sees it.
+	found, err := st.UsersByID(ctx, []uuid.UUID{later.ID})
+	if err != nil {
+		t.Fatalf("users by id: %v", err)
+	}
+	if got := found[later.ID]; got.Username == nil || *got.Username != "moogle" {
+		t.Errorf("username from UsersByID = %v, want moogle", got.Username)
+	}
+}
+
 func TestCreateUserWithIdentity(t *testing.T) {
 	st, _ := newTestStore(t)
 	ctx := context.Background()

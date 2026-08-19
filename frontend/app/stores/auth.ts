@@ -46,6 +46,16 @@ export const useAuthStore = defineStore('auth', {
 
     displayName: (state): string => state.user?.display_name ?? '',
 
+    /** The name everyone else knows this account by, once it has chosen one. */
+    username: (state): string => state.user?.username ?? '',
+
+    /**
+     * Whether the account still owes us a username. Accounts made before
+     * usernames existed have none, and neither does one that arrived through
+     * Discord, so the app asks for one before letting them get on with it.
+     */
+    needsUsername: (state): boolean => state.user !== null && !state.user.username,
+
     /** Roles are carried on the user; `admin` implies every other role. */
     hasRole:
       (state) =>
@@ -83,11 +93,17 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
-    async register(email: string, password: string, displayName?: string): Promise<void> {
+    async register(
+      email: string,
+      password: string,
+      username: string,
+      displayName?: string,
+    ): Promise<void> {
       const { data, error } = await this.client().POST('/auth/register', {
         body: {
           email,
           password,
+          username,
           ...(displayName ? { display_name: displayName } : {}),
         },
       })
@@ -97,6 +113,27 @@ export const useAuthStore = defineStore('auth', {
 
       this.applyTokens(data)
       await this.fetchUser()
+    },
+
+    /**
+     * Claims a username for the signed-in account. The updated account comes
+     * back from the server rather than being patched together here, so what
+     * the app holds is what was actually stored.
+     */
+    async setUsername(username: string): Promise<void> {
+      const token = await this.ensureAccessToken()
+      if (!token) {
+        throw new Error('Your session has expired. Sign in again.')
+      }
+
+      const { data, error } = await this.client().PATCH('/me', {
+        headers: { Authorization: `Bearer ${token}` },
+        body: { username },
+      })
+      if (error || !data) {
+        throw new Error(errorMessage(error, 'Could not save that username'))
+      }
+      this.user = data
     },
 
     async login(email: string, password: string): Promise<void> {

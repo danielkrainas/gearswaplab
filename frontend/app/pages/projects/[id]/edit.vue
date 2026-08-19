@@ -51,7 +51,7 @@ const loadError = ref('')
 const project = ref<Project | null>(null)
 
 const isOwner = computed(
-  () => project.value !== null && project.value.owner_id === auth.user?.id,
+  () => project.value !== null && project.value.owner.id === auth.user?.id,
 )
 
 useHead(() => ({ title: project.value ? `Editing ${project.value.name}` : 'Editor' }))

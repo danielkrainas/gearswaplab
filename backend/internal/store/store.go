@@ -23,6 +23,8 @@ var (
 	// ErrNameTaken is returned when a name is already used by another record
 	// in the same scope.
 	ErrNameTaken = errors.New("store: name already used")
+	// ErrUsernameTaken is returned when a username belongs to another account.
+	ErrUsernameTaken = errors.New("store: username already taken")
 )
 
 // Provider names an identity provider.
@@ -34,7 +36,12 @@ const ProviderDiscord Provider = "discord"
 // User is an account. Email and PasswordHash are optional because an account
 // created through an identity provider may have neither.
 type User struct {
-	ID           uuid.UUID
+	ID uuid.UUID
+	// Username is what other people see this account called, and belongs to
+	// one account across the whole service. It is optional because accounts
+	// made before it existed, and accounts that arrive through an identity
+	// provider, have not chosen one yet.
+	Username     *string
 	Email        *string
 	PasswordHash *string
 	DisplayName  string
@@ -61,6 +68,7 @@ type Identity struct {
 // originates from an identity provider; PasswordHash is set when it originates
 // from registration. Exactly one of the two is required.
 type NewUser struct {
+	Username     *string
 	Email        *string
 	PasswordHash *string
 	DisplayName  string
@@ -69,9 +77,11 @@ type NewUser struct {
 	Identity     *Identity
 }
 
-// UserUpdate carries the profile fields an identity provider can refresh on
-// sign-in. Nil fields are left alone.
+// UserUpdate carries the profile fields that can be written after an account
+// exists: the two an identity provider refreshes on sign-in, and the username
+// its owner chooses. Nil fields are left alone.
 type UserUpdate struct {
+	Username    *string
 	DisplayName *string
 	AvatarURL   *string
 }
@@ -314,12 +324,18 @@ type Store interface {
 	CreateUser(ctx context.Context, in NewUser) (*User, error)
 	// UserByID returns a user, or ErrNotFound.
 	UserByID(ctx context.Context, id uuid.UUID) (*User, error)
+	// UsersByID returns the users with the given ids, keyed by id. Ids that
+	// match no account are absent rather than present and empty, and asking
+	// for none is not an error.
+	UsersByID(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]User, error)
 	// UserByEmail matches case-insensitively, or returns ErrNotFound.
 	UserByEmail(ctx context.Context, email string) (*User, error)
 	// UserByIdentity returns the user linked to a provider account, or
 	// ErrNotFound.
 	UserByIdentity(ctx context.Context, provider Provider, providerUserID string) (*User, error)
-	// UpdateUser applies the non-nil fields of upd.
+	// UpdateUser applies the non-nil fields of upd. It returns ErrUsernameTaken
+	// if the username belongs to another account, and ErrNotFound if the
+	// account does not exist.
 	UpdateUser(ctx context.Context, id uuid.UUID, upd UserUpdate) (*User, error)
 
 	// LinkIdentity attaches a provider account to an existing user. It returns

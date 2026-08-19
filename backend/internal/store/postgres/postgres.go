@@ -27,7 +27,7 @@ func New(pool *pgxpool.Pool) *Store {
 
 var _ store.Store = (*Store)(nil)
 
-const userColumns = `id, email, password_hash, display_name, avatar_url, roles, created_at, updated_at`
+const userColumns = `id, username, email, password_hash, display_name, avatar_url, roles, created_at, updated_at`
 
 // CreateUser inserts the user and its optional identity in one transaction, so
 // an account never exists without the credential that created it.
@@ -52,15 +52,18 @@ func (s *Store) CreateUser(ctx context.Context, in store.NewUser) (*store.User, 
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	row := tx.QueryRow(ctx, `
-		INSERT INTO users (id, email, password_hash, display_name, avatar_url, roles)
-		VALUES ($1, $2, $3, $4, $5, $6)
+		INSERT INTO users (id, username, email, password_hash, display_name, avatar_url, roles)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		RETURNING `+userColumns,
-		id, in.Email, in.PasswordHash, in.DisplayName, in.AvatarURL, roles)
+		id, in.Username, in.Email, in.PasswordHash, in.DisplayName, in.AvatarURL, roles)
 
 	user, err := scanUser(row)
 	if err != nil {
 		if isUniqueViolation(err, "users_email_lower_key") {
 			return nil, store.ErrEmailTaken
+		}
+		if isUniqueViolation(err, "users_username_lower_key") {
+			return nil, store.ErrUsernameTaken
 		}
 		return nil, fmt.Errorf("postgres: insert user: %w", err)
 	}
@@ -106,14 +109,42 @@ func (s *Store) UserByIdentity(ctx context.Context, provider store.Provider, pro
 
 // UpdateUser implements store.Store.
 func (s *Store) UpdateUser(ctx context.Context, id uuid.UUID, upd store.UserUpdate) (*store.User, error) {
-	return s.queryUser(ctx, `
+	user, err := s.queryUser(ctx, `
 		UPDATE users SET
-			display_name = COALESCE($2, display_name),
-			avatar_url   = COALESCE($3, avatar_url),
+			username     = COALESCE($2, username),
+			display_name = COALESCE($3, display_name),
+			avatar_url   = COALESCE($4, avatar_url),
 			updated_at   = now()
 		WHERE id = $1
 		RETURNING `+userColumns,
-		id, upd.DisplayName, upd.AvatarURL)
+		id, upd.Username, upd.DisplayName, upd.AvatarURL)
+	if isUniqueViolation(err, "users_username_lower_key") {
+		return nil, store.ErrUsernameTaken
+	}
+	return user, err
+}
+
+// UsersByID implements store.Store.
+func (s *Store) UsersByID(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]store.User, error) {
+	found := make(map[uuid.UUID]store.User, len(ids))
+	if len(ids) == 0 {
+		return found, nil
+	}
+
+	rows, err := s.pool.Query(ctx, `SELECT `+userColumns+` FROM users WHERE id = ANY($1)`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("postgres: query users: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		user, err := scanUser(rows)
+		if err != nil {
+			return nil, fmt.Errorf("postgres: scan user: %w", err)
+		}
+		found[user.ID] = *user
+	}
+	return found, rows.Err()
 }
 
 // LinkIdentity implements store.Store.
@@ -233,7 +264,7 @@ func (s *Store) queryUser(ctx context.Context, sql string, args ...any) (*store.
 
 func scanUser(row pgx.Row) (*store.User, error) {
 	var u store.User
-	err := row.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.DisplayName, &u.AvatarURL,
+	err := row.Scan(&u.ID, &u.Username, &u.Email, &u.PasswordHash, &u.DisplayName, &u.AvatarURL,
 		&u.Roles, &u.CreatedAt, &u.UpdatedAt)
 	if err != nil {
 		return nil, err
@@ -243,9 +274,9 @@ func scanUser(row pgx.Row) (*store.User, error) {
 
 // prefixColumns qualifies userColumns with a table alias.
 func prefixColumns(alias string) string {
-	return alias + ".id, " + alias + ".email, " + alias + ".password_hash, " +
-		alias + ".display_name, " + alias + ".avatar_url, " + alias + ".roles, " +
-		alias + ".created_at, " + alias + ".updated_at"
+	return alias + ".id, " + alias + ".username, " + alias + ".email, " +
+		alias + ".password_hash, " + alias + ".display_name, " + alias + ".avatar_url, " +
+		alias + ".roles, " + alias + ".created_at, " + alias + ".updated_at"
 }
 
 // isUniqueViolation reports whether err is a unique constraint violation,

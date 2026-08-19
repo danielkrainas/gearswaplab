@@ -69,7 +69,7 @@ func TestProjectGearsets(t *testing.T) {
 	if created.ProjectId == nil || *created.ProjectId != project.Id {
 		t.Errorf("project_id = %v, want %v", created.ProjectId, project.Id)
 	}
-	if created.OwnerId != project.OwnerId {
+	if created.OwnerId != project.Owner.Id {
 		t.Errorf("owner_id = %v, want the project's owner", created.OwnerId)
 	}
 

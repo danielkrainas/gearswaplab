@@ -262,7 +262,7 @@ func TestForkCopiesIntoTheCallersAccount(t *testing.T) {
 	if fork.Id == source.Id {
 		t.Fatal("fork reused the source id")
 	}
-	if fork.OwnerId == source.OwnerId {
+	if fork.Owner.Id == source.Owner.Id {
 		t.Error("fork is still owned by the source owner")
 	}
 	if fork.Name != "My DRK" {
@@ -365,6 +365,36 @@ func TestForkOwnProject(t *testing.T) {
 	}
 	if fork.Id == source.Id {
 		t.Error("fork reused the source id")
+	}
+}
+
+// A project says whose it is, by the name everyone knows them by, so a page
+// showing someone else's work can say who wrote it.
+func TestProjectCarriesItsAuthor(t *testing.T) {
+	h, owner := registerTestUser(t, "author@example.com")
+	reader := registerUser(t, h, "reader@example.com")
+
+	project := createProject(t, h, owner.AccessToken, "Community BLM", `,"visibility":"public"`)
+	if project.Owner.Username == nil || *project.Owner.Username != "author" {
+		t.Errorf("owner.username = %v, want author", project.Owner.Username)
+	}
+
+	// The same when somebody else reads it, and in a listing.
+	rec := doAuthed(t, h, http.MethodGet, "/v1/projects/"+project.Id.String(), "", reader.AccessToken)
+	if got := decodeProject(t, rec).Owner; got.Username == nil || *got.Username != "author" {
+		t.Errorf("owner.username as read by a stranger = %v, want author", got.Username)
+	}
+
+	rec = doAuthed(t, h, http.MethodGet, "/v1/projects?visibility=public", "", reader.AccessToken)
+	page := decodePage(t, rec)
+	if len(page.Items) != 1 {
+		t.Fatalf("listed %d projects, want 1", len(page.Items))
+	}
+	if got := page.Items[0].Owner; got.Username == nil || *got.Username != "author" {
+		t.Errorf("owner.username in a listing = %v, want author", got.Username)
+	}
+	if page.Items[0].Owner.Id != project.Owner.Id {
+		t.Errorf("owner.id = %v, want %v", page.Items[0].Owner.Id, project.Owner.Id)
 	}
 }
 

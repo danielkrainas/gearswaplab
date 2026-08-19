@@ -12,9 +12,18 @@ export default defineNuxtRouteMiddleware((to) => {
   }
 
   const auth = useAuthStore()
-  if (auth.restoring || auth.isAuthenticated) {
+  if (auth.restoring) {
     return
   }
 
-  return navigateTo({ path: '/login', query: { redirect: to.fullPath } })
+  if (!auth.isAuthenticated) {
+    return navigateTo({ path: '/login', query: { redirect: to.fullPath } })
+  }
+
+  // An account with no username has one thing to do first. The welcome page
+  // is where that is done, so it is the one guarded page that lets an account
+  // without one through.
+  if (auth.needsUsername && to.path !== '/welcome') {
+    return navigateTo({ path: '/welcome', query: { redirect: to.fullPath } })
+  }
 })

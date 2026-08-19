@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/danielkrainas/gearswaplab/backend/internal/api"
@@ -27,11 +28,18 @@ func registerUser(t *testing.T, h http.Handler, email string) api.AuthTokens {
 	t.Helper()
 
 	rec := do(t, h, http.MethodPost, "/v1/auth/register",
-		fmt.Sprintf(`{"email":%q,"password":%q}`, email, testPassword))
+		fmt.Sprintf(`{"email":%q,"password":%q,"username":%q}`, email, testPassword, usernameFor(email)))
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("register %s: status = %d, want 201 (body %q)", email, rec.Code, rec.Body.String())
 	}
 	return decodeTokens(t, rec)
+}
+
+// usernameFor makes a username out of a test address, so a test that only
+// cares about having an account does not have to invent one.
+func usernameFor(email string) string {
+	local, _, _ := strings.Cut(email, "@")
+	return strings.NewReplacer(".", "-", "+", "-", "_", "-").Replace(local)
 }
 
 func decodeTokens(t *testing.T, rec *httptest.ResponseRecorder) api.AuthTokens {
@@ -68,8 +76,11 @@ func TestRegisterThenAccessProtectedEndpoint(t *testing.T) {
 	if !user.HasPassword {
 		t.Error("has_password = false, want true for a registered account")
 	}
+	if user.Username == nil || *user.Username != "player" {
+		t.Errorf("username = %v, want the one it registered with", user.Username)
+	}
 	if user.DisplayName != "player" {
-		t.Errorf("display_name = %q, want the email local part", user.DisplayName)
+		t.Errorf("display_name = %q, want the username", user.DisplayName)
 	}
 	if len(user.Roles) != 1 || user.Roles[0] != api.RoleUser {
 		t.Errorf("roles = %v, want [user]", user.Roles)
@@ -79,11 +90,75 @@ func TestRegisterThenAccessProtectedEndpoint(t *testing.T) {
 	}
 }
 
+// A username belongs to one account, so the second person to want it is told
+// so rather than quietly given a second one.
+func TestRegisterRejectsATakenUsername(t *testing.T) {
+	h, _ := registerTestUser(t, "first@example.com")
+
+	rec := do(t, h, http.MethodPost, "/v1/auth/register",
+		fmt.Sprintf(`{"email":"second@example.com","password":%q,"username":"FIRST"}`, testPassword))
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("status = %d, want 409 (body %q)", rec.Code, rec.Body.String())
+	}
+	if got := decodeError(t, rec).Code; got != api.CodeConflict {
+		t.Errorf("code = %q, want %q", got, api.CodeConflict)
+	}
+}
+
+// An account with no username — one made through Discord, or before usernames
+// existed — is how the onboarding screen exists at all, and this is what it
+// posts when someone fills it in.
+func TestSetUsernameOnAnAccountWithoutOne(t *testing.T) {
+	h, tokens := registerTestUser(t, "holder@example.com")
+	other := registerUser(t, h, "other@example.com")
+
+	// Taken, by the account that registered with it.
+	rec := doAuthed(t, h, http.MethodPatch, "/v1/me", `{"username":"HOLDER"}`, other.AccessToken)
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("taken: status = %d, want 409 (body %q)", rec.Code, rec.Body.String())
+	}
+
+	rec = doAuthed(t, h, http.MethodPatch, "/v1/me", `{"username":"two words"}`, other.AccessToken)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid: status = %d, want 400 (body %q)", rec.Code, rec.Body.String())
+	}
+
+	rec = doAuthed(t, h, http.MethodPatch, "/v1/me", `{"username":"wanderer"}`, other.AccessToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("set: status = %d, want 200 (body %q)", rec.Code, rec.Body.String())
+	}
+
+	var user api.User
+	if err := json.Unmarshal(rec.Body.Bytes(), &user); err != nil {
+		t.Fatalf("decode user: %v", err)
+	}
+	if user.Username == nil || *user.Username != "wanderer" {
+		t.Errorf("username = %v, want wanderer", user.Username)
+	}
+
+	// It sticks, and the account that already had one is untouched.
+	rec = doAuthed(t, h, http.MethodGet, "/v1/me", "", other.AccessToken)
+	if err := json.Unmarshal(rec.Body.Bytes(), &user); err != nil {
+		t.Fatalf("decode user: %v", err)
+	}
+	if user.Username == nil || *user.Username != "wanderer" {
+		t.Errorf("username after reading it back = %v, want wanderer", user.Username)
+	}
+
+	rec = doAuthed(t, h, http.MethodGet, "/v1/me", "", tokens.AccessToken)
+	if err := json.Unmarshal(rec.Body.Bytes(), &user); err != nil {
+		t.Fatalf("decode user: %v", err)
+	}
+	if user.Username == nil || *user.Username != "holder" {
+		t.Errorf("the other account's username = %v, want holder", user.Username)
+	}
+}
+
 func TestRegisterRejectsDuplicateEmail(t *testing.T) {
 	h, _ := registerTestUser(t, "taken@example.com")
 
 	rec := do(t, h, http.MethodPost, "/v1/auth/register",
-		fmt.Sprintf(`{"email":"TAKEN@example.com","password":%q}`, testPassword))
+		fmt.Sprintf(`{"email":"TAKEN@example.com","password":%q,"username":"someone-else"}`, testPassword))
 	if rec.Code != http.StatusConflict {
 		t.Fatalf("status = %d, want 409 (body %q)", rec.Code, rec.Body.String())
 	}

@@ -67,6 +67,9 @@ const memberSince = computed(() => {
               </div>
               <div class="media-content">
                 <p class="title is-5">{{ auth.user.display_name }}</p>
+                <p v-if="auth.user.username" class="is-size-7 has-text-grey">
+                  @{{ auth.user.username }}
+                </p>
                 <p class="subtitle is-6 has-text-grey">
                   {{ auth.user.email ?? 'No email on this account' }}
                 </p>

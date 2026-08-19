@@ -86,10 +86,14 @@ type UpdateInput struct {
 	Tree        map[string]any
 }
 
-// View is a project as one viewer sees it: the stored record plus the facts
-// that depend on who is asking.
+// View is a project as one viewer sees it: the stored record, who wrote it,
+// and the facts that depend on who is asking.
 type View struct {
 	store.Project
+	// Owner is the account the project belongs to. A project is someone's
+	// work and a page that shows it says whose, so the owner travels with the
+	// project rather than being looked up again by whoever displays it.
+	Owner store.User
 	// ViewerHasStarred reports whether the viewer's own star is among the
 	// project's StarCount.
 	ViewerHasStarred bool
@@ -154,8 +158,8 @@ func (s *Service) Create(ctx context.Context, ownerID uuid.UUID, in CreateInput)
 		return nil, err
 	}
 	// Nobody can have starred a project that did not exist a moment ago, so
-	// there is nothing to look up.
-	return &View{Project: *project}, nil
+	// there is nothing to look up but its owner.
+	return s.viewFor(ctx, ownerID, project)
 }
 
 // Get returns a project the viewer is allowed to read, tree included.
@@ -358,7 +362,7 @@ func (s *Service) Fork(ctx context.Context, viewerID, id uuid.UUID, name *string
 	}
 
 	// Stars belong to the project that earned them: a fork starts at zero.
-	return &View{Project: *fork}, nil
+	return s.viewFor(ctx, viewerID, fork)
 }
 
 // copyContents writes the source's modes and job-scoped gearsets into the
@@ -419,31 +423,49 @@ func (s *Service) SetStar(ctx context.Context, viewerID, id uuid.UUID, starred b
 	return &Stars{Starred: starred, Count: count}, nil
 }
 
-// viewFor decorates one project with the viewer's own star.
+// viewFor decorates one project with its owner and the viewer's own star.
 func (s *Service) viewFor(ctx context.Context, viewerID uuid.UUID, project *store.Project) (*View, error) {
-	starred, err := s.store.StarredProjects(ctx, viewerID, []uuid.UUID{project.ID})
+	views, err := s.viewsFor(ctx, viewerID, []store.Project{*project})
 	if err != nil {
 		return nil, err
 	}
-	return &View{Project: *project, ViewerHasStarred: starred[project.ID]}, nil
+	return &views[0], nil
 }
 
-// viewsFor decorates a page of projects with the viewer's own stars, asking
-// for all of them at once rather than once per row.
+// viewsFor decorates a page of projects with their owners and the viewer's own
+// stars, asking for all of each at once rather than once per row.
 func (s *Service) viewsFor(ctx context.Context, viewerID uuid.UUID, rows []store.Project) ([]View, error) {
 	ids := make([]uuid.UUID, len(rows))
+	owners := make([]uuid.UUID, 0, len(rows))
+	listed := map[uuid.UUID]bool{}
 	for i := range rows {
 		ids[i] = rows[i].ID
+		if !listed[rows[i].OwnerID] {
+			listed[rows[i].OwnerID] = true
+			owners = append(owners, rows[i].OwnerID)
+		}
 	}
 
 	starred, err := s.store.StarredProjects(ctx, viewerID, ids)
 	if err != nil {
 		return nil, err
 	}
+	authors, err := s.store.UsersByID(ctx, owners)
+	if err != nil {
+		return nil, err
+	}
 
 	views := make([]View, len(rows))
 	for i := range rows {
-		views[i] = View{Project: rows[i], ViewerHasStarred: starred[rows[i].ID]}
+		// An owner who is no longer there leaves the id behind, which is
+		// still who the project belongs to.
+		owner := authors[rows[i].OwnerID]
+		owner.ID = rows[i].OwnerID
+		views[i] = View{
+			Project:          rows[i],
+			Owner:            owner,
+			ViewerHasStarred: starred[rows[i].ID],
+		}
 	}
 	return views, nil
 }

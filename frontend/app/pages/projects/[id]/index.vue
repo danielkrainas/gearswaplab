@@ -10,7 +10,7 @@ const auth = useAuthStore()
 const projectId = computed(() => String(route.params.id))
 
 /** Only the owner can change a project, so only they are offered the editor. */
-const isOwner = computed(() => project.value?.owner_id === auth.user?.id)
+const isOwner = computed(() => project.value?.owner.id === auth.user?.id)
 
 const state = ref<'loading' | 'ok' | 'missing' | 'error'>('loading')
 const loadError = ref('')
@@ -119,6 +119,19 @@ async function fork() {
 const updatedAt = computed(() =>
   project.value ? new Date(project.value.updated_at).toLocaleString() : '',
 )
+
+/**
+ * Who wrote it. The username is the name everyone knows an account by; an
+ * account that has not chosen one yet still has to be called something, so
+ * the display name stands in until it does.
+ */
+const author = computed(() => {
+  const owner = project.value?.owner
+  if (!owner) {
+    return ''
+  }
+  return owner.username ? `@${owner.username}` : owner.display_name
+})
 </script>
 
 <template>
@@ -147,8 +160,11 @@ const updatedAt = computed(() =>
                 <span v-if="project.job" class="tag is-light ml-2">{{ project.job }}</span>
               </h1>
               <p class="is-size-7 has-text-grey">
-                {{ project.framework.id }} {{ project.framework.version }} · updated
-                {{ updatedAt }}
+                by <span class="has-text-weight-medium">{{ author }}</span>
+                <span aria-hidden="true">&nbsp;·&nbsp;</span>
+                {{ project.framework.id }} {{ project.framework.version }}
+                <span aria-hidden="true">·</span>
+                updated {{ updatedAt }}
               </p>
             </div>
           </div>
@@ -228,6 +244,10 @@ const updatedAt = computed(() =>
                 <tr>
                   <th class="has-text-grey has-text-weight-normal">Stars</th>
                   <td>{{ project.star_count }}</td>
+                </tr>
+                <tr>
+                  <th class="has-text-grey has-text-weight-normal">Author</th>
+                  <td>{{ author }}</td>
                 </tr>
                 <tr v-if="project.forked_from_id">
                   <th class="has-text-grey has-text-weight-normal">Forked from</th>

@@ -16,6 +16,7 @@ func (h *Handler) Register(ctx context.Context, request api.RegisterRequestObjec
 	in := auth.RegisterInput{
 		Email:     string(request.Body.Email),
 		Password:  request.Body.Password,
+		Username:  request.Body.Username,
 		UserAgent: auth.UserAgentFrom(ctx),
 	}
 	if request.Body.DisplayName != nil {
@@ -33,7 +34,13 @@ func (h *Handler) Register(ctx context.Context, request api.RegisterRequestObjec
 			Code:    api.CodeConflict,
 			Message: "that email is already registered",
 		}}, nil
-	case errors.Is(err, auth.ErrInvalidEmail), errors.Is(err, auth.ErrWeakPassword):
+	case errors.Is(err, auth.ErrUsernameTaken):
+		return api.Register409JSONResponse{ConflictJSONResponse: api.ConflictJSONResponse{
+			Code:    api.CodeConflict,
+			Message: "that username is taken",
+		}}, nil
+	case errors.Is(err, auth.ErrInvalidEmail), errors.Is(err, auth.ErrWeakPassword),
+		errors.Is(err, auth.ErrInvalidUsername):
 		return api.Register400JSONResponse{BadRequestJSONResponse: api.BadRequestJSONResponse{
 			Code:    api.CodeBadRequest,
 			Message: err.Error(),
@@ -166,6 +173,43 @@ func (h *Handler) GetCurrentUser(ctx context.Context, _ api.GetCurrentUserReques
 	return api.GetCurrentUser200JSONResponse(apiUser(user, identities)), nil
 }
 
+// UpdateCurrentUser sets the authenticated account's username.
+func (h *Handler) UpdateCurrentUser(ctx context.Context, request api.UpdateCurrentUserRequestObject) (api.UpdateCurrentUserResponseObject, error) {
+	principal, err := auth.Require(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	user, err := h.auth.SetUsername(ctx, principal.UserID, request.Body.Username)
+	switch {
+	case errors.Is(err, auth.ErrUsernameTaken):
+		return api.UpdateCurrentUser409JSONResponse{ConflictJSONResponse: api.ConflictJSONResponse{
+			Code:    api.CodeConflict,
+			Message: "that username is taken",
+		}}, nil
+	case errors.Is(err, auth.ErrInvalidUsername):
+		return api.UpdateCurrentUser400JSONResponse{BadRequestJSONResponse: api.BadRequestJSONResponse{
+			Code:    api.CodeBadRequest,
+			Message: err.Error(),
+		}}, nil
+	case errors.Is(err, store.ErrNotFound):
+		return api.UpdateCurrentUser401JSONResponse{UnauthorizedJSONResponse: api.UnauthorizedJSONResponse{
+			Code:    api.CodeUnauthorized,
+			Message: "this account no longer exists",
+		}}, nil
+	case err != nil:
+		return nil, err
+	}
+
+	// The identities are read again rather than assumed: the response is the
+	// whole account, and it is the same shape GET /me answers with.
+	_, identities, err := h.auth.User(ctx, principal.UserID)
+	if err != nil {
+		return nil, err
+	}
+	return api.UpdateCurrentUser200JSONResponse(apiUser(user, identities)), nil
+}
+
 // providerUnavailable is the body returned when Discord is not configured on
 // this deployment.
 func providerUnavailable() api.ProviderUnavailableJSONResponse {
@@ -191,6 +235,7 @@ func authTokens(pair *auth.TokenPair) api.AuthTokens {
 func apiUser(user *store.User, identities []store.Identity) api.User {
 	out := api.User{
 		Id:          user.ID,
+		Username:    user.Username,
 		DisplayName: user.DisplayName,
 		HasPassword: user.HasPassword(),
 		AvatarUrl:   user.AvatarURL,

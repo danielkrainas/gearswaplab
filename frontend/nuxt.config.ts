@@ -16,6 +16,7 @@ export default defineNuxtConfig({
   // mismatch. Marketing and auth pages keep SSR.
   routeRules: {
     '/account': { ssr: false },
+    '/welcome': { ssr: false },
     '/account/**': { ssr: false },
     '/projects/**': { ssr: false },
   },
