@@ -173,12 +173,16 @@ function optionToBlock(option: SelectorOption): BlockState {
   }
 }
 
-/** An `all` is a stack; anything else is one block. */
+/**
+ * An `all` is a stack; anything else is one block. An `all` someone wrote as
+ * an "all of" block keeps its block: the two are the same condition, so the
+ * only way to put back what was there is to remember which was drawn.
+ */
 function predicateToStack(predicate: Predicate | undefined): BlockState | undefined {
   if (!predicate) {
     return undefined
   }
-  if (predicate.kind === 'all') {
+  if (predicate.kind === 'all' && !predicate.grouped) {
     return chain(predicate.tests.map(predicateToBlock))
   }
   return predicateToBlock(predicate)
@@ -419,11 +423,15 @@ function blockToPredicate(block: BlockState): Predicate {
   switch (block.type) {
     case 'gsl_all':
     case 'gsl_any': {
-      return {
-        id,
-        kind: block.type === 'gsl_all' ? 'all' : 'any',
-        tests: unchain(block.inputs?.TESTS?.block).map(blockToPredicate),
-      }
+      const tests = unchain(block.inputs?.TESTS?.block).map(blockToPredicate)
+      return block.type === 'gsl_all'
+        // An `all` on the canvas is a block someone put there rather than a
+        // stack read as an `all`, and comes back as the block it was. An
+        // `any` has only the one form, so it says nothing extra.
+        // Fields in the order `normalizeTree` writes them: the page above
+        // compares the two as text to know whether anything has changed.
+        ? { id, kind: 'all', tests, grouped: true }
+        : { id, kind: 'any', tests }
     }
 
     case 'gsl_cond_any_of':

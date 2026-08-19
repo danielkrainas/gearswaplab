@@ -234,6 +234,18 @@ export interface PredicateGroup {
   /** `all` is every test passing; `any` is one of them. */
   kind: 'all' | 'any'
   tests: Predicate[]
+  /**
+   * Whether the group is written down as a block of its own.
+   *
+   * A stack of conditions in a slot already means "all of these", so an `all`
+   * is the same condition whether it was stacked or wrapped in an "all of"
+   * block — which of the two someone drew is not part of what it means, only
+   * of how it reads, the way a registration's position on the canvas is. It
+   * is recorded so that a block someone put down is still there when they
+   * come back to it. An `any` has no stacked form and is always its own
+   * block, flag or no flag.
+   */
+  grouped?: boolean
 }
 
 /** Predicates that ask about one name: a spell, a buff, an element. */
@@ -741,13 +753,17 @@ function normalizePredicate(raw: unknown): Predicate {
 
   if (kind === 'all' || kind === 'any') {
     const tests = Array.isArray(source.tests) ? source.tests : []
-    return {
+    const group: PredicateGroup = {
       id,
       kind,
       // As with branches and options: an empty group is drawn as an empty
       // socket, and filling it in here would put a test back every read.
       tests: tests.map(normalizePredicate),
     }
+    if (source.grouped === true) {
+      group.grouped = true
+    }
+    return group
   }
 
   if (TEXT_PREDICATE_KINDS.includes(kind as TextPredicateKind)) {
