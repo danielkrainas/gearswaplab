@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/danielkrainas/gearswaplab/backend/internal/api"
@@ -378,6 +380,64 @@ func TestForkOwnProject(t *testing.T) {
 
 // A project says whose it is, by the name everyone knows them by, so a page
 // showing someone else's work can say who wrote it.
+// Tags are the author's own labels for a project: written as a list, tidied on
+// the way in, and carried by anything that copies the project.
+func TestProjectTags(t *testing.T) {
+	h, owner := registerTestUser(t, "tagger@example.com")
+	forker := registerUser(t, h, "tag-forker@example.com")
+
+	project := createProject(t, h, owner.AccessToken, "Tagged", `,"visibility":"public"`)
+	if len(project.Tags) != 0 {
+		t.Errorf("tags = %v, want none until some are given", project.Tags)
+	}
+
+	path := "/v1/projects/" + project.Id.String()
+
+	// Blanks go, surrounding space goes, and a repeat in another case is the
+	// same tag written twice.
+	rec := doAuthed(t, h, http.MethodPatch, path,
+		`{"tags":["  endgame ","cure","","CURE","white magic"]}`, owner.AccessToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("patch: status = %d, want 200 (body %q)", rec.Code, rec.Body.String())
+	}
+	if got := decodeProject(t, rec).Tags; !slices.Equal(got, []string{"endgame", "cure", "white magic"}) {
+		t.Errorf("tags = %v, want them tidied", got)
+	}
+
+	// Editing something else leaves them where they were.
+	rec = doAuthed(t, h, http.MethodPatch, path, `{"job":"WHM"}`, owner.AccessToken)
+	if got := decodeProject(t, rec).Tags; len(got) != 3 {
+		t.Errorf("tags = %v, want them left alone by an edit that said nothing about them", got)
+	}
+
+	// A fork takes them with it.
+	rec = doAuthed(t, h, http.MethodPost, path+"/fork", "", forker.AccessToken)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("fork: status = %d", rec.Code)
+	}
+	if got := decodeProject(t, rec).Tags; !slices.Equal(got, []string{"endgame", "cure", "white magic"}) {
+		t.Errorf("fork tags = %v, want the source's", got)
+	}
+
+	// An empty list is how they are cleared.
+	rec = doAuthed(t, h, http.MethodPatch, path, `{"tags":[]}`, owner.AccessToken)
+	if got := decodeProject(t, rec).Tags; len(got) != 0 {
+		t.Errorf("tags = %v, want them cleared", got)
+	}
+
+	// More than a handful, or one longer than a label, is refused.
+	rec = doAuthed(t, h, http.MethodPatch, path,
+		`{"tags":["1","2","3","4","5","6","7","8","9","10","11"]}`, owner.AccessToken)
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("eleven tags: status = %d, want 400 (body %q)", rec.Code, rec.Body.String())
+	}
+	rec = doAuthed(t, h, http.MethodPatch, path,
+		fmt.Sprintf(`{"tags":[%q]}`, strings.Repeat("x", 33)), owner.AccessToken)
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("long tag: status = %d, want 400 (body %q)", rec.Code, rec.Body.String())
+	}
+}
+
 // A version counts the saves an author has made: a project starts at one, each
 // save moves it on, and what they said about it is kept with the number.
 func TestRecordingSavesMovesTheVersionOn(t *testing.T) {

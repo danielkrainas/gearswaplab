@@ -19,11 +19,11 @@ import (
 // read, over that table's primary key, so it cannot drift out of step with the
 // stars it reports. The alias `p` is the projects row the count belongs to,
 // which is why every statement below names the table `p`.
-const projectColumns = `p.id, p.owner_id, p.name, p.description, p.job, p.visibility,
+const projectColumns = `p.id, p.owner_id, p.name, p.description, p.job, p.tags, p.visibility,
 	p.framework_id, p.framework_version, p.forked_from_id, p.forked_from_version, p.version,
 	` + starCountColumn + `, p.tree, p.created_at, p.updated_at`
 
-const projectListColumns = `p.id, p.owner_id, p.name, p.description, p.job, p.visibility,
+const projectListColumns = `p.id, p.owner_id, p.name, p.description, p.job, p.tags, p.visibility,
 	p.framework_id, p.framework_version, p.forked_from_id, p.forked_from_version, p.version,
 	` + starCountColumn + `, p.created_at, p.updated_at`
 
@@ -34,6 +34,11 @@ func (s *Store) CreateProject(ctx context.Context, in store.NewProject) (*store.
 	tree := in.Tree
 	if tree == nil {
 		tree = map[string]any{}
+	}
+	// A project always has a list of tags, even when there is nothing in it.
+	tags := in.Tags
+	if tags == nil {
+		tags = []string{}
 	}
 	visibility := in.Visibility
 	if visibility == "" {
@@ -48,12 +53,12 @@ func (s *Store) CreateProject(ctx context.Context, in store.NewProject) (*store.
 
 	row := tx.QueryRow(ctx, `
 		INSERT INTO projects AS p (
-			id, owner_id, name, description, job, visibility,
+			id, owner_id, name, description, job, tags, visibility,
 			framework_id, framework_version, forked_from_id, forked_from_version, tree
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 		RETURNING `+projectColumns,
-		uuid.New(), in.OwnerID, in.Name, in.Description, in.Job, visibility,
+		uuid.New(), in.OwnerID, in.Name, in.Description, in.Job, tags, visibility,
 		in.Framework.ID, in.Framework.Version, in.ForkedFromID, in.ForkedFromVersion, tree)
 
 	project, err := scanProject(row)
@@ -260,14 +265,15 @@ func (s *Store) UpdateProject(ctx context.Context, id uuid.UUID, upd store.Proje
 			name              = COALESCE($2, name),
 			description       = COALESCE($3, description),
 			job               = COALESCE($4, job),
-			visibility        = COALESCE($5, visibility),
-			framework_id      = COALESCE($6, framework_id),
-			framework_version = COALESCE($7, framework_version),
-			tree              = COALESCE($8, tree),
+			tags              = COALESCE($5, tags),
+			visibility        = COALESCE($6, visibility),
+			framework_id      = COALESCE($7, framework_id),
+			framework_version = COALESCE($8, framework_version),
+			tree              = COALESCE($9, tree),
 			updated_at        = now()
 		WHERE p.id = $1
 		RETURNING `+projectColumns,
-		id, upd.Name, upd.Description, upd.Job, upd.Visibility,
+		id, upd.Name, upd.Description, upd.Job, upd.Tags, upd.Visibility,
 		frameworkID, frameworkVersion, upd.Tree)
 
 	project, err := scanProject(row)
@@ -363,7 +369,7 @@ func (s *Store) StarredProjects(ctx context.Context, userID uuid.UUID, projectID
 
 func scanProject(row pgx.Row) (*store.Project, error) {
 	var p store.Project
-	err := row.Scan(&p.ID, &p.OwnerID, &p.Name, &p.Description, &p.Job, &p.Visibility,
+	err := row.Scan(&p.ID, &p.OwnerID, &p.Name, &p.Description, &p.Job, &p.Tags, &p.Visibility,
 		&p.Framework.ID, &p.Framework.Version, &p.ForkedFromID, &p.ForkedFromVersion, &p.Version,
 		&p.StarCount, &p.Tree, &p.CreatedAt, &p.UpdatedAt)
 	if err != nil {
@@ -380,7 +386,7 @@ func scanProjectRow(row pgx.Row, withTree bool) (*store.Project, error) {
 	}
 
 	var p store.Project
-	err := row.Scan(&p.ID, &p.OwnerID, &p.Name, &p.Description, &p.Job, &p.Visibility,
+	err := row.Scan(&p.ID, &p.OwnerID, &p.Name, &p.Description, &p.Job, &p.Tags, &p.Visibility,
 		&p.Framework.ID, &p.Framework.Version, &p.ForkedFromID, &p.ForkedFromVersion, &p.Version,
 		&p.StarCount, &p.CreatedAt, &p.UpdatedAt)
 	if err != nil {

@@ -76,6 +76,9 @@ func (h *Handler) CreateProject(ctx context.Context, request api.CreateProjectRe
 		Job:         request.Body.Job,
 		Framework:   storeFrameworkRef(request.Body.Framework),
 	}
+	if request.Body.Tags != nil {
+		in.Tags = *request.Body.Tags
+	}
 	if request.Body.Visibility != nil {
 		visibility := store.Visibility(*request.Body.Visibility)
 		in.Visibility = &visibility
@@ -119,6 +122,12 @@ func (h *Handler) UpdateProject(ctx context.Context, request api.UpdateProjectRe
 		Name:        request.Body.Name,
 		Description: request.Body.Description,
 		Job:         request.Body.Job,
+	}
+	if request.Body.Tags != nil {
+		// A list sent is the list wanted, empty included: tags are edited as a
+		// list rather than one at a time.
+		tags := []string(*request.Body.Tags)
+		in.Tags = &tags
 	}
 	if request.Body.Visibility != nil {
 		visibility := store.Visibility(*request.Body.Visibility)
@@ -304,6 +313,7 @@ func isProjectInputError(err error) bool {
 	return errors.Is(err, projects.ErrInvalidName) ||
 		errors.Is(err, projects.ErrInvalidVisibility) ||
 		errors.Is(err, projects.ErrInvalidSort) ||
+		errors.Is(err, projects.ErrInvalidTags) ||
 		errors.Is(err, projects.ErrUnknownFramework) ||
 		errors.Is(err, projects.ErrInvalidCursor)
 }
@@ -353,6 +363,7 @@ func apiProject(project *projects.View) api.Project {
 			Id:      project.Framework.ID,
 			Version: project.Framework.Version,
 		},
+		Tags:             project.Tags,
 		ForkedFrom:       apiSource(project.Source),
 		Version:          project.Version,
 		StarCount:        project.StarCount,

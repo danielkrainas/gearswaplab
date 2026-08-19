@@ -28,9 +28,10 @@ const auth = useAuthStore()
 
 const projectId = computed(() => String(route.params.id))
 
-type Tab = 'flow' | 'modes' | 'gearsets'
+type Tab = 'general' | 'flow' | 'modes' | 'gearsets'
 
 const TABS: { value: Tab; label: string }[] = [
+  { value: 'general', label: 'General' },
   { value: 'flow', label: 'Flow' },
   { value: 'modes', label: 'Modes' },
   { value: 'gearsets', label: 'Gear sets' },
@@ -55,6 +56,77 @@ const isOwner = computed(
 )
 
 useHead(() => ({ title: project.value ? `Editing ${project.value.name}` : 'Editor' }))
+
+/* -------------------------------------------------------------- general -- */
+
+/**
+ * What a project is, as opposed to what it does: its name, what it is about,
+ * and who can see it. Held as a draft the same way the other tabs are, so the
+ * page knows whether there is anything to save and can put back what was
+ * stored if the save fails.
+ *
+ * Tags are typed as a list separated by commas — the same way a mode's values
+ * are — because a handful of short labels is faster to type than it is to
+ * click together one at a time.
+ */
+interface GeneralDraft {
+  name: string
+  description: string
+  job: string
+  tags: string
+  visibility: 'private' | 'public'
+}
+
+/** The jobs a GearSwap file is usually written for, offered as suggestions. */
+const JOBS = [
+  'WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 'BRD', 'RNG',
+  'SAM', 'NIN', 'DRG', 'SMN', 'BLU', 'COR', 'PUP', 'DNC', 'SCH', 'GEO', 'RUN',
+]
+
+/** What the API accepts, so the form stops where the server would. */
+const MAX_NAME_LENGTH = 120
+const MAX_TAGS = 10
+const MAX_TAG_LENGTH = 32
+
+const general = ref<GeneralDraft>(blankGeneral())
+const storedGeneral = ref(JSON.stringify(blankGeneral()))
+const generalDirty = computed(() => JSON.stringify(general.value) !== storedGeneral.value)
+
+function blankGeneral(): GeneralDraft {
+  return { name: '', description: '', job: '', tags: '', visibility: 'private' }
+}
+
+function generalDraftFrom(loaded: Project): GeneralDraft {
+  return {
+    name: loaded.name,
+    description: loaded.description ?? '',
+    job: loaded.job ?? '',
+    tags: loaded.tags.join(', '),
+    visibility: loaded.visibility,
+  }
+}
+
+const generalTags = computed(() => splitValues(general.value.tags))
+
+/** What the API would refuse, said before the round trip. */
+const generalProblems = computed(() => {
+  const problems: string[] = []
+  const name = general.value.name.trim()
+
+  if (name === '') {
+    problems.push('A project needs a name.')
+  }
+  if (name.length > MAX_NAME_LENGTH) {
+    problems.push(`A name is at most ${MAX_NAME_LENGTH} characters.`)
+  }
+  if (generalTags.value.length > MAX_TAGS) {
+    problems.push(`A project carries at most ${MAX_TAGS} tags.`)
+  }
+  if (generalTags.value.some((tag) => tag.length > MAX_TAG_LENGTH)) {
+    problems.push(`A tag is at most ${MAX_TAG_LENGTH} characters.`)
+  }
+  return problems
+})
 
 /* ----------------------------------------------------------------- flow -- */
 
@@ -454,6 +526,8 @@ async function load() {
   }
 
   project.value = data
+  general.value = generalDraftFrom(data)
+  storedGeneral.value = JSON.stringify(general.value)
   tree.value = normalizeTree(data.tree)
   storedTree.value = JSON.stringify(tree.value)
   state.value = 'ok'
@@ -508,17 +582,38 @@ const saving = ref(false)
 const saveError = ref('')
 const savedAt = ref('')
 
-const dirty = computed(() =>
-  tab.value === 'flow' ? flowDirty.value : tab.value === 'modes' ? modesDirty.value : gearsetsDirty.value,
-)
+const dirty = computed(() => {
+  switch (tab.value) {
+    case 'general':
+      return generalDirty.value
+    case 'modes':
+      return modesDirty.value
+    case 'gearsets':
+      return gearsetsDirty.value
+    default:
+      return flowDirty.value
+  }
+})
 
-const saveLabel = computed(() =>
-  tab.value === 'flow' ? 'Save flow' : tab.value === 'modes' ? 'Save modes' : 'Save gear sets',
-)
+const saveLabel = computed(() => {
+  switch (tab.value) {
+    case 'general':
+      return 'Save details'
+    case 'modes':
+      return 'Save modes'
+    case 'gearsets':
+      return 'Save gear sets'
+    default:
+      return 'Save flow'
+  }
+})
 
 const canSave = computed(() => {
   if (!isOwner.value || saving.value || !dirty.value) {
     return false
+  }
+  if (tab.value === 'general') {
+    return generalProblems.value.length === 0
   }
   if (tab.value === 'modes') {
     return modeProblems.value.length === 0
@@ -559,11 +654,13 @@ async function save() {
 
   try {
     const written =
-      tab.value === 'flow'
-        ? await saveFlow()
-        : tab.value === 'modes'
-          ? await saveModes()
-          : await saveGearsets()
+      tab.value === 'general'
+        ? await saveGeneral()
+        : tab.value === 'flow'
+          ? await saveFlow()
+          : tab.value === 'modes'
+            ? await saveModes()
+            : await saveGearsets()
 
     // The version is recorded once everything the save touched has landed:
     // a save is one thing that happened, whichever tab it was made from, and
@@ -593,6 +690,37 @@ async function recordVersion() {
   if (project.value) {
     project.value = { ...project.value, version: data.version }
   }
+}
+
+/**
+ * Writes the project's details. Everything on the tab goes at once, including
+ * the fields nobody touched: they are what the form is showing, so sending
+ * them says what the project is rather than what changed about it.
+ */
+async function saveGeneral(): Promise<boolean> {
+  const draft = general.value
+  const { data, error } = await api.PATCH('/projects/{projectId}', {
+    params: { path: { projectId: projectId.value } },
+    body: {
+      name: draft.name.trim(),
+      description: draft.description.trim(),
+      job: draft.job.trim().toUpperCase(),
+      tags: generalTags.value,
+      visibility: draft.visibility,
+    },
+  })
+  if (error) {
+    saveError.value = errorMessage(error, 'Could not save the details')
+    return false
+  }
+
+  project.value = data
+  // From what the server stored, so the next comparison is against the project
+  // that exists rather than the form that was sent.
+  general.value = generalDraftFrom(data)
+  storedGeneral.value = JSON.stringify(general.value)
+  markSaved()
+  return true
 }
 
 async function saveFlow(): Promise<boolean> {
@@ -764,6 +892,95 @@ function markSaved() {
               <a @click.prevent="tab = entry.value">{{ entry.label }}</a>
             </li>
           </ul>
+        </div>
+
+        <!-- ---------------------------------------------------- general -- -->
+        <div v-show="tab === 'general'">
+          <div v-if="generalProblems.length" class="notification is-danger is-light">
+            <p v-for="problem in generalProblems" :key="problem">{{ problem }}</p>
+          </div>
+
+          <div class="card">
+            <div class="card-content">
+              <div class="field">
+                <label class="label is-small" for="project-name">Name</label>
+                <div class="control">
+                  <input
+                    id="project-name"
+                    v-model="general.name"
+                    class="input"
+                    type="text"
+                    :maxlength="MAX_NAME_LENGTH"
+                    :disabled="!isOwner"
+                  >
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="label is-small" for="project-description">Description</label>
+                <div class="control">
+                  <input
+                    id="project-description"
+                    v-model="general.description"
+                    class="input"
+                    type="text"
+                    placeholder="Optional"
+                    :disabled="!isOwner"
+                  >
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="label is-small" for="project-tags">Tags</label>
+                <div class="control">
+                  <input
+                    id="project-tags"
+                    v-model="general.tags"
+                    class="input"
+                    type="text"
+                    placeholder="endgame, cure, low buffer"
+                    :disabled="!isOwner"
+                  >
+                </div>
+                <p class="help">
+                  What this is about, for people looking for it. Separated by commas; up to
+                  {{ MAX_TAGS }}.
+                </p>
+                <div v-if="generalTags.length" class="tags mt-2">
+                  <span v-for="tag in generalTags" :key="tag" class="tag is-light">{{ tag }}</span>
+                </div>
+              </div>
+
+              <div class="field is-grouped">
+                <div class="control">
+                  <label class="label is-small" for="project-job">Job</label>
+                  <input
+                    id="project-job"
+                    v-model="general.job"
+                    class="input"
+                    type="text"
+                    list="known-jobs"
+                    placeholder="Optional"
+                    maxlength="8"
+                    :disabled="!isOwner"
+                  >
+                  <datalist id="known-jobs">
+                    <option v-for="entry in JOBS" :key="entry" :value="entry" />
+                  </datalist>
+                </div>
+
+                <div class="control">
+                  <label class="label is-small" for="project-visibility">Visibility</label>
+                  <div class="select">
+                    <select id="project-visibility" v-model="general.visibility" :disabled="!isOwner">
+                      <option value="private">Private — only you can see it</option>
+                      <option value="public">Public — anyone can read and fork it</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- ------------------------------------------------------- flow -- -->

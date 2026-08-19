@@ -33,6 +33,8 @@ var (
 	ErrInvalidName = errors.New("projects: invalid name")
 	// ErrInvalidVisibility means the visibility is not one this API knows.
 	ErrInvalidVisibility = errors.New("projects: invalid visibility")
+	// ErrInvalidTags means there are too many tags, or one of them is too long.
+	ErrInvalidTags = errors.New("projects: invalid tags")
 	// ErrInvalidSort means the ordering is not one this API knows.
 	ErrInvalidSort = errors.New("projects: invalid sort")
 	// ErrInvalidCursor means the paging cursor was not one we issued.
@@ -43,6 +45,13 @@ var (
 const (
 	MinNameLength = 1
 	MaxNameLength = 120
+)
+
+// Tag bounds, mirroring the OpenAPI schema. A handful of short labels is what
+// tags are for; a list long enough to need scrolling is a description.
+const (
+	MaxTagLength = 32
+	MaxTags      = 10
 )
 
 // Page size bounds, mirroring the OpenAPI schema.
@@ -73,6 +82,7 @@ type CreateInput struct {
 	Name        string
 	Description *string
 	Job         *string
+	Tags        []string
 	Visibility  *store.Visibility
 	Framework   store.FrameworkRef
 }
@@ -83,9 +93,12 @@ type UpdateInput struct {
 	Name        *string
 	Description *string
 	Job         *string
-	Visibility  *store.Visibility
-	Framework   *store.FrameworkRef
-	Tree        map[string]any
+	// Tags replaces the whole list; an empty one clears it, and nil leaves it
+	// alone, since a list is edited as a list rather than a tag at a time.
+	Tags       *[]string
+	Visibility *store.Visibility
+	Framework  *store.FrameworkRef
+	Tree       map[string]any
 }
 
 // View is a project as one viewer sees it: the stored record, who wrote it,
@@ -165,11 +178,17 @@ func (s *Service) Create(ctx context.Context, ownerID uuid.UUID, in CreateInput)
 		visibility = *in.Visibility
 	}
 
+	tags, err := normalizeTags(in.Tags)
+	if err != nil {
+		return nil, err
+	}
+
 	project, err := s.store.CreateProject(ctx, store.NewProject{
 		OwnerID:     ownerID,
 		Name:        name,
 		Description: in.Description,
 		Job:         in.Job,
+		Tags:        tags,
 		Visibility:  visibility,
 		Framework:   in.Framework,
 		// A new project starts with an empty tree; the editor fills it in.
@@ -299,6 +318,13 @@ func (s *Service) Update(ctx context.Context, viewerID, id uuid.UUID, in UpdateI
 		}
 		upd.Name = &name
 	}
+	if in.Tags != nil {
+		tags, err := normalizeTags(*in.Tags)
+		if err != nil {
+			return nil, err
+		}
+		upd.Tags = &tags
+	}
 	if in.Visibility != nil {
 		if !in.Visibility.Valid() {
 			return nil, ErrInvalidVisibility
@@ -381,6 +407,7 @@ func (s *Service) Fork(ctx context.Context, viewerID, id uuid.UUID, name *string
 		Name:        forkName,
 		Description: source.Description,
 		Job:         source.Job,
+		Tags:        source.Tags,
 		Visibility:  store.VisibilityPrivate,
 		Framework:   source.Framework,
 		// Which version was taken, so the fork says what it started from even
@@ -639,6 +666,36 @@ func (s *Service) RequireOwner(ctx context.Context, viewerID, id uuid.UUID) erro
 
 func visibleTo(project *store.Project, viewerID uuid.UUID) bool {
 	return project.OwnerID == viewerID || project.Visibility == store.VisibilityPublic
+}
+
+// normalizeTags tidies a list of tags: each one trimmed, the blank ones
+// dropped, and the repeats — however they were capitalized — kept once, in the
+// order they were first written.
+func normalizeTags(tags []string) ([]string, error) {
+	tidied := make([]string, 0, len(tags))
+	seen := map[string]bool{}
+
+	for _, tag := range tags {
+		tag = strings.TrimSpace(tag)
+		if tag == "" {
+			continue
+		}
+		if len(tag) > MaxTagLength {
+			return nil, fmt.Errorf("%w: %q is longer than %d characters", ErrInvalidTags, tag, MaxTagLength)
+		}
+
+		folded := strings.ToLower(tag)
+		if seen[folded] {
+			continue
+		}
+		seen[folded] = true
+		tidied = append(tidied, tag)
+	}
+
+	if len(tidied) > MaxTags {
+		return nil, fmt.Errorf("%w: a project may carry %d tags", ErrInvalidTags, MaxTags)
+	}
+	return tidied, nil
 }
 
 func normalizeName(name string) (string, error) {

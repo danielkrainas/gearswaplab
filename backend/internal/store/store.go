@@ -110,11 +110,14 @@ type FrameworkRef struct {
 // Tree is the composition tree, stored and returned as an opaque JSON
 // document; its shape belongs to the framework target, not to this layer.
 type Project struct {
-	ID           uuid.UUID
-	OwnerID      uuid.UUID
-	Name         string
-	Description  *string
-	Job          *string
+	ID          uuid.UUID
+	OwnerID     uuid.UUID
+	Name        string
+	Description *string
+	Job         *string
+	// Tags are what the project is about, in the author's words. Order is the
+	// author's too, and is kept.
+	Tags         []string
 	Visibility   Visibility
 	Framework    FrameworkRef
 	ForkedFromID *uuid.UUID
@@ -141,6 +144,7 @@ type NewProject struct {
 	Name        string
 	Description *string
 	Job         *string
+	Tags        []string
 	Visibility  Visibility
 	Framework   FrameworkRef
 	// ForkedFromID and ForkedFromVersion are set together, on a fork: which
@@ -164,9 +168,12 @@ type ProjectUpdate struct {
 	Name        *string
 	Description *string
 	Job         *string
-	Visibility  *Visibility
-	Framework   *FrameworkRef
-	Tree        map[string]any
+	// Tags replaces the whole list when it is set, since a list is edited as
+	// a list: an empty one clears them, and nil leaves them alone.
+	Tags       *[]string
+	Visibility *Visibility
+	Framework  *FrameworkRef
+	Tree       map[string]any
 }
 
 // ProjectCursor is the position of a keyset page, taken from the last row of

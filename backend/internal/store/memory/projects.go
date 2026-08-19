@@ -33,6 +33,7 @@ func (s *Store) CreateProject(_ context.Context, in store.NewProject) (*store.Pr
 		Name:              in.Name,
 		Description:       clone(in.Description),
 		Job:               clone(in.Job),
+		Tags:              append([]string{}, in.Tags...),
 		Visibility:        visibility,
 		Framework:         in.Framework,
 		ForkedFromID:      cloneUUID(in.ForkedFromID),
@@ -193,6 +194,9 @@ func (s *Store) UpdateProject(_ context.Context, id uuid.UUID, upd store.Project
 	if upd.Job != nil {
 		project.Job = clone(upd.Job)
 	}
+	if upd.Tags != nil {
+		project.Tags = append([]string{}, *upd.Tags...)
+	}
 	if upd.Visibility != nil {
 		project.Visibility = *upd.Visibility
 	}
@@ -328,6 +332,7 @@ func (s *Store) copyProject(p *store.Project, withTree bool) *store.Project {
 	copied := *p
 	copied.Description = clone(p.Description)
 	copied.Job = clone(p.Job)
+	copied.Tags = append([]string{}, p.Tags...)
 	copied.ForkedFromID = cloneUUID(p.ForkedFromID)
 	copied.ForkedFromVersion = cloneInt(p.ForkedFromVersion)
 	copied.StarCount = s.countStarsLocked(p.ID)

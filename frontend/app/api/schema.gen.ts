@@ -657,6 +657,7 @@ export interface components {
             description?: string;
             /** @description FFXI job abbreviation, e.g. WHM */
             job?: string;
+            tags: components["schemas"]["ProjectTags"];
             visibility: components["schemas"]["Visibility"];
             framework: components["schemas"]["FrameworkRef"];
             forked_from?: components["schemas"]["ProjectSource"];
@@ -689,6 +690,7 @@ export interface components {
             name: string;
             description?: string;
             job?: string;
+            tags?: components["schemas"]["ProjectTags"];
             visibility?: components["schemas"]["Visibility"];
             framework: components["schemas"]["FrameworkRef"];
         };
@@ -701,6 +703,7 @@ export interface components {
             name?: string;
             description?: string;
             job?: string;
+            tags?: components["schemas"]["ProjectTags"];
             visibility?: components["schemas"]["Visibility"];
             framework?: components["schemas"]["FrameworkRef"];
             tree?: components["schemas"]["CompositionTree"];
@@ -716,6 +719,14 @@ export interface components {
             username?: components["schemas"]["Username"];
             display_name: string;
         };
+        /**
+         * @description What the project is about, in the author's words: a handful of short
+         *     labels for people to find it by. Written back as a whole list — an
+         *     empty one clears them — and tidied on the way in: blanks dropped,
+         *     surrounding space trimmed, and repeats kept once whatever case they
+         *     were written in.
+         */
+        ProjectTags: string[];
         /**
          * @description The project a fork was made from, present only on a fork whose source
          *     still exists — deleting a project leaves its forks in place and clears

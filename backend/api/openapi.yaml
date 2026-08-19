@@ -1158,7 +1158,7 @@ components:
         file needs — modes, gearsets, and the composition tree — belongs to the
         project, and codegen emits it as one self-contained document.
       required:
-        [id, owner, name, visibility, framework, version, star_count,
+        [id, owner, name, tags, visibility, framework, version, star_count,
          viewer_has_starred, created_at, updated_at]
       properties:
         id:
@@ -1173,6 +1173,8 @@ components:
         job:
           type: string
           description: FFXI job abbreviation, e.g. WHM
+        tags:
+          $ref: "#/components/schemas/ProjectTags"
         visibility:
           $ref: "#/components/schemas/Visibility"
         framework:
@@ -1226,6 +1228,8 @@ components:
           type: string
         job:
           type: string
+        tags:
+          $ref: "#/components/schemas/ProjectTags"
         visibility:
           $ref: "#/components/schemas/Visibility"
         framework:
@@ -1246,6 +1250,8 @@ components:
           type: string
         job:
           type: string
+        tags:
+          $ref: "#/components/schemas/ProjectTags"
         visibility:
           $ref: "#/components/schemas/Visibility"
         framework:
@@ -1268,6 +1274,19 @@ components:
           $ref: "#/components/schemas/Username"
         display_name:
           type: string
+
+    ProjectTags:
+      type: array
+      maxItems: 10
+      description: |
+        What the project is about, in the author's words: a handful of short
+        labels for people to find it by. Written back as a whole list — an
+        empty one clears them — and tidied on the way in: blanks dropped,
+        surrounding space trimmed, and repeats kept once whatever case they
+        were written in.
+      items:
+        type: string
+        maxLength: 32
 
     ProjectSource:
       type: object

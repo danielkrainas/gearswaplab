@@ -33,6 +33,7 @@ function author(project: Project): string {
         <p class="project-item-title">
           <NuxtLink :to="`/projects/${project.id}`">{{ project.name }}</NuxtLink>
           <span v-if="project.job" class="tag is-light">{{ project.job }}</span>
+          <span v-for="tag in project.tags" :key="tag" class="tag is-light">{{ tag }}</span>
           <span
             class="tag"
             :class="project.visibility === 'public' ? 'is-info is-light' : 'is-light'"
