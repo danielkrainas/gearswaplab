@@ -289,6 +289,66 @@ func TestForkCopiesIntoTheCallersAccount(t *testing.T) {
 	}
 }
 
+// A fork stands on its own: the modes and job-scoped gearsets the tree refers
+// to by name come with it, and editing them does not reach back to the source.
+func TestForkCopiesModesAndGearsets(t *testing.T) {
+	h, owner := registerTestUser(t, "deep-fork-source@example.com")
+	forker := registerUser(t, h, "deep-forker@example.com")
+
+	source := createProject(t, h, owner.AccessToken, "Community WHM", `,"visibility":"public"`)
+	sourcePath := "/v1/projects/" + source.Id.String()
+
+	rec := doAuthed(t, h, http.MethodPut, sourcePath+"/modes", idleAndWeaponSkillModes, owner.AccessToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("seed modes: status = %d (body %q)", rec.Code, rec.Body.String())
+	}
+	rec = doAuthed(t, h, http.MethodPost, sourcePath+"/gearsets", cureSet, owner.AccessToken)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("seed gearset: status = %d (body %q)", rec.Code, rec.Body.String())
+	}
+	sourceGearset := decodeGearset(t, rec)
+
+	rec = doAuthed(t, h, http.MethodPost, sourcePath+"/fork", "", forker.AccessToken)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("fork: status = %d, want 201 (body %q)", rec.Code, rec.Body.String())
+	}
+	fork := decodeProject(t, rec)
+	forkPath := "/v1/projects/" + fork.Id.String()
+
+	modes := decodeModes(t, doAuthed(t, h, http.MethodGet, forkPath+"/modes", "", forker.AccessToken))
+	if len(modes) != 2 {
+		t.Fatalf("fork has %d modes, want the source's 2", len(modes))
+	}
+	// Names are what the tree branches on, so they have to survive the copy.
+	if modes[0].Name != "IdleMode" || modes[1].Name != "WSMode" {
+		t.Errorf("modes came back as %q, %q", modes[0].Name, modes[1].Name)
+	}
+	if modes[0].GearsetMappings == nil || (*modes[0].GearsetMappings)["Normal"] != "idle" {
+		t.Errorf("gearset_mappings = %v, want them copied", modes[0].GearsetMappings)
+	}
+
+	gearsets := decodeGearsets(t, doAuthed(t, h, http.MethodGet, forkPath+"/gearsets", "", forker.AccessToken))
+	if len(gearsets) != 1 {
+		t.Fatalf("fork has %d gearsets, want the source's 1", len(gearsets))
+	}
+	if gearsets[0].Name != "cure" {
+		t.Errorf("gearset name = %q, want cure", gearsets[0].Name)
+	}
+	if gearsets[0].Id == sourceGearset.Id {
+		t.Error("the fork points at the source's gearset rather than a copy of it")
+	}
+
+	// The copies are the fork's own records: replacing them leaves the source
+	// exactly as it was.
+	rec = doAuthed(t, h, http.MethodPut, forkPath+"/modes", `[{"name":"Only","kind":"boolean"}]`, forker.AccessToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("replace fork modes: status = %d (body %q)", rec.Code, rec.Body.String())
+	}
+	if sourceModes := decodeModes(t, doAuthed(t, h, http.MethodGet, sourcePath+"/modes", "", owner.AccessToken)); len(sourceModes) != 2 {
+		t.Errorf("source has %d modes after the fork was edited, want 2", len(sourceModes))
+	}
+}
+
 // Forking your own project is how you duplicate one.
 func TestForkOwnProject(t *testing.T) {
 	h, tokens := registerTestUser(t, "duplicate@example.com")

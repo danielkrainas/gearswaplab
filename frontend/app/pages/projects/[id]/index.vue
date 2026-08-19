@@ -23,6 +23,13 @@ const project = ref<Project | null>(null)
 const starring = ref(false)
 const starError = ref('')
 
+/**
+ * Forking is reported the same way, and for the same reason: a copy that did
+ * not happen leaves the project it was made from perfectly readable.
+ */
+const forking = ref(false)
+const forkError = ref('')
+
 useHead(() => ({ title: project.value?.name ?? 'Project' }))
 
 async function loadProject() {
@@ -76,6 +83,39 @@ async function toggleStar() {
   project.value.star_count = data.star_count
 }
 
+/**
+ * Copies the project into the caller's account and opens the copy.
+ *
+ * The server does the copying — tree, modes, and gearsets — and always makes
+ * the result private, so there is nothing to assemble here. Forking your own
+ * project is allowed and is how you duplicate one, which is why the button is
+ * offered to the owner too.
+ *
+ * The new project is where the user wants to be afterwards: a fork is made to
+ * be worked on, and staying on the source would leave it ambiguous whether
+ * anything happened at all.
+ */
+async function fork() {
+  if (!project.value || forking.value) {
+    return
+  }
+
+  forking.value = true
+  forkError.value = ''
+
+  const { data, error } = await api.POST('/projects/{projectId}/fork', {
+    params: { path: { projectId: project.value.id } },
+  })
+
+  forking.value = false
+  if (error || !data) {
+    forkError.value = errorMessage(error, 'Could not fork the project')
+    return
+  }
+
+  await navigateTo(`/projects/${data.id}`)
+}
+
 const updatedAt = computed(() =>
   project.value ? new Date(project.value.updated_at).toLocaleString() : '',
 )
@@ -122,6 +162,19 @@ const updatedAt = computed(() =>
               Open editor
             </NuxtLink>
 
+            <button
+              class="button is-light mr-3"
+              :class="{ 'is-loading': forking }"
+              :title="
+                isOwner
+                  ? 'Make a private copy of this project'
+                  : 'Copy this project into your account as a private project'
+              "
+              @click="fork"
+            >
+              {{ isOwner ? 'Duplicate' : 'Fork' }}
+            </button>
+
             <div class="field has-addons mb-0">
               <p class="control">
                 <button
@@ -146,8 +199,12 @@ const updatedAt = computed(() =>
           </div>
         </div>
 
-        <p v-if="starError" class="has-text-danger is-size-7 has-text-right" role="alert">
-          {{ starError }}
+        <p
+          v-if="starError || forkError"
+          class="has-text-danger is-size-7 has-text-right"
+          role="alert"
+        >
+          {{ starError || forkError }}
         </p>
 
         <div class="card mt-4">

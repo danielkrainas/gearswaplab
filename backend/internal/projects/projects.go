@@ -297,6 +297,16 @@ func (s *Service) Delete(ctx context.Context, viewerID, id uuid.UUID) error {
 // Fork copies a project the caller can see into their own account. The copy is
 // always private, whatever the source was: publishing is a decision the new
 // owner makes for themselves.
+//
+// The copy is deep. A project is its tree, its modes, and its job-scoped
+// gearsets together — the tree branches on mode names and wears gearsets by
+// name — so copying the tree alone would hand the new owner a configuration
+// full of references to things they do not have. Because names are what the
+// tree refers to, the copies keep them and nothing has to be rewritten.
+//
+// The owner's account-wide gearset library is deliberately not copied: it
+// belongs to the account rather than to the project, and forking someone's
+// project is not a reason to duplicate their library into another one.
 func (s *Service) Fork(ctx context.Context, viewerID, id uuid.UUID, name *string) (*View, error) {
 	source, err := s.get(ctx, viewerID, id)
 	if err != nil {
@@ -309,6 +319,17 @@ func (s *Service) Fork(ctx context.Context, viewerID, id uuid.UUID, name *string
 		if err != nil {
 			return nil, err
 		}
+	}
+
+	// Read what hangs off the source before creating anything, so a failure
+	// here leaves no half-made project behind.
+	modes, err := s.store.ProjectModes(ctx, source.ID)
+	if err != nil {
+		return nil, err
+	}
+	gearsets, err := s.store.ProjectGearsets(ctx, source.ID)
+	if err != nil {
+		return nil, err
 	}
 
 	sourceID := source.ID
@@ -325,8 +346,55 @@ func (s *Service) Fork(ctx context.Context, viewerID, id uuid.UUID, name *string
 	if err != nil {
 		return nil, err
 	}
+
+	if err := s.copyContents(ctx, viewerID, fork.ID, modes, gearsets); err != nil {
+		// The pieces are written one at a time, with no transaction spanning
+		// them, so a fork that could not be finished is removed rather than
+		// left as a copy that is missing half of what it refers to.
+		if cleanup := s.store.DeleteProject(ctx, fork.ID); cleanup != nil && !errors.Is(cleanup, store.ErrNotFound) {
+			return nil, fmt.Errorf("%w (and the incomplete fork could not be removed: %v)", err, cleanup)
+		}
+		return nil, err
+	}
+
 	// Stars belong to the project that earned them: a fork starts at zero.
 	return &View{Project: *fork}, nil
+}
+
+// copyContents writes the source's modes and job-scoped gearsets into the
+// fork, as new records owned by the new owner.
+func (s *Service) copyContents(ctx context.Context, ownerID, forkID uuid.UUID, modes []store.Mode, gearsets []store.Gearset) error {
+	if len(modes) > 0 {
+		copies := make([]store.NewMode, len(modes))
+		for i, mode := range modes {
+			copies[i] = store.NewMode{
+				Name:            mode.Name,
+				Description:     mode.Description,
+				Kind:            mode.Kind,
+				Values:          mode.Values,
+				InitialValue:    mode.InitialValue,
+				Shortcut:        mode.Shortcut,
+				GearsetMappings: mode.GearsetMappings,
+			}
+		}
+		if _, err := s.store.ReplaceProjectModes(ctx, forkID, copies); err != nil {
+			return err
+		}
+	}
+
+	for _, gearset := range gearsets {
+		if _, err := s.store.CreateGearset(ctx, store.NewGearset{
+			OwnerID:     ownerID,
+			ProjectID:   &forkID,
+			Name:        gearset.Name,
+			Description: gearset.Description,
+			Tags:        gearset.Tags,
+			Slots:       gearset.Slots,
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // SetStar adds or removes the caller's star on a project they can see, their

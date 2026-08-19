@@ -244,9 +244,16 @@ export interface paths {
         put?: never;
         /**
          * Copy a public project into the caller's account
-         * @description Copies the source project — its tree and metadata — into a new project
-         *     owned by the caller, always `private` regardless of the source's
-         *     visibility, with `forked_from_id` pointing back at the source.
+         * @description Copies the source project into a new project owned by the caller,
+         *     always `private` regardless of the source's visibility, with
+         *     `forked_from_id` pointing back at the source.
+         *
+         *     The copy is deep: metadata, the composition tree, the project's modes,
+         *     and its job-scoped gearsets are all copied, so the fork stands on its
+         *     own and editing it never touches the source. Names are kept, which is
+         *     what the tree refers to. The owner's account-wide gearset library
+         *     belongs to their account rather than to the project, and is not copied.
+         *     Stars are not copied either — a fork starts at zero.
          *
          *     Any project the caller can see may be forked, including their own,
          *     which makes this the way to duplicate a project.
