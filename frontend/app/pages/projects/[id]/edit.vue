@@ -919,46 +919,52 @@ function markSaved() {
           <EditorDialog
             v-if="editingDraft"
             :title="editingDraft.name.trim() || 'New gear set'"
-            :slots="editingDraft.slots"
-            @update:slots="updateGearset(editingIndex, { slots: $event })"
             @close="editingGearset = ''"
           >
-            <template #fields>
-              <div class="field">
-                <label class="label is-small" for="gearset-name">Name</label>
-                <div class="control">
-                  <input
-                    id="gearset-name"
-                    class="input is-small"
-                    type="text"
-                    placeholder="e.g. cure"
-                    :value="editingDraft.name"
-                    @input="
-                      updateGearset(editingIndex, { name: ($event.target as HTMLInputElement).value })
-                    "
-                  >
-                </div>
-                <p class="help">Blocks in the flow reference a set by this name.</p>
+            <div class="field">
+              <label class="label is-small" for="gearset-name">Name</label>
+              <div class="control">
+                <input
+                  id="gearset-name"
+                  class="input is-small"
+                  type="text"
+                  placeholder="e.g. cure"
+                  :value="editingDraft.name"
+                  @input="
+                    updateGearset(editingIndex, { name: ($event.target as HTMLInputElement).value })
+                  "
+                >
               </div>
+              <p class="help">Blocks in the flow reference a set by this name.</p>
+            </div>
 
-              <div class="field">
-                <label class="label is-small" for="gearset-description">Description</label>
-                <div class="control">
-                  <input
-                    id="gearset-description"
-                    class="input is-small"
-                    type="text"
-                    placeholder="Optional"
-                    :value="editingDraft.description"
-                    @input="
-                      updateGearset(editingIndex, {
-                        description: ($event.target as HTMLInputElement).value,
-                      })
-                    "
-                  >
-                </div>
+            <div class="field">
+              <label class="label is-small" for="gearset-description">Description</label>
+              <div class="control">
+                <input
+                  id="gearset-description"
+                  class="input is-small"
+                  type="text"
+                  placeholder="Optional"
+                  :value="editingDraft.description"
+                  @input="
+                    updateGearset(editingIndex, {
+                      description: ($event.target as HTMLInputElement).value,
+                    })
+                  "
+                >
               </div>
-            </template>
+            </div>
+
+            <!--
+              The gear itself, under the two fields that name it. The dialog
+              takes plain content, so the editor is placed here rather than
+              being something the dialog knows how to render.
+            -->
+            <GearSlotEditor
+              :model-value="editingDraft.slots"
+              @update:model-value="updateGearset(editingIndex, { slots: $event })"
+            />
           </EditorDialog>
         </div>
       </div>
