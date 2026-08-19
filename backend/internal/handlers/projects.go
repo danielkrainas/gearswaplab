@@ -30,6 +30,9 @@ func (h *Handler) ListProjects(ctx context.Context, request api.ListProjectsRequ
 		visibility := store.Visibility(*request.Params.Visibility)
 		in.Visibility = &visibility
 	}
+	if request.Params.Tag != nil {
+		in.Tag = *request.Params.Tag
+	}
 	if request.Params.Sort != nil {
 		in.Sort = store.ProjectSort(*request.Params.Sort)
 	}

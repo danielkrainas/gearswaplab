@@ -202,6 +202,13 @@ func (s *Store) ListProjects(ctx context.Context, query store.ProjectQuery) ([]s
 		args = append(args, *query.Visibility)
 		where = append(where, fmt.Sprintf(`p.visibility = $%d`, len(args)))
 	}
+	if query.Tag != nil {
+		// Folded on both sides, so a project tagged "Cure" is found by
+		// someone who typed "cure".
+		args = append(args, *query.Tag)
+		where = append(where, fmt.Sprintf(
+			`EXISTS (SELECT 1 FROM unnest(p.tags) AS t WHERE lower(t) = lower($%d))`, len(args)))
+	}
 	// Ranking by stars counts them per row, here and in the cursor comparison,
 	// the same way selecting them does: the count is derived rather than kept,
 	// so it cannot drift, and a listing pays for that in the count.

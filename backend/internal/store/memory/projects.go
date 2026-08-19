@@ -137,6 +137,9 @@ func (s *Store) ListProjects(_ context.Context, query store.ProjectQuery) ([]sto
 		if query.Visibility != nil && project.Visibility != *query.Visibility {
 			continue
 		}
+		if query.Tag != nil && !hasTag(project.Tags, *query.Tag) {
+			continue
+		}
 		matches = append(matches, project)
 	}
 
@@ -341,6 +344,17 @@ func (s *Store) copyProject(p *store.Project, withTree bool) *store.Project {
 		copied.Tree = maps.Clone(p.Tree)
 	}
 	return &copied
+}
+
+// hasTag matches the way the database does: folded, so a project tagged
+// "Cure" is found by someone who typed "cure".
+func hasTag(tags []string, wanted string) bool {
+	for _, tag := range tags {
+		if strings.EqualFold(tag, wanted) {
+			return true
+		}
+	}
+	return false
 }
 
 func cloneInt(n *int) *int {

@@ -310,6 +310,15 @@ paths:
           in: query
           schema:
             $ref: "#/components/schemas/Visibility"
+        - name: tag
+          in: query
+          description: |
+            Narrows to projects carrying this tag, matched however it was
+            capitalized. Combines with the rest: what is visible, whose it is,
+            and what order it comes back in are separate questions.
+          schema:
+            type: string
+            maxLength: 32
         - name: sort
           in: query
           description: |

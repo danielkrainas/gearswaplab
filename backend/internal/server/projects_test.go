@@ -438,6 +438,68 @@ func TestProjectTags(t *testing.T) {
 	}
 }
 
+// A tag is for finding things by, so a listing takes one — alongside whatever
+// else it was already narrowing by, and however the tag was capitalized.
+func TestListProjectsByTag(t *testing.T) {
+	h, owner := registerTestUser(t, "tag-filter@example.com")
+	stranger := registerUser(t, h, "tag-filter-reader@example.com")
+
+	cures := createProject(t, h, owner.AccessToken, "Cures", `,"visibility":"public"`)
+	nukes := createProject(t, h, owner.AccessToken, "Nukes", `,"visibility":"public"`)
+	mine := createProject(t, h, owner.AccessToken, "Mine only", "")
+
+	for _, tagged := range []struct {
+		project api.Project
+		tags    string
+	}{
+		{cures, `["Endgame","cure"]`},
+		{nukes, `["endgame","nuke"]`},
+		{mine, `["cure"]`},
+	} {
+		rec := doAuthed(t, h, http.MethodPatch, "/v1/projects/"+tagged.project.Id.String(),
+			fmt.Sprintf(`{"tags":%s}`, tagged.tags), owner.AccessToken)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("tag %s: status = %d (body %q)", tagged.project.Name, rec.Code, rec.Body.String())
+		}
+	}
+
+	names := func(page api.ProjectPage) []string {
+		out := make([]string, 0, len(page.Items))
+		for _, project := range page.Items {
+			out = append(out, project.Name)
+		}
+		slices.Sort(out)
+		return out
+	}
+
+	// Case is how it was written, not how it has to be asked for.
+	rec := doAuthed(t, h, http.MethodGet, "/v1/projects?tag=ENDGAME", "", owner.AccessToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200 (body %q)", rec.Code, rec.Body.String())
+	}
+	if got := names(decodePage(t, rec)); !slices.Equal(got, []string{"Cures", "Nukes"}) {
+		t.Errorf("tagged endgame = %v, want both public ones", got)
+	}
+
+	// Narrowing by tag narrows what was already visible, rather than widening
+	// it: a stranger still sees only what was published.
+	rec = doAuthed(t, h, http.MethodGet, "/v1/projects?tag=cure", "", stranger.AccessToken)
+	if got := names(decodePage(t, rec)); !slices.Equal(got, []string{"Cures"}) {
+		t.Errorf("tagged cure as a stranger = %v, want only the public one", got)
+	}
+
+	// And it stacks with the other filters.
+	rec = doAuthed(t, h, http.MethodGet, "/v1/projects?tag=cure&visibility=private", "", owner.AccessToken)
+	if got := names(decodePage(t, rec)); !slices.Equal(got, []string{"Mine only"}) {
+		t.Errorf("tagged cure and private = %v, want the private one", got)
+	}
+
+	rec = doAuthed(t, h, http.MethodGet, "/v1/projects?tag=nothing-has-this", "", owner.AccessToken)
+	if got := decodePage(t, rec).Items; len(got) != 0 {
+		t.Errorf("tagged with something nobody used = %v, want nothing", got)
+	}
+}
+
 // A version counts the saves an author has made: a project starts at one, each
 // save moves it on, and what they said about it is kept with the number.
 func TestRecordingSavesMovesTheVersionOn(t *testing.T) {

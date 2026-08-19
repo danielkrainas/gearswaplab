@@ -210,6 +210,9 @@ type ProjectQuery struct {
 	StarredBy *uuid.UUID
 	// Visibility narrows to one visibility.
 	Visibility *Visibility
+	// Tag narrows to projects carrying this tag, matched the way people
+	// remember tags rather than the way they typed them: folded.
+	Tag *string
 	// Sort is the order to walk in. The zero value is SortRecent.
 	Sort ProjectSort
 	// Limit is the maximum number of rows to return.

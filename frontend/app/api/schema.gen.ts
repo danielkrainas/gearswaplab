@@ -1272,6 +1272,12 @@ export interface operations {
                 starred?: "me";
                 visibility?: components["schemas"]["Visibility"];
                 /**
+                 * @description Narrows to projects carrying this tag, matched however it was
+                 *     capitalized. Combines with the rest: what is visible, whose it is,
+                 *     and what order it comes back in are separate questions.
+                 */
+                tag?: string;
+                /**
                  * @description `recent` is most recently updated first, and is the default.
                  *     `stars` ranks by how many stars a project has, most first, falling
                  *     back to the recent order between projects on the same number — so

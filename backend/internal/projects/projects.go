@@ -146,6 +146,8 @@ type ListInput struct {
 	StarredOnly bool
 	// Visibility narrows to one visibility.
 	Visibility *store.Visibility
+	// Tag narrows to projects carrying this tag. Empty means every project.
+	Tag string
 	// Sort is the order to rank the page in. Empty means most recently
 	// updated first.
 	Sort   store.ProjectSort
@@ -256,6 +258,13 @@ func (s *Service) List(ctx context.Context, viewerID uuid.UUID, in ListInput) (*
 		return nil, err
 	}
 
+	// Asking for nothing is asking for everything, rather than for the
+	// projects tagged with an empty string.
+	var tag *string
+	if trimmed := strings.TrimSpace(in.Tag); trimmed != "" {
+		tag = &trimmed
+	}
+
 	// A viewer can only list their own stars, so the filter needs no subject
 	// beyond the viewer themselves.
 	var starredBy *uuid.UUID
@@ -270,6 +279,7 @@ func (s *Service) List(ctx context.Context, viewerID uuid.UUID, in ListInput) (*
 		OwnerID:    in.Owner,
 		StarredBy:  starredBy,
 		Visibility: in.Visibility,
+		Tag:        tag,
 		Sort:       sort,
 		Limit:      limit + 1,
 		Cursor:     cursor,

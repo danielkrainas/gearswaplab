@@ -201,9 +201,14 @@ function savedOn(version: ProjectVersion): string {
               <h1 class="title is-4 mb-2">
                 {{ project.name }}
                 <span v-if="project.job" class="tag is-light ml-2">{{ project.job }}</span>
-                <span v-for="tag in project.tags" :key="tag" class="tag is-light ml-2">
+                <NuxtLink
+                  v-for="tag in project.tags"
+                  :key="tag"
+                  class="tag is-light ml-2"
+                  :to="{ path: '/projects', query: { tag } }"
+                >
                   {{ tag }}
-                </span>
+                </NuxtLink>
               </h1>
               <p class="is-size-7 has-text-grey">
                 by <span class="has-text-weight-medium">{{ author }}</span>

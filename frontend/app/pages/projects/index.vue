@@ -51,9 +51,39 @@ const filter = ref<Filter>(
     : 'all',
 )
 
-const emptyMessage = computed(
-  () => FILTERS.find((entry) => entry.value === filter.value)?.empty ?? '',
+/**
+ * The tag being browsed by, which narrows whichever tab is open rather than
+ * being a tab of its own: "public projects tagged cure" and "mine tagged cure"
+ * are both questions worth asking.
+ *
+ * It arrives in the URL, because the way in is a tag on a project somewhere
+ * else linking here.
+ */
+const tag = ref(typeof route.query.tag === 'string' ? route.query.tag : '')
+
+watch(
+  () => route.query.tag,
+  (value) => {
+    const wanted = typeof value === 'string' ? value : ''
+    if (wanted !== tag.value) {
+      tag.value = wanted
+      loadPage()
+    }
+  },
 )
+
+function clearTag() {
+  tag.value = ''
+  router.replace({ query: { ...route.query, tag: undefined } })
+  loadPage()
+}
+
+const emptyMessage = computed(() => {
+  if (tag.value) {
+    return `Nothing here is tagged ${tag.value}.`
+  }
+  return FILTERS.find((entry) => entry.value === filter.value)?.empty ?? ''
+})
 
 const state = ref<'loading' | 'ok' | 'error'>('loading')
 const loadError = ref('')
@@ -72,6 +102,7 @@ const query = computed(() => ({
   ...(filter.value === 'popular'
     ? { visibility: 'public' as const, sort: 'stars' as const }
     : {}),
+  ...(tag.value ? { tag: tag.value } : {}),
 }))
 
 /** What the listing is ordered by, which the subtitle says out loud. */
@@ -151,12 +182,19 @@ onMounted(() => loadPage())
         </div>
       </div>
 
-      <div class="tabs is-boxed">
+      <div class="tabs is-boxed mb-3">
         <ul>
           <li v-for="entry in FILTERS" :key="entry.value" :class="{ 'is-active': filter === entry.value }">
             <a @click.prevent="select(entry.value)">{{ entry.label }}</a>
           </li>
         </ul>
+      </div>
+
+      <div v-if="tag" class="mb-4">
+        <span class="tag is-primary is-light">
+          tagged {{ tag }}
+          <button class="delete is-small ml-2" aria-label="Show every tag" @click="clearTag" />
+        </span>
       </div>
 
       <p v-if="state === 'loading'" class="has-text-grey">Loading…</p>
