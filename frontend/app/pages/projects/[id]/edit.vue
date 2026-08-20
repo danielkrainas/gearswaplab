@@ -636,6 +636,12 @@ const canSave = computed(() => {
 const askingToSave = ref(false)
 const changeReason = ref('')
 
+/**
+ * The generated file, from what is on screen rather than from what was last
+ * saved: seeing what an edit does to the Lua is most of what a preview is for.
+ */
+const exporting = ref(false)
+
 /** What the API accepts, so the box stops where the server would. */
 const MAX_CHANGE_REASON = 500
 
@@ -864,6 +870,10 @@ function markSaved() {
               <span v-else-if="savedAt" class="is-size-7 has-text-grey mr-3">
                 Saved at {{ savedAt }}
               </span>
+
+              <button class="button is-light mr-3" title="See this project as a GearSwap file" @click="exporting = true">
+                Export Lua
+              </button>
 
               <button
                 class="button is-primary"
@@ -1315,6 +1325,13 @@ function markSaved() {
             />
           </EditorDialog>
         </div>
+
+        <LuaExport
+          v-if="exporting"
+          :project="project"
+          :tree="tree"
+          @close="exporting = false"
+        />
 
         <EditorDialog
           v-if="askingToSave"

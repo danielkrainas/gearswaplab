@@ -184,6 +184,28 @@
   width: 100%;
 }
 
+/*
+ * A dialog covers the page, including the canvas.
+ *
+ * Blockly stacks its own furniture high — the toolbox sits at 70, its field
+ * editors and dropdowns higher still — and a modal at Bulma's default 40 comes
+ * up underneath the tray of blocks, which then floats over the dimmed page
+ * looking like part of the dialog. This puts a dialog above everything the
+ * canvas can raise.
+ */
+.modal {
+  --bulma-modal-z: 100001;
+}
+
+/* The generated file, to be read before it is taken: long lines scroll rather
+ * than wrap, since Lua that has been folded is Lua nobody can check. */
+.lua-export {
+  max-height: 26rem;
+  overflow: auto;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
 /* A history reads down the version numbers, so they and the dates beside them
  * take only the width they need and leave the rest to what was said. */
 .version-number {

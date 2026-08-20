@@ -39,6 +39,9 @@ const starError = ref('')
 const forking = ref(false)
 const forkError = ref('')
 
+/** The generated file, which is what the project is for. */
+const exporting = ref(false)
+
 useHead(() => ({ title: project.value?.name ?? 'Project' }))
 
 async function loadProject() {
@@ -229,6 +232,10 @@ function savedOn(version: ProjectVersion): string {
               Open editor
             </NuxtLink>
 
+            <button class="button is-light mr-3" title="See this project as a GearSwap file" @click="exporting = true">
+              Export Lua
+            </button>
+
             <button
               class="button is-light mr-3"
               :class="{ 'is-loading': forking }"
@@ -348,6 +355,12 @@ function savedOn(version: ProjectVersion): string {
             </p>
           </div>
         </div>
+        <LuaExport
+          v-if="exporting"
+          :project="project"
+          :tree="tree"
+          @close="exporting = false"
+        />
       </div>
     </div>
   </section>
