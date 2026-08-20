@@ -684,6 +684,12 @@ const codegenGearsets = computed(() =>
  * The width lasts as long as the page does. The canvas takes whatever is left
  * and resizes itself, since Blockly watches its host for exactly this.
  */
+/**
+ * Where the split was left, so it is where it was the next time. It is a
+ * preference about this screen rather than anything to do with the project, so
+ * it lives in the browser and travels with neither.
+ */
+const PREVIEW_WIDTH_KEY = 'gsl.lua_preview_width'
 const PREVIEW_DEFAULT_WIDTH = 416
 const PREVIEW_MIN_WIDTH = 288
 /** What the canvas keeps for itself, however far the handle is dragged. */
@@ -706,11 +712,12 @@ function widthWithin(wanted: number): number {
 
   // What the handle and the gaps either side of it take is measured rather
   // than assumed, so the canvas keeps the width it is promised whatever the
-  // stylesheet says those are.
-  const pane = row.querySelector<HTMLElement>('.flow-preview')
-  const canvas = row.querySelector<HTMLElement>('.flow-with-preview-canvas')
-  const gutter =
-    pane && canvas ? Math.max(0, row.clientWidth - pane.offsetWidth - canvas.offsetWidth) : 0
+  // stylesheet says those are. The handle and the gap are measured directly
+  // rather than by subtracting the two panes, which would read whatever width
+  // the layout happens to be showing mid-change.
+  const handle = row.querySelector<HTMLElement>('.flow-split-handle')
+  const gap = Number.parseFloat(getComputedStyle(row).columnGap) || 0
+  const gutter = (handle?.offsetWidth ?? 0) + gap * 2
 
   const most = Math.max(PREVIEW_MIN_WIDTH, row.clientWidth - CANVAS_MIN_WIDTH - gutter)
   return Math.min(Math.max(wanted, PREVIEW_MIN_WIDTH), most)
@@ -734,11 +741,38 @@ function resize(event: PointerEvent) {
 function endResize(event: PointerEvent) {
   resizing.value = false
   ;(event.currentTarget as HTMLElement).releasePointerCapture(event.pointerId)
+  rememberPreviewWidth()
 }
 
 function nudgePreview(by: number) {
   previewWidth.value = widthWithin(previewWidth.value + by)
+  rememberPreviewWidth()
 }
+
+function rememberPreviewWidth() {
+  if (import.meta.client) {
+    localStorage.setItem(PREVIEW_WIDTH_KEY, String(previewWidth.value))
+  }
+}
+
+onMounted(() => {
+  const stored = Number(localStorage.getItem(PREVIEW_WIDTH_KEY))
+  if (Number.isFinite(stored) && stored > 0) {
+    // Only the floor is applied here: the pane is not on screen yet, so there
+    // is nothing to measure the ceiling against.
+    previewWidth.value = Math.max(PREVIEW_MIN_WIDTH, stored)
+  }
+})
+
+// A window narrower than the one the width was saved from cannot honour it,
+// so the split is brought back inside the room there is when the pane opens.
+watch(previewing, async (open) => {
+  if (!open) {
+    return
+  }
+  await nextTick()
+  previewWidth.value = widthWithin(previewWidth.value)
+})
 
 const preview = computed(() => {
   if (!project.value) {
