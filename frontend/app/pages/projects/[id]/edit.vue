@@ -673,6 +673,73 @@ const codegenGearsets = computed(() =>
   })),
 )
 
+/**
+ * How wide the preview is, in pixels, and the drag that changes it.
+ *
+ * A preview is read alongside the thing it describes, and how much room each
+ * of them deserves depends on what is being worked on — a long registration
+ * wants the canvas, a long generated file wants the pane. So the edge between
+ * them is a handle: drag it, or move it with the arrow keys when it has focus.
+ *
+ * The width lasts as long as the page does. The canvas takes whatever is left
+ * and resizes itself, since Blockly watches its host for exactly this.
+ */
+const PREVIEW_DEFAULT_WIDTH = 416
+const PREVIEW_MIN_WIDTH = 288
+/** What the canvas keeps for itself, however far the handle is dragged. */
+const CANVAS_MIN_WIDTH = 384
+/** How far one press of an arrow key moves the edge. */
+const PREVIEW_KEY_STEP = 32
+
+const previewWidth = ref(PREVIEW_DEFAULT_WIDTH)
+const splitRow = useTemplateRef<HTMLElement>('splitRow')
+const resizing = ref(false)
+
+let dragStartX = 0
+let dragStartWidth = 0
+
+function widthWithin(wanted: number): number {
+  const row = splitRow.value
+  if (!row) {
+    return Math.max(wanted, PREVIEW_MIN_WIDTH)
+  }
+
+  // What the handle and the gaps either side of it take is measured rather
+  // than assumed, so the canvas keeps the width it is promised whatever the
+  // stylesheet says those are.
+  const pane = row.querySelector<HTMLElement>('.flow-preview')
+  const canvas = row.querySelector<HTMLElement>('.flow-with-preview-canvas')
+  const gutter =
+    pane && canvas ? Math.max(0, row.clientWidth - pane.offsetWidth - canvas.offsetWidth) : 0
+
+  const most = Math.max(PREVIEW_MIN_WIDTH, row.clientWidth - CANVAS_MIN_WIDTH - gutter)
+  return Math.min(Math.max(wanted, PREVIEW_MIN_WIDTH), most)
+}
+
+function startResize(event: PointerEvent) {
+  resizing.value = true
+  dragStartX = event.clientX
+  dragStartWidth = previewWidth.value
+  ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+}
+
+function resize(event: PointerEvent) {
+  if (!resizing.value) {
+    return
+  }
+  // The handle is to the left of the pane, so dragging left widens it.
+  previewWidth.value = widthWithin(dragStartWidth - (event.clientX - dragStartX))
+}
+
+function endResize(event: PointerEvent) {
+  resizing.value = false
+  ;(event.currentTarget as HTMLElement).releasePointerCapture(event.pointerId)
+}
+
+function nudgePreview(by: number) {
+  previewWidth.value = widthWithin(previewWidth.value + by)
+}
+
 const preview = computed(() => {
   if (!project.value) {
     return ''
@@ -1055,7 +1122,7 @@ function markSaved() {
 
         <!-- ------------------------------------------------------- flow -- -->
         <div v-show="tab === 'flow'" class="flow-tab">
-          <div class="flow-with-preview">
+          <div ref="splitRow" class="flow-with-preview" :class="{ 'is-resizing': resizing }">
             <div class="flow-with-preview-canvas">
               <FlowCanvas
                 :model-value="tree"
@@ -1064,7 +1131,26 @@ function markSaved() {
               />
             </div>
 
-            <aside v-if="previewing" class="flow-preview">
+            <div
+              v-if="previewing"
+              class="flow-split-handle"
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize the Lua preview"
+              tabindex="0"
+              @pointerdown.prevent="startResize"
+              @pointermove="resize"
+              @pointerup="endResize"
+              @pointercancel="endResize"
+              @keydown.left.prevent="nudgePreview(PREVIEW_KEY_STEP)"
+              @keydown.right.prevent="nudgePreview(-PREVIEW_KEY_STEP)"
+            />
+
+            <aside
+              v-if="previewing"
+              class="flow-preview"
+              :style="{ flexBasis: `${previewWidth}px`, maxWidth: `${previewWidth}px` }"
+            >
               <p class="is-size-7 has-text-grey mb-2">
                 Lua, as the flow stands. Unsaved edits included.
               </p>

@@ -248,6 +248,33 @@
   flex-direction: column;
 }
 
+/*
+ * The edge between the two, which is also the handle for moving it. It is a
+ * hair wide and a hand tall, so it takes no room from either side while still
+ * being something to grab.
+ */
+.flow-split-handle {
+  flex: 0 0 0.5rem;
+  align-self: stretch;
+  border-radius: var(--bulma-radius-small);
+  background: var(--bulma-border-weak);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.flow-split-handle:hover,
+.flow-split-handle:focus-visible {
+  background: var(--bulma-link);
+  outline: none;
+}
+
+/* A drag that leaves the handle is still a drag: nothing else takes the
+ * cursor, and nothing selects text on the way past. */
+.flow-with-preview.is-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
 /* The preview fills the height the canvas has, rather than the page. */
 .flow-preview .lua-export {
   flex: 1 1 auto;
@@ -259,6 +286,16 @@
 @media (max-width: 68rem) {
   .flow-with-preview {
     flex-direction: column;
+  }
+
+  /* Stacked, there is no edge between them to drag. */
+  .flow-split-handle {
+    display: none;
+  }
+
+  .flow-preview {
+    flex-basis: auto !important;
+    max-width: none !important;
   }
 
   .flow-preview {
