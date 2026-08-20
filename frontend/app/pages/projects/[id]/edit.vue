@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { errorMessage, type Mode, type NamedGearset, type Project } from '~/api/client'
+import { generateLua } from '~/lib/codegen'
 import {
   emptyTree,
   newId,
@@ -642,6 +643,54 @@ const changeReason = ref('')
  */
 const exporting = ref(false)
 
+/**
+ * The Lua beside the canvas, updating as the flow is drawn.
+ *
+ * The dialog answers "what would I be downloading"; the pane answers "what
+ * does this block do", which is a question asked while dragging rather than
+ * after. Both read the same generated file, from the drafts on screen rather
+ * than from what the server last heard about.
+ */
+const previewing = ref(false)
+
+const codegenModes = computed(() =>
+  modes.value.map((mode) => ({
+    name: mode.name.trim(),
+    description: mode.description.trim() || undefined,
+    kind: mode.kind,
+    values: mode.kind === 'cycle' ? splitValues(mode.values) : [],
+    initial_value: mode.initialValue.trim() || undefined,
+    shortcut: mode.shortcut.trim() || undefined,
+    gearset_mappings: mappingsFor(mode),
+  })),
+)
+
+const codegenGearsets = computed(() =>
+  gearsets.value.map((gearset) => ({
+    name: gearset.name.trim(),
+    description: gearset.description.trim() || undefined,
+    slots: gearset.slots,
+  })),
+)
+
+const preview = computed(() => {
+  if (!project.value) {
+    return ''
+  }
+  return generateLua({
+    project: {
+      name: project.value.name,
+      description: project.value.description,
+      job: project.value.job,
+      version: project.value.version,
+      framework: project.value.framework,
+    },
+    tree: trimTree(tree.value),
+    modes: codegenModes.value,
+    gearsets: codegenGearsets.value,
+  })
+})
+
 /** What the API accepts, so the box stops where the server would. */
 const MAX_CHANGE_REASON = 500
 
@@ -896,12 +945,23 @@ function markSaved() {
           {{ saveError }}
         </div>
 
-        <div class="tabs is-boxed">
-          <ul>
-            <li v-for="entry in TABS" :key="entry.value" :class="{ 'is-active': tab === entry.value }">
-              <a @click.prevent="tab = entry.value">{{ entry.label }}</a>
-            </li>
-          </ul>
+        <div class="is-flex is-align-items-flex-end is-justify-content-space-between">
+          <div class="tabs is-boxed mb-0 is-flex-grow-1">
+            <ul>
+              <li v-for="entry in TABS" :key="entry.value" :class="{ 'is-active': tab === entry.value }">
+                <a @click.prevent="tab = entry.value">{{ entry.label }}</a>
+              </li>
+            </ul>
+          </div>
+
+          <button
+            v-if="tab === 'flow'"
+            class="button is-small is-light mb-3 ml-3"
+            :aria-pressed="previewing"
+            @click="previewing = !previewing"
+          >
+            {{ previewing ? 'Hide Lua' : 'Show Lua' }}
+          </button>
         </div>
 
         <!-- ---------------------------------------------------- general -- -->
@@ -995,11 +1055,22 @@ function markSaved() {
 
         <!-- ------------------------------------------------------- flow -- -->
         <div v-show="tab === 'flow'" class="flow-tab">
-          <FlowCanvas
-            :model-value="tree"
-            :readonly="!isOwner"
-            @update:model-value="tree = $event"
-          />
+          <div class="flow-with-preview">
+            <div class="flow-with-preview-canvas">
+              <FlowCanvas
+                :model-value="tree"
+                :readonly="!isOwner"
+                @update:model-value="tree = $event"
+              />
+            </div>
+
+            <aside v-if="previewing" class="flow-preview">
+              <p class="is-size-7 has-text-grey mb-2">
+                Lua, as the flow stands. Unsaved edits included.
+              </p>
+              <pre class="lua-export"><code>{{ preview }}</code></pre>
+            </aside>
+          </div>
         </div>
 
         <!-- ------------------------------------------------------ modes -- -->
@@ -1330,6 +1401,8 @@ function markSaved() {
           v-if="exporting"
           :project="project"
           :tree="tree"
+          :modes="codegenModes"
+          :gearsets="codegenGearsets"
           @close="exporting = false"
         />
 

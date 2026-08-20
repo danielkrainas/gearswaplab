@@ -225,6 +225,53 @@
 }
 
 /*
+ * The canvas and the Lua it makes, side by side. The canvas takes what is
+ * left, since it is the thing being worked in; the preview is a column wide
+ * enough for a line of gear and no wider.
+ */
+.flow-with-preview {
+  display: flex;
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.flow-with-preview-canvas {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.flow-preview {
+  flex: 0 0 26rem;
+  max-width: 26rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The preview fills the height the canvas has, rather than the page. */
+.flow-preview .lua-export {
+  flex: 1 1 auto;
+  max-height: none;
+  margin-bottom: 0;
+}
+
+/* Under a narrow window the two stack, and the canvas keeps its own height. */
+@media (max-width: 68rem) {
+  .flow-with-preview {
+    flex-direction: column;
+  }
+
+  .flow-preview {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+
+  .flow-preview .lua-export {
+    max-height: 24rem;
+  }
+}
+
+/*
  * The flow canvas. Blockly draws itself into the host and needs a real size to
  * measure, so the host is given one rather than growing with its contents.
  */

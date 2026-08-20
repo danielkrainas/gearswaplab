@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { errorMessage, type Project } from '~/api/client'
-import { generateLua, luaFileName } from '~/lib/codegen'
+import {
+  generateLua,
+  luaFileName,
+  type CodegenGearset,
+  type CodegenMode,
+} from '~/lib/codegen'
 import { normalizeTree, type CompositionTree } from '~/lib/tree'
 
 /**
@@ -18,6 +23,14 @@ const props = defineProps<{
   project: Project
   /** The tree as the page holds it, which on the editor is what is on screen. */
   tree: CompositionTree
+  /**
+   * The modes and gear sets as the page holds them. The editor has both in
+   * hand, including edits nobody has saved, and what it is showing is what it
+   * should be exporting; a page that has neither leaves them out and they are
+   * read from the server instead.
+   */
+  modes?: CodegenMode[]
+  gearsets?: CodegenGearset[]
 }>()
 
 const emit = defineEmits<{ close: [] }>()
@@ -32,22 +45,30 @@ const copied = ref(false)
 const fileName = computed(() => luaFileName(props.project))
 
 onMounted(async () => {
-  const [modes, gearsets] = await Promise.all([
-    api.GET('/projects/{projectId}/modes', {
-      params: { path: { projectId: props.project.id } },
-    }),
-    api.GET('/projects/{projectId}/gearsets', {
-      params: { path: { projectId: props.project.id } },
-    }),
-  ])
+  let modes: CodegenMode[] = props.modes ?? []
+  let gearsets: CodegenGearset[] = props.gearsets ?? []
 
-  if (modes.error || gearsets.error) {
-    state.value = 'error'
-    error.value = errorMessage(
-      modes.error ?? gearsets.error,
-      'Could not read everything this project needs',
-    )
-    return
+  if (!props.modes || !props.gearsets) {
+    const [loadedModes, loadedGearsets] = await Promise.all([
+      api.GET('/projects/{projectId}/modes', {
+        params: { path: { projectId: props.project.id } },
+      }),
+      api.GET('/projects/{projectId}/gearsets', {
+        params: { path: { projectId: props.project.id } },
+      }),
+    ])
+
+    if (loadedModes.error || loadedGearsets.error) {
+      state.value = 'error'
+      error.value = errorMessage(
+        loadedModes.error ?? loadedGearsets.error,
+        'Could not read everything this project needs',
+      )
+      return
+    }
+
+    modes = props.modes ?? loadedModes.data ?? []
+    gearsets = props.gearsets ?? loadedGearsets.data ?? []
   }
 
   lua.value = generateLua({
@@ -61,8 +82,8 @@ onMounted(async () => {
     // The tree the page is holding, normalized the same way it was on the way
     // in: what is generated is what is on screen.
     tree: normalizeTree(props.tree),
-    modes: modes.data ?? [],
-    gearsets: gearsets.data ?? [],
+    modes,
+    gearsets,
   })
   state.value = 'ok'
 })
