@@ -9,6 +9,13 @@
   --bulma-primary-s: 62%;
   --bulma-primary-l: 55%;
 
+  /*
+   * What sits on top of the brand purple. Bulma works this out from the
+   * colour's lightness and lands on near-black, which fights the purple at
+   * every size; white is what actually reads on it.
+   */
+  --bulma-primary-invert-l: 100%;
+
   --bulma-link-h: 265deg;
   --bulma-link-s: 62%;
   --bulma-link-l: 55%;
