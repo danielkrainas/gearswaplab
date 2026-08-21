@@ -21,6 +21,12 @@ import {
  * no separate "and combine" block here: stacking is the combine. The tree
  * still has one, and two stacked blocks become it.
  *
+ * Not everything that stacks is gear, though. A mode switch stacks its
+ * branches and a choose stacks its options, and those blocks go nowhere else:
+ * a branch belongs to the switch above it and nothing else takes one. So they
+ * are drawn with their own notches — a point for a branch, a tab for an option
+ * — and a socket that wants one does not look like anywhere gear goes.
+ *
  * A condition plugs in. It is a hexagon, and the slots that take one are
  * hexagonal holes, so a condition cannot be dropped where gear belongs and a
  * slot that wants one says so by its shape rather than by the reader knowing
@@ -39,8 +45,12 @@ import {
  */
 const GEAR = 'Gear'
 const CONDITION = ['Condition', 'Boolean']
-const BRANCH = 'Branch'
-const OPTION = 'Option'
+/**
+ * The two stacking lists that are not gear. They are exported because the
+ * renderer draws their notches differently, and it reads the same checks.
+ */
+export const BRANCH = 'Branch'
+export const OPTION = 'Option'
 
 const COLOURS = {
   registration: 265,
@@ -195,7 +205,7 @@ export function defineBlocks(Blockly: typeof BlocklyType, onEditGear: (blockId: 
       type: 'gsl_mode_switch',
       message0: 'switch on mode %1',
       args0: [{ type: 'field_input', name: 'MODE', text: '' }],
-      message1: '%1',
+      message1: 'a branch for each value %1',
       args1: [{ type: 'input_statement', name: 'BRANCHES', check: BRANCH }],
       previousStatement: GEAR,
       nextStatement: GEAR,
@@ -211,6 +221,7 @@ export function defineBlocks(Blockly: typeof BlocklyType, onEditGear: (blockId: 
       previousStatement: BRANCH,
       nextStatement: BRANCH,
       colour: COLOURS.mode,
+      tooltip: 'One value of a mode, and what to wear for it. Goes in a mode switch.',
     },
     {
       type: 'gsl_when',
@@ -229,7 +240,7 @@ export function defineBlocks(Blockly: typeof BlocklyType, onEditGear: (blockId: 
     {
       type: 'gsl_choose_first',
       message0: 'choose the first that applies',
-      message1: '%1',
+      message1: 'from these options %1',
       args1: [{ type: 'input_statement', name: 'OPTIONS', check: OPTION }],
       previousStatement: GEAR,
       nextStatement: GEAR,
@@ -239,7 +250,7 @@ export function defineBlocks(Blockly: typeof BlocklyType, onEditGear: (blockId: 
     {
       type: 'gsl_choose_all',
       message0: 'choose every one that applies',
-      message1: '%1',
+      message1: 'from these options %1',
       args1: [{ type: 'input_statement', name: 'OPTIONS', check: OPTION }],
       previousStatement: GEAR,
       nextStatement: GEAR,
@@ -257,6 +268,7 @@ export function defineBlocks(Blockly: typeof BlocklyType, onEditGear: (blockId: 
       previousStatement: OPTION,
       nextStatement: OPTION,
       colour: COLOURS.choose,
+      tooltip: 'Gear and when it applies. Goes in a choose block.',
     },
     {
       type: 'gsl_empty',
@@ -454,11 +466,23 @@ export const TOOLBOX = {
       contents: [
         { kind: 'block', type: 'gsl_gearset' },
         { kind: 'block', type: 'gsl_named_gearset' },
-        { kind: 'block', type: 'gsl_mode_switch' },
+        {
+          kind: 'block',
+          type: 'gsl_mode_switch',
+          inputs: { BRANCHES: { block: { type: 'gsl_mode_branch' } } },
+        },
         { kind: 'block', type: 'gsl_mode_branch' },
         { kind: 'block', type: 'gsl_when' },
-        { kind: 'block', type: 'gsl_choose_first' },
-        { kind: 'block', type: 'gsl_choose_all' },
+        {
+          kind: 'block',
+          type: 'gsl_choose_first',
+          inputs: { OPTIONS: { block: { type: 'gsl_option' } } },
+        },
+        {
+          kind: 'block',
+          type: 'gsl_choose_all',
+          inputs: { OPTIONS: { block: { type: 'gsl_option' } } },
+        },
         { kind: 'block', type: 'gsl_option' },
         { kind: 'block', type: 'gsl_empty' },
       ],

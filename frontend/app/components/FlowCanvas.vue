@@ -176,24 +176,28 @@ function load(document: CanvasDocument) {
 }
 
 onMounted(async () => {
-  const [blockly, { defineBlocks, TOOLBOX, GEAR_TOOLBOX }] = await Promise.all([
-    import('blockly'),
-    import('~/lib/blockly/blocks'),
-  ])
+  const [blockly, { defineBlocks, TOOLBOX, GEAR_TOOLBOX }, { RENDERER, registerRenderer }] =
+    await Promise.all([
+      import('blockly'),
+      import('~/lib/blockly/blocks'),
+      import('~/lib/blockly/renderer'),
+    ])
 
   Blockly = blockly
   defineBlocks(blockly, editGear)
+  registerRenderer(blockly)
 
   workspace = blockly.inject(host.value!, {
     // Nothing to drag in when the canvas is there to be read, so the toolbox
     // would be a column of blocks that go nowhere. A gear set has no
     // registrations to offer either: it is what a registration wears.
     ...(props.readonly ? {} : { toolbox: editingFlow.value ? TOOLBOX : GEAR_TOOLBOX }),
-    // Zelos is the renderer that draws a connection's shape from what it
-    // accepts, which is what makes a condition a hexagon and the hole it goes
-    // in hexagonal. The rest of its look — chunky, Scratch-like — is the one
+    // Zelos with our notches: a renderer that draws every connection from
+    // what it accepts, which is what makes a condition a hexagon, the hole it
+    // goes in hexagonal, and a mode switch's branches something you can see
+    // are not gear. The rest of its look — chunky, Scratch-like — is the one
     // the design asked for anyway.
-    renderer: 'zelos',
+    renderer: RENDERER,
     readOnly: props.readonly,
     trashcan: true,
     zoom: { controls: true, wheel: true, startScale: 0.75, minScale: 0.3, maxScale: 2 },
