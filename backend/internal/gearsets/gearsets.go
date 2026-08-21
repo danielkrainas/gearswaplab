@@ -37,12 +37,9 @@ var (
 
 // Bounds, mirroring the OpenAPI schema and leaving room for a full set.
 const (
-	MaxNameLength     = 120
-	MaxSlots          = 32
-	MaxItemNameLength = 120
-	MaxAugments       = 16
-	MaxTags           = 16
-	MaxTagLength      = 32
+	MaxNameLength = 120
+	MaxTags       = 16
+	MaxTagLength  = 32
 
 	DefaultPageSize = 25
 	MaxPageSize     = 100
@@ -72,7 +69,10 @@ type Input struct {
 	Name        string
 	Description *string
 	Tags        []string
-	Slots       map[string]any
+	// Gear is what the set is: a gear expression, whose shape belongs to the
+	// framework target rather than to this service. It is checked for being a
+	// document and stored as it arrives, the same way a project's tree is.
+	Gear map[string]any
 }
 
 // ListInput selects a page of the caller's library.
@@ -204,7 +204,7 @@ func (s *Service) Update(ctx context.Context, viewerID, id uuid.UUID, in Input) 
 		Name:        normalized.Name,
 		Description: normalized.Description,
 		Tags:        normalized.Tags,
-		Slots:       normalized.Slots,
+		Gear:        normalized.Gear,
 	})
 	switch {
 	case errors.Is(err, store.ErrNotFound):
@@ -289,12 +289,12 @@ func normalize(in Input) (*store.NewGearset, error) {
 	if err != nil {
 		return nil, err
 	}
-	slots, err := normalizeSlots(in.Slots)
-	if err != nil {
-		return nil, err
+	gear := in.Gear
+	if gear == nil {
+		gear = map[string]any{}
 	}
 
-	gearset := &store.NewGearset{Name: name, Tags: tags, Slots: slots}
+	gearset := &store.NewGearset{Name: name, Tags: tags, Gear: gear}
 	if description := in.Description; description != nil {
 		if trimmed := strings.TrimSpace(*description); trimmed != "" {
 			gearset.Description = &trimmed
@@ -322,64 +322,6 @@ func normalizeTags(raw []string) ([]string, error) {
 		}
 	}
 	return tags, nil
-}
-
-// normalizeSlots checks the slot map is what the API describes: slot names
-// mapped to items that at least have a name. The document is stored as it
-// arrives otherwise — extra fields belong to the framework target, not here.
-func normalizeSlots(raw map[string]any) (map[string]any, error) {
-	if len(raw) > MaxSlots {
-		return nil, fmt.Errorf("%w: a gearset fills at most %d slots", ErrInvalid, MaxSlots)
-	}
-
-	slots := map[string]any{}
-	for slot, value := range raw {
-		name := strings.TrimSpace(slot)
-		if name == "" {
-			return nil, fmt.Errorf("%w: a slot name cannot be blank", ErrInvalid)
-		}
-
-		item, err := normalizeItem(name, value)
-		if err != nil {
-			return nil, err
-		}
-		slots[name] = item
-	}
-	return slots, nil
-}
-
-func normalizeItem(slot string, value any) (map[string]any, error) {
-	item, ok := value.(map[string]any)
-	if !ok {
-		return nil, fmt.Errorf("%w: %s must be an item object", ErrInvalid, slot)
-	}
-
-	name, _ := item["name"].(string)
-	name = strings.TrimSpace(name)
-	if name == "" || len(name) > MaxItemNameLength {
-		return nil, fmt.Errorf("%w: %s needs an item name of 1 to %d characters",
-			ErrInvalid, slot, MaxItemNameLength)
-	}
-
-	normalized := map[string]any{}
-	for key, field := range item {
-		normalized[key] = field
-	}
-	normalized["name"] = name
-
-	if augments, present := item["augments"]; present {
-		list, ok := augments.([]any)
-		if !ok || len(list) > MaxAugments {
-			return nil, fmt.Errorf("%w: %s has at most %d augments, as a list of strings",
-				ErrInvalid, slot, MaxAugments)
-		}
-		for _, augment := range list {
-			if _, ok := augment.(string); !ok {
-				return nil, fmt.Errorf("%w: an augment of %s is not text", ErrInvalid, slot)
-			}
-		}
-	}
-	return normalized, nil
 }
 
 func containsFold(values []string, want string) bool {

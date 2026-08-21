@@ -73,6 +73,34 @@ export function treeToWorkspace(tree: CompositionTree): WorkspaceState {
   }
 }
 
+/**
+ * One gear expression as a workspace, for editing a gear set rather than a
+ * flow.
+ *
+ * A gear set is the same thing a registration wears, so it is the same blocks
+ * — only without the registration above them. What is on the canvas is the
+ * whole set: a stack at the top level is a set laid over another, the way it
+ * is anywhere else.
+ */
+export function gearToWorkspace(gear: GearExpression | undefined): WorkspaceState {
+  const stack = gearToStack(gear)
+  return {
+    blocks: {
+      languageVersion: 0,
+      blocks: stack ? [{ ...stack, x: ORIGIN.x, y: ORIGIN.y }] : [],
+    },
+  }
+}
+
+/** Reads a gear set's canvas back. Nothing on it is a set that wears nothing. */
+export function workspaceToGear(state: WorkspaceState): GearExpression | undefined {
+  const blocks = state.blocks?.blocks ?? []
+  // Only the first stack is the set; anything else is a block someone left
+  // lying about, which the canvas says out loud rather than folding in.
+  const first = blocks[0]
+  return first ? stackToGear(first) : undefined
+}
+
 /** A note becomes the block's comment, which is where a note belongs. */
 function comment(text: string | undefined): Pick<BlockState, 'icons'> | Record<string, never> {
   if (!text) {

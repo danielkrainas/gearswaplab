@@ -4,9 +4,12 @@ import { generateLua } from '~/lib/codegen'
 import {
   emptyTree,
   newId,
+  normalizeGear,
   normalizeTree,
+  trimGear,
   trimTree,
   type CompositionTree,
+  type GearExpression,
   type SlotMap,
 } from '~/lib/tree'
 
@@ -402,7 +405,47 @@ interface GearsetDraft {
   serverId?: string
   name: string
   description: string
-  slots: SlotMap
+  /**
+   * What the set is. A plain set is the slots wrapped in the node that means
+   * "these slots", which is what the slot list edits; a set that carries its
+   * own conditions or lays other sets over itself holds those instead, and is
+   * edited as blocks.
+   */
+  gear?: GearExpression
+}
+
+/**
+ * The slots a set is built on, when it has a base to speak of: a plain set is
+ * its own base, and a stack is based on the set at the bottom of it. Anything
+ * else — a set that starts with a condition or a mode switch — has no one slot
+ * map to show, and the slot list says so rather than inventing one.
+ */
+function baseSlots(gear: GearExpression | undefined): SlotMap | null {
+  if (!gear) {
+    return {}
+  }
+  if (gear.kind === 'gearset') {
+    return gear.slots
+  }
+  if (gear.kind === 'combine') {
+    const first = gear.items[0]
+    return first && first.kind === 'gearset' ? first.slots : null
+  }
+  return null
+}
+
+/** Writes new slots back into the set's base, leaving everything else alone. */
+function withBaseSlots(gear: GearExpression | undefined, slots: SlotMap): GearExpression {
+  if (!gear || gear.kind === 'gearset') {
+    return { id: gear?.id ?? newId(), kind: 'gearset', description: gear?.description, slots }
+  }
+  if (gear.kind === 'combine') {
+    const [first, ...rest] = gear.items
+    if (first && first.kind === 'gearset') {
+      return { ...gear, items: [{ ...first, slots }, ...rest] }
+    }
+  }
+  return gear
 }
 
 const gearsets = ref<GearsetDraft[]>([])
@@ -450,12 +493,37 @@ const gearsetProblems = computed(() => {
   return [...new Set(problems)]
 })
 
+/**
+ * Which view of the set is open. A set is one document; the slot list edits
+ * the gear it is built on and the canvas edits the whole of it, so they are
+ * two ways of looking at the same thing rather than two things.
+ */
+const gearsetTab = ref<'slots' | 'gear'>('slots')
+
+const editingBaseSlots = computed(() =>
+  editingDraft.value ? baseSlots(editingDraft.value.gear) : {},
+)
+
+function setEditingBaseSlots(slots: SlotMap) {
+  const draft = editingDraft.value
+  if (!draft) {
+    return
+  }
+  updateGearset(editingIndex.value, { gear: withBaseSlots(draft.gear, slots) })
+}
+
 /** The same keeping and putting back the modes dialog does; see modeBeforeEdit. */
 const gearsetBeforeEdit = ref<GearsetDraft | null>(null)
 const gearsetIsNew = ref(false)
 
 function addGearset() {
-  const draft: GearsetDraft = { localId: newId(), name: '', description: '', slots: {} }
+  gearsetTab.value = 'slots'
+  const draft: GearsetDraft = {
+    localId: newId(),
+    name: '',
+    description: '',
+    gear: { id: newId(), kind: 'gearset', slots: {} },
+  }
   gearsets.value = [...gearsets.value, draft]
   gearsetBeforeEdit.value = null
   gearsetIsNew.value = true
@@ -463,6 +531,7 @@ function addGearset() {
 }
 
 function editGearset(localId: string) {
+  gearsetTab.value = 'slots'
   const gearset = gearsets.value.find((entry) => entry.localId === localId)
   gearsetBeforeEdit.value = gearset ? structuredClone(toRaw(gearset)) : null
   gearsetIsNew.value = false
@@ -507,8 +576,18 @@ function removeGearset(index: number) {
   gearsets.value = gearsets.value.filter((_, i) => i !== index)
 }
 
-function slotCount(gearset: GearsetDraft): number {
-  return Object.keys(gearset.slots).length
+/** How a set reads in the list: what it fills, or that it decides for itself. */
+function describeGearset(gearset: GearsetDraft): string {
+  const slots = baseSlots(gearset.gear)
+  if (slots === null) {
+    return 'conditional'
+  }
+
+  const count = Object.keys(slots).length
+  const filled = `${count} ${count === 1 ? 'slot' : 'slots'}`
+  // A set with more to it than its base says so, since the count alone would
+  // read as the whole of it.
+  return gearset.gear && gearset.gear.kind !== 'gearset' ? `${filled} · conditional` : filled
 }
 
 /* ----------------------------------------------------------------- load -- */
@@ -571,7 +650,7 @@ function gearsetDraftsFrom(loaded: NamedGearset[]): GearsetDraft[] {
     serverId: gearset.id,
     name: gearset.name,
     description: gearset.description ?? '',
-    slots: gearset.slots,
+    gear: normalizeGear(gearset.gear),
   }))
 }
 
@@ -669,7 +748,7 @@ const codegenGearsets = computed(() =>
   gearsets.value.map((gearset) => ({
     name: gearset.name.trim(),
     description: gearset.description.trim() || undefined,
-    slots: gearset.slots,
+    gear: gearset.gear,
   })),
 )
 
@@ -953,7 +1032,8 @@ async function saveGearsets(): Promise<boolean> {
   for (const gearset of gearsets.value) {
     const body = {
       name: gearset.name.trim(),
-      slots: gearset.slots,
+      gear: (trimGear(gearset.gear) ?? { id: newId(), kind: 'gearset', slots: {} }) as unknown as
+        Record<string, never>,
       ...(gearset.description.trim() ? { description: gearset.description.trim() } : {}),
     }
 
@@ -1161,7 +1241,7 @@ function markSaved() {
               <FlowCanvas
                 :model-value="tree"
                 :readonly="!isOwner"
-                @update:model-value="tree = $event"
+                @update:model-value="tree = $event as CompositionTree"
               />
             </div>
 
@@ -1440,7 +1520,7 @@ function markSaved() {
                   </div>
 
                   <span class="tag is-light">
-                    {{ slotCount(gearset) }} {{ slotCount(gearset) === 1 ? 'slot' : 'slots' }}
+                    {{ describeGearset(gearset) }}
                   </span>
 
                   <div class="buttons are-small mb-0">
@@ -1467,6 +1547,7 @@ function markSaved() {
           <EditorDialog
             v-if="editingDraft"
             :title="editingDraft.name.trim() || 'New gear set'"
+            roomy
             @done="keepGearsetEdits"
             @cancel="discardGearsetEdits"
           >
@@ -1506,14 +1587,46 @@ function markSaved() {
             </div>
 
             <!--
-              The gear itself, under the two fields that name it. The dialog
-              takes plain content, so the editor is placed here rather than
-              being something the dialog knows how to render.
+              What the set is, in two views of the one document: the slot list
+              for the gear it is built on, and the canvas for the conditions
+              and overlays it carries. The dialog takes plain content, so both
+              are placed here rather than being something it knows about.
             -->
-            <GearSlotEditor
-              :model-value="editingDraft.slots"
-              @update:model-value="updateGearset(editingIndex, { slots: $event })"
-            />
+            <!--
+              A toggle rather than another row of tabs: the slot editor has
+              tabs of its own for how to type a set in, and two rows of them
+              both starting with "Slots" reads as one thing twice.
+            -->
+            <div class="tabs is-toggle is-small is-centered mb-4">
+              <ul>
+                <li :class="{ 'is-active': gearsetTab === 'slots' }">
+                  <a @click.prevent="gearsetTab = 'slots'">Slots</a>
+                </li>
+                <li :class="{ 'is-active': gearsetTab === 'gear' }">
+                  <a @click.prevent="gearsetTab = 'gear'">Conditions and overlays</a>
+                </li>
+              </ul>
+            </div>
+
+            <div v-show="gearsetTab === 'slots'">
+              <GearSlotEditor
+                v-if="editingBaseSlots !== null"
+                :model-value="editingBaseSlots"
+                @update:model-value="setEditingBaseSlots($event)"
+              />
+              <p v-else class="has-text-grey">
+                This set decides its own gear on the other tab, so there is no one slot list to
+                show. A set built on a base has its slots here.
+              </p>
+            </div>
+
+            <div v-show="gearsetTab === 'gear'" class="gearset-canvas">
+              <FlowCanvas
+                kind="gear"
+                :model-value="editingDraft.gear"
+                @update:model-value="updateGearset(editingIndex, { gear: $event as GearExpression })"
+              />
+            </div>
           </EditorDialog>
         </div>
 

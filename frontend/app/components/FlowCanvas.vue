@@ -2,8 +2,17 @@
 import type * as BlocklyType from 'blockly'
 
 import { describeSlots } from '~/lib/blockly/blocks'
-import { treeToWorkspace, workspaceToTree } from '~/lib/blockly/convert'
-import type { CompositionTree, SlotMap } from '~/lib/tree'
+import {
+  gearToWorkspace,
+  treeToWorkspace,
+  workspaceToGear,
+  workspaceToTree,
+} from '~/lib/blockly/convert'
+import { type CompositionTree, type GearExpression, type SlotMap } from '~/lib/tree'
+
+/** What a canvas can hold: a whole flow, or the gear one set is. */
+type CanvasKind = 'flow' | 'gear'
+type CanvasDocument = CompositionTree | GearExpression | undefined
 
 /**
  * The flow, as blocks you drag.
@@ -17,13 +26,39 @@ import type { CompositionTree, SlotMap } from '~/lib/tree'
  * Blockly is a browser library and a large one, so it is loaded when this
  * component mounts rather than with the page.
  */
-const props = defineProps<{
-  modelValue: CompositionTree
-  /** A read-only canvas, for someone who does not own the project. */
-  readonly?: boolean
-}>()
+/**
+ * Two documents are drawn with the same blocks, because they are the same
+ * language: a flow, which is registrations and what each one wears, and a
+ * gear set, which is only the wearing. Which one this canvas holds decides
+ * what goes in the toolbox, what a loose block means, and how what is drawn
+ * is read back — and nothing else.
+ */
+const props = withDefaults(
+  defineProps<{
+    modelValue: CanvasDocument
+    kind?: CanvasKind
+    /** A read-only canvas, for someone who does not own the project. */
+    readonly?: boolean
+  }>(),
+  { kind: 'flow' },
+)
 
-const emit = defineEmits<{ 'update:modelValue': [CompositionTree] }>()
+const emit = defineEmits<{ 'update:modelValue': [CanvasDocument] }>()
+
+const editingFlow = computed(() => props.kind === 'flow')
+
+/**
+ * Whether to say how to start. Only worth saying to someone who can act on
+ * it, and only while there is nothing on the canvas to read instead.
+ */
+const showHint = computed(() => {
+  if (props.readonly) {
+    return false
+  }
+  return editingFlow.value
+    ? (props.modelValue as CompositionTree).registrations.length === 0
+    : props.modelValue === undefined
+})
 
 const host = ref<HTMLDivElement | null>(null)
 
@@ -91,18 +126,23 @@ function applyGear(slots: SlotMap) {
  */
 const strays = ref(0)
 
-/** Reads the workspace back out as a tree. */
+/** Reads the workspace back out as whichever document it holds. */
 function emitTree() {
   if (!Blockly || !workspace || loading) {
     return
   }
 
   const state = Blockly.serialization.workspaces.save(workspace)
-  strays.value = (state.blocks?.blocks ?? []).filter(
-    (block: { type: string }) => block.type !== 'gsl_registration',
-  ).length
+  const blocks = state.blocks?.blocks ?? []
 
-  emit('update:modelValue', workspaceToTree(state))
+  // What counts as loose differs: in a flow it is anything not under a
+  // registration, and in a gear set it is anything not part of the one stack
+  // that is the set.
+  strays.value = editingFlow.value
+    ? blocks.filter((block: { type: string }) => block.type !== 'gsl_registration').length
+    : Math.max(0, blocks.length - 1)
+
+  emit('update:modelValue', editingFlow.value ? workspaceToTree(state) : workspaceToGear(state))
 }
 
 /**
@@ -116,22 +156,27 @@ function onWorkspaceChange(event: BlocklyType.Events.Abstract) {
   emitTree()
 }
 
-/** Fills the workspace from a tree, without reporting it straight back. */
-function load(tree: CompositionTree) {
+/** Fills the workspace from a document, without reporting it straight back. */
+function load(document: CanvasDocument) {
   if (!Blockly || !workspace) {
     return
   }
 
   loading = true
   try {
-    Blockly.serialization.workspaces.load(treeToWorkspace(tree), workspace)
+    Blockly.serialization.workspaces.load(
+      props.kind === 'flow'
+        ? treeToWorkspace(document as CompositionTree)
+        : gearToWorkspace(document as GearExpression | undefined),
+      workspace,
+    )
   } finally {
     loading = false
   }
 }
 
 onMounted(async () => {
-  const [blockly, { defineBlocks, TOOLBOX }] = await Promise.all([
+  const [blockly, { defineBlocks, TOOLBOX, GEAR_TOOLBOX }] = await Promise.all([
     import('blockly'),
     import('~/lib/blockly/blocks'),
   ])
@@ -141,8 +186,9 @@ onMounted(async () => {
 
   workspace = blockly.inject(host.value!, {
     // Nothing to drag in when the canvas is there to be read, so the toolbox
-    // would be a column of blocks that go nowhere.
-    ...(props.readonly ? {} : { toolbox: TOOLBOX }),
+    // would be a column of blocks that go nowhere. A gear set has no
+    // registrations to offer either: it is what a registration wears.
+    ...(props.readonly ? {} : { toolbox: editingFlow.value ? TOOLBOX : GEAR_TOOLBOX }),
     // Zelos is the renderer that draws a connection's shape from what it
     // accepts, which is what makes a condition a hexagon and the hole it goes
     // in hexagonal. The rest of its look — chunky, Scratch-like — is the one
@@ -179,13 +225,14 @@ onBeforeUnmount(() => {
  */
 watch(
   () => props.modelValue,
-  (tree) => {
+  (document) => {
     if (!Blockly || !workspace) {
       return
     }
-    const current = workspaceToTree(Blockly.serialization.workspaces.save(workspace))
-    if (JSON.stringify(current) !== JSON.stringify(tree)) {
-      load(tree)
+    const state = Blockly.serialization.workspaces.save(workspace)
+    const current = editingFlow.value ? workspaceToTree(state) : workspaceToGear(state)
+    if (JSON.stringify(current) !== JSON.stringify(document)) {
+      load(document)
     }
   },
 )
@@ -197,14 +244,26 @@ watch(
 
     <!-- Only worth saying to someone who can act on it; a canvas with nothing
          on it is not shown to a reader in the first place. -->
-    <p v-if="!readonly && modelValue.registrations.length === 0" class="flow-canvas-hint">
-      Drag a <strong>Registration</strong> in from the left to start: it is the event you are
-      dressing for. Stack gear blocks under it, and stacked blocks layer over each other.
+    <p v-if="showHint" class="flow-canvas-hint">
+      <template v-if="editingFlow">
+        Drag a <strong>Registration</strong> in from the left to start: it is the event you are
+        dressing for. Stack gear blocks under it, and stacked blocks layer over each other.
+      </template>
+      <template v-else>
+        Drag a <strong>gear set</strong> in from the left to start. Stack more under it to lay
+        them over each other, and hang a condition off one to say when it applies.
+      </template>
     </p>
 
     <p v-if="strays > 0 && !readonly" class="help is-warning-dark mt-2">
-      {{ strays }} {{ strays === 1 ? 'block is' : 'blocks are' }} not under a registration, so
-      {{ strays === 1 ? 'it is' : 'they are' }} not part of the flow and will not be saved.
+      <template v-if="editingFlow">
+        {{ strays }} {{ strays === 1 ? 'block is' : 'blocks are' }} not under a registration, so
+        {{ strays === 1 ? 'it is' : 'they are' }} not part of the flow and will not be saved.
+      </template>
+      <template v-else>
+        {{ strays }} {{ strays === 1 ? 'block is' : 'blocks are' }} not part of the set — it is
+        the one stack that counts — so {{ strays === 1 ? 'it' : 'they' }} will not be saved.
+      </template>
     </p>
 
     <EditorDialog v-if="editingBlockId" title="Gear set" @done="keepGear" @cancel="discardGear">

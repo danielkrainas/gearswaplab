@@ -45,11 +45,15 @@ export interface CodegenMode {
   gearset_mappings?: Record<string, string>
 }
 
-/** A named gear set belonging to the project. */
+/**
+ * A named gear set belonging to the project. What it is, rather than only what
+ * it fills: a plain set is the node that means "these slots", and a set that
+ * carries its own conditions or overlays holds those instead.
+ */
 export interface CodegenGearset {
   name: string
   description?: string
-  slots: SlotMap
+  gear?: GearExpression
 }
 
 export interface CodegenInput {
@@ -189,7 +193,11 @@ function gearsetSection(gearsets: CodegenGearset[], names: LocalNames): string[]
     if (gearset.description) {
       lines.push(`-- ${gearset.description}`)
     }
-    lines.push(`local ${names.local(gearset.name)} = ${indentBlock(slotTable(gearset.slots))}`)
+    // A plain set is a table; one with logic is the expression that says when
+    // and what it lays over — the same expression the flow would have held,
+    // written once here instead.
+    const gear = gearset.gear ? expression(gearset.gear, names) : slotTable({})
+    lines.push(`local ${names.local(gearset.name)} = ${indentBlock(gear)}`)
   }
 
   lines.push('')

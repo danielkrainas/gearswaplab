@@ -180,7 +180,7 @@ func gearsetInput(body api.NamedGearsetInput) gearsets.Input {
 	in := gearsets.Input{
 		Name:        body.Name,
 		Description: body.Description,
-		Slots:       storeSlots(body.Slots),
+		Gear:        map[string]any(body.Gear),
 	}
 	if body.Tags != nil {
 		in.Tags = *body.Tags
@@ -204,7 +204,7 @@ func apiGearset(gearset *store.Gearset) api.NamedGearset {
 		Scope:       api.NamedGearsetScope(gearset.Scope()),
 		Name:        gearset.Name,
 		Description: gearset.Description,
-		Slots:       apiSlots(gearset.Slots),
+		Gear:        api.GearExpression(gearset.Gear),
 		CreatedAt:   gearset.CreatedAt,
 		UpdatedAt:   gearset.UpdatedAt,
 	}
@@ -213,63 +213,4 @@ func apiGearset(gearset *store.Gearset) api.NamedGearset {
 		body.Tags = &tags
 	}
 	return body
-}
-
-// storeSlots renders the wire form of a gear set as the JSON document the
-// store keeps. Slots are stored as a document rather than columns, so this is
-// the one place the two representations meet.
-func storeSlots(slots api.SlotMap) map[string]any {
-	out := make(map[string]any, len(slots))
-	for slot, item := range slots {
-		entry := map[string]any{"name": item.Name}
-		if item.Augments != nil {
-			augments := make([]any, 0, len(*item.Augments))
-			for _, augment := range *item.Augments {
-				augments = append(augments, augment)
-			}
-			entry["augments"] = augments
-		}
-		if item.Bag != nil {
-			entry["bag"] = *item.Bag
-		}
-		if item.Priority != nil {
-			entry["priority"] = *item.Priority
-		}
-		out[slot] = entry
-	}
-	return out
-}
-
-func apiSlots(slots map[string]any) api.SlotMap {
-	out := api.SlotMap{}
-	for slot, raw := range slots {
-		item, ok := raw.(map[string]any)
-		if !ok {
-			continue
-		}
-
-		gear := api.GearItem{}
-		gear.Name, _ = item["name"].(string)
-
-		if augments, ok := item["augments"].([]any); ok {
-			list := make([]string, 0, len(augments))
-			for _, augment := range augments {
-				if text, ok := augment.(string); ok {
-					list = append(list, text)
-				}
-			}
-			gear.Augments = &list
-		}
-		if bag, ok := item["bag"].(string); ok {
-			gear.Bag = &bag
-		}
-		// JSON numbers come back as float64 whichever way they went in.
-		if priority, ok := item["priority"].(float64); ok {
-			value := int(priority)
-			gear.Priority = &value
-		}
-
-		out[slot] = gear
-	}
-	return out
 }

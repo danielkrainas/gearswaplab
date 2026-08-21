@@ -11,16 +11,55 @@ import (
 )
 
 // cureSet is a gearset body with an augmented item in it, so the round trip
-// through the stored document is exercised rather than assumed.
+// through the stored document is exercised rather than assumed. A gear set is
+// a gear expression, and the plain case is the slots inside the node that
+// means "these slots".
 const cureSet = `{
 	"name":"cure",
 	"description":"Cure potency",
 	"tags":["healing"],
-	"slots":{
-		"head":{"name":"Vanya Hood"},
-		"body":{"name":"Councilor's Garb","augments":["Path: A","Cure potency +5%"]}
+	"gear":{
+		"id":"gear-1",
+		"kind":"gearset",
+		"slots":{
+			"head":{"name":"Vanya Hood"},
+			"body":{"name":"Councilor's Garb","augments":["Path: A","Cure potency +5%"]}
+		}
 	}
 }`
+
+// A set that carries its own condition, which is the point of holding an
+// expression rather than a slot map.
+const conditionalSet = `{
+	"name":"sird",
+	"gear":{
+		"id":"when-1",
+		"kind":"when",
+		"predicate":{"id":"p1","kind":"status","value":"Engaged"},
+		"then":{"id":"g1","kind":"gearset","slots":{"head":{"name":"Souv. Schaller +1"}}}
+	}
+}`
+
+// gearOf reads the stored document, which the API hands back as it was given.
+func gearOf(t *testing.T, gearset api.NamedGearset) map[string]any {
+	t.Helper()
+
+	if gearset.Gear == nil {
+		t.Fatal("the gear set came back without its gear")
+	}
+	return map[string]any(gearset.Gear)
+}
+
+// slotsOf digs the slot map out of a plain set.
+func slotsOf(t *testing.T, gearset api.NamedGearset) map[string]any {
+	t.Helper()
+
+	slots, ok := gearOf(t, gearset)["slots"].(map[string]any)
+	if !ok {
+		t.Fatalf("gear = %+v, want a plain set with slots", gearset.Gear)
+	}
+	return slots
+}
 
 func decodeGearset(t *testing.T, rec *httptest.ResponseRecorder) api.NamedGearset {
 	t.Helper()
@@ -74,15 +113,16 @@ func TestProjectGearsets(t *testing.T) {
 	}
 
 	t.Run("gear survives the round trip", func(t *testing.T) {
-		body, ok := created.Slots["body"]
+		body, ok := slotsOf(t, created)["body"].(map[string]any)
 		if !ok {
-			t.Fatalf("slots = %+v, want a body slot", created.Slots)
+			t.Fatalf("slots = %+v, want a body slot", slotsOf(t, created))
 		}
-		if body.Name != "Councilor's Garb" {
-			t.Errorf("body = %q", body.Name)
+		if body["name"] != "Councilor's Garb" {
+			t.Errorf("body = %v", body["name"])
 		}
-		if body.Augments == nil || len(*body.Augments) != 2 || (*body.Augments)[0] != "Path: A" {
-			t.Errorf("augments = %v, want both, in order", body.Augments)
+		augments, ok := body["augments"].([]any)
+		if !ok || len(augments) != 2 || augments[0] != "Path: A" {
+			t.Errorf("augments = %v, want both, in order", body["augments"])
 		}
 	})
 
@@ -105,7 +145,7 @@ func TestProjectGearsets(t *testing.T) {
 	// cannot hold two of them.
 	t.Run("names are unique within the project", func(t *testing.T) {
 		rec := doAuthed(t, h, http.MethodPost, path,
-			`{"name":"CURE","slots":{"head":{"name":"Another Hat"}}}`, tokens.AccessToken)
+			`{"name":"CURE","gear":{"id":"g","kind":"gearset","slots":{"head":{"name":"Another Hat"}}}}`, tokens.AccessToken)
 		if rec.Code != http.StatusConflict {
 			t.Fatalf("status = %d, want 409 (body %q)", rec.Code, rec.Body.String())
 		}
@@ -117,7 +157,7 @@ func TestProjectGearsets(t *testing.T) {
 	t.Run("the same name is free in another project", func(t *testing.T) {
 		other := createProject(t, h, tokens.AccessToken, "BLM", "")
 		rec := doAuthed(t, h, http.MethodPost, "/v1/projects/"+other.Id.String()+"/gearsets",
-			`{"name":"cure","slots":{"head":{"name":"Vanya Hood"}}}`, tokens.AccessToken)
+			`{"name":"cure","gear":{"id":"g","kind":"gearset","slots":{"head":{"name":"Vanya Hood"}}}}`, tokens.AccessToken)
 		if rec.Code != http.StatusCreated {
 			t.Fatalf("status = %d, want 201 (body %q)", rec.Code, rec.Body.String())
 		}
@@ -125,14 +165,14 @@ func TestProjectGearsets(t *testing.T) {
 
 	t.Run("editing writes the whole set", func(t *testing.T) {
 		rec := doAuthed(t, h, http.MethodPatch, "/v1/gearsets/"+created.Id.String(),
-			`{"name":"cure","slots":{"head":{"name":"Vanya Hood"}}}`, tokens.AccessToken)
+			`{"name":"cure","gear":{"id":"g","kind":"gearset","slots":{"head":{"name":"Vanya Hood"}}}}`, tokens.AccessToken)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status = %d, want 200 (body %q)", rec.Code, rec.Body.String())
 		}
 
 		updated := decodeGearset(t, rec)
-		if len(updated.Slots) != 1 {
-			t.Errorf("slots = %+v, want the set replaced rather than merged", updated.Slots)
+		if len(slotsOf(t, updated)) != 1 {
+			t.Errorf("slots = %+v, want the set replaced rather than merged", slotsOf(t, updated))
 		}
 		// A set edited down to no description has none, rather than keeping
 		// the old one: this is the set's new state, not a patch.
@@ -197,7 +237,7 @@ func TestLibraryGearsets(t *testing.T) {
 
 	t.Run("tags narrow the listing", func(t *testing.T) {
 		rec := doAuthed(t, h, http.MethodPost, "/v1/gearsets",
-			`{"name":"nuking","tags":["magic"],"slots":{"head":{"name":"Wicce Petasos"}}}`, tokens.AccessToken)
+			`{"name":"nuking","tags":["magic"],"gear":{"id":"g","kind":"gearset","slots":{"head":{"name":"Wicce Petasos"}}}}`, tokens.AccessToken)
 		if rec.Code != http.StatusCreated {
 			t.Fatalf("status = %d (body %q)", rec.Code, rec.Body.String())
 		}
@@ -211,7 +251,7 @@ func TestLibraryGearsets(t *testing.T) {
 
 	t.Run("names are unique within the library", func(t *testing.T) {
 		rec := doAuthed(t, h, http.MethodPost, "/v1/gearsets",
-			`{"name":"Cure","slots":{"head":{"name":"Vanya Hood"}}}`, tokens.AccessToken)
+			`{"name":"Cure","gear":{"id":"g","kind":"gearset","slots":{"head":{"name":"Vanya Hood"}}}}`, tokens.AccessToken)
 		if rec.Code != http.StatusConflict {
 			t.Fatalf("status = %d, want 409 (body %q)", rec.Code, rec.Body.String())
 		}
@@ -220,7 +260,7 @@ func TestLibraryGearsets(t *testing.T) {
 	// One account's library name says nothing about another's.
 	t.Run("but not across accounts", func(t *testing.T) {
 		rec := doAuthed(t, h, http.MethodPost, "/v1/gearsets",
-			`{"name":"cure","slots":{"head":{"name":"Vanya Hood"}}}`, stranger.AccessToken)
+			`{"name":"cure","gear":{"id":"g","kind":"gearset","slots":{"head":{"name":"Vanya Hood"}}}}`, stranger.AccessToken)
 		if rec.Code != http.StatusCreated {
 			t.Fatalf("status = %d, want 201 (body %q)", rec.Code, rec.Body.String())
 		}
@@ -232,7 +272,8 @@ func TestLibraryGearsetsPaginate(t *testing.T) {
 
 	const total = 5
 	for i := range total {
-		body := fmt.Sprintf(`{"name":"set %d","slots":{"head":{"name":"Hat"}}}`, i)
+		body := fmt.Sprintf(
+			`{"name":"set %d","gear":{"id":"g","kind":"gearset","slots":{"head":{"name":"Hat"}}}}`, i)
 		if rec := doAuthed(t, h, http.MethodPost, "/v1/gearsets", body, tokens.AccessToken); rec.Code != http.StatusCreated {
 			t.Fatalf("seed %d: status = %d (body %q)", i, rec.Code, rec.Body.String())
 		}
@@ -308,7 +349,7 @@ func TestProjectGearsetsFollowProjectVisibility(t *testing.T) {
 	// Visible is not editable: a reader can see it, so 403 hides nothing.
 	t.Run("but only the owner changes it", func(t *testing.T) {
 		rec := doAuthed(t, h, http.MethodPatch, "/v1/gearsets/"+shared.Id.String(),
-			`{"name":"stolen","slots":{}}`, stranger.AccessToken)
+			`{"name":"stolen","gear":{}}`, stranger.AccessToken)
 		if rec.Code != http.StatusForbidden {
 			t.Fatalf("patch: status = %d, want 403 (body %q)", rec.Code, rec.Body.String())
 		}
@@ -319,7 +360,7 @@ func TestProjectGearsetsFollowProjectVisibility(t *testing.T) {
 		}
 
 		rec = doAuthed(t, h, http.MethodPost, "/v1/projects/"+public.Id.String()+"/gearsets",
-			`{"name":"theirs","slots":{}}`, stranger.AccessToken)
+			`{"name":"theirs","gear":{}}`, stranger.AccessToken)
 		if rec.Code != http.StatusForbidden {
 			t.Errorf("create: status = %d, want 403", rec.Code)
 		}
@@ -331,7 +372,7 @@ func TestProjectGearsetsFollowProjectVisibility(t *testing.T) {
 			body   string
 		}{
 			"list":   {http.MethodGet, ""},
-			"create": {http.MethodPost, `{"name":"x","slots":{}}`},
+			"create": {http.MethodPost, `{"name":"x","gear":{}}`},
 		} {
 			rec := doAuthed(t, h, call.method, "/v1/projects/"+private.Id.String()+"/gearsets",
 				call.body, stranger.AccessToken)
@@ -342,13 +383,45 @@ func TestProjectGearsetsFollowProjectVisibility(t *testing.T) {
 	})
 }
 
+// The point of a set holding an expression: the logic travels with the set,
+// rather than being repeated in every project that references it.
+func TestGearsetCarriesItsOwnCondition(t *testing.T) {
+	h, tokens := registerTestUser(t, "conditional-gearset@example.com")
+	project := createProject(t, h, tokens.AccessToken, "WHM", "")
+
+	rec := doAuthed(t, h, http.MethodPost, "/v1/projects/"+project.Id.String()+"/gearsets",
+		conditionalSet, tokens.AccessToken)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("status = %d, want 201 (body %q)", rec.Code, rec.Body.String())
+	}
+
+	created := decodeGearset(t, rec)
+	gear := gearOf(t, created)
+	if gear["kind"] != "when" {
+		t.Fatalf("gear = %+v, want the condition it was given", gear)
+	}
+	predicate, ok := gear["predicate"].(map[string]any)
+	if !ok || predicate["kind"] != "status" || predicate["value"] != "Engaged" {
+		t.Errorf("predicate = %v, want it stored as it arrived", gear["predicate"])
+	}
+
+	// And it is still there when the set is read back.
+	rec = doAuthed(t, h, http.MethodGet, "/v1/gearsets/"+created.Id.String(), "", tokens.AccessToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("read: status = %d (body %q)", rec.Code, rec.Body.String())
+	}
+	if gearOf(t, decodeGearset(t, rec))["kind"] != "when" {
+		t.Error("the condition did not survive being read back")
+	}
+}
+
 func TestGearsetsRejectBadInput(t *testing.T) {
 	h, tokens := registerTestUser(t, "gearset-input@example.com")
 
 	cases := map[string]string{
-		"blank name":     `{"name":"   ","slots":{}}`,
-		"blank item":     `{"name":"set","slots":{"head":{"name":"  "}}}`,
-		"item is a name": `{"name":"set","slots":{"head":"Vanya Hood"}}`,
+		"blank name": `{"name":"   ","gear":{}}`,
+		"no name":    `{"gear":{}}`,
+		"no gear":    `{"name":"set"}`,
 	}
 
 	for name, body := range cases {
@@ -371,9 +444,9 @@ func TestGearsetEndpointsRequireAuthentication(t *testing.T) {
 		body   string
 	}{
 		{http.MethodGet, "/v1/gearsets", ""},
-		{http.MethodPost, "/v1/gearsets", `{"name":"x","slots":{}}`},
+		{http.MethodPost, "/v1/gearsets", `{"name":"x","gear":{}}`},
 		{http.MethodGet, "/v1/gearsets/" + id, ""},
-		{http.MethodPatch, "/v1/gearsets/" + id, `{"name":"x","slots":{}}`},
+		{http.MethodPatch, "/v1/gearsets/" + id, `{"name":"x","gear":{}}`},
 		{http.MethodDelete, "/v1/gearsets/" + id, ""},
 		{http.MethodGet, "/v1/projects/" + id + "/gearsets", ""},
 		{http.MethodPost, "/v1/projects/" + id + "/gearsets", `{"name":"x","slots":{}}`},

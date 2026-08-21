@@ -33,7 +33,7 @@ func (s *Store) CreateGearset(_ context.Context, in store.NewGearset) (*store.Ge
 		Name:        in.Name,
 		Description: clone(in.Description),
 		Tags:        append([]string{}, in.Tags...),
-		Slots:       maps.Clone(orEmpty(in.Slots)),
+		Gear:       maps.Clone(orEmpty(in.Gear)),
 		CreatedAt:   now,
 		UpdatedAt:   now,
 	}
@@ -136,7 +136,7 @@ func (s *Store) UpdateGearset(_ context.Context, id uuid.UUID, upd store.Gearset
 	gearset.Name = upd.Name
 	gearset.Description = clone(upd.Description)
 	gearset.Tags = append([]string{}, upd.Tags...)
-	gearset.Slots = maps.Clone(orEmpty(upd.Slots))
+	gearset.Gear = maps.Clone(orEmpty(upd.Gear))
 	gearset.UpdatedAt = s.tick()
 
 	return copyGearset(gearset), nil
@@ -188,13 +188,13 @@ func copyGearset(g *store.Gearset) *store.Gearset {
 	copied.Description = clone(g.Description)
 	copied.ProjectID = cloneUUID(g.ProjectID)
 	copied.Tags = append([]string{}, g.Tags...)
-	copied.Slots = maps.Clone(orEmpty(g.Slots))
+	copied.Gear = maps.Clone(orEmpty(g.Gear))
 	return &copied
 }
 
-func orEmpty(slots map[string]any) map[string]any {
-	if slots == nil {
+func orEmpty(gear map[string]any) map[string]any {
+	if gear == nil {
 		return map[string]any{}
 	}
-	return slots
+	return gear
 }

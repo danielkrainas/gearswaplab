@@ -12,12 +12,18 @@ import (
 	"github.com/danielkrainas/gearswaplab/backend/internal/store/postgres"
 )
 
-func cureSlots() map[string]any {
+// A gear set is a gear expression; the plain case is the slots wrapped in the
+// node that means "these slots".
+func cureGear() map[string]any {
 	return map[string]any{
-		"head": map[string]any{"name": "Vanya Hood"},
-		"body": map[string]any{
-			"name":     "Councilor's Garb",
-			"augments": []any{"Path: A"},
+		"id":   "gear-1",
+		"kind": "gearset",
+		"slots": map[string]any{
+			"head": map[string]any{"name": "Vanya Hood"},
+			"body": map[string]any{
+				"name":     "Councilor's Garb",
+				"augments": []any{"Path: A"},
+			},
 		},
 	}
 }
@@ -29,7 +35,7 @@ func seedGearset(t *testing.T, st *postgres.Store, owner uuid.UUID, projectID *u
 		OwnerID:   owner,
 		ProjectID: projectID,
 		Name:      name,
-		Slots:     cureSlots(),
+		Gear:      cureGear(),
 	})
 	if err != nil {
 		t.Fatalf("seed gearset %s: %v", name, err)
@@ -49,7 +55,7 @@ func TestCreateAndReadGearset(t *testing.T) {
 		Name:        "cure",
 		Description: ptr("Cure potency"),
 		Tags:        []string{"healing"},
-		Slots:       cureSlots(),
+		Gear:        cureGear(),
 	})
 	if err != nil {
 		t.Fatalf("create: %v", err)
@@ -66,8 +72,8 @@ func TestCreateAndReadGearset(t *testing.T) {
 		t.Errorf("gearset = %+v", found)
 	}
 	// The slot document round-trips through JSONB whole, augments included.
-	if fmt.Sprint(found.Slots) != fmt.Sprint(cureSlots()) {
-		t.Errorf("slots = %v, want %v", found.Slots, cureSlots())
+	if fmt.Sprint(found.Gear) != fmt.Sprint(cureGear()) {
+		t.Errorf("gear = %v, want %v", found.Gear, cureGear())
 	}
 
 	library := seedGearset(t, st, owner.ID, nil, "library cure")
@@ -90,7 +96,7 @@ func TestGearsetNamesAreUniquePerScope(t *testing.T) {
 
 	t.Run("twice in one project", func(t *testing.T) {
 		_, err := st.CreateGearset(ctx, store.NewGearset{
-			OwnerID: owner.ID, ProjectID: &project.ID, Name: "CURE", Slots: cureSlots(),
+			OwnerID: owner.ID, ProjectID: &project.ID, Name: "CURE", Gear: cureGear(),
 		})
 		if !errors.Is(err, store.ErrNameTaken) {
 			t.Errorf("err = %v, want ErrNameTaken", err)
@@ -99,7 +105,7 @@ func TestGearsetNamesAreUniquePerScope(t *testing.T) {
 
 	t.Run("twice in one library", func(t *testing.T) {
 		_, err := st.CreateGearset(ctx, store.NewGearset{
-			OwnerID: owner.ID, Name: "Cure", Slots: cureSlots(),
+			OwnerID: owner.ID, Name: "Cure", Gear: cureGear(),
 		})
 		if !errors.Is(err, store.ErrNameTaken) {
 			t.Errorf("err = %v, want ErrNameTaken", err)
@@ -124,15 +130,16 @@ func TestUpdateGearsetWritesTheWholeSet(t *testing.T) {
 		Name:        "cure",
 		Description: ptr("first"),
 		Tags:        []string{"healing"},
-		Slots:       cureSlots(),
+		Gear:        cureGear(),
 	})
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
 
 	updated, err := st.UpdateGearset(ctx, created.ID, store.GearsetUpdate{
-		Name:  "cure ii",
-		Slots: map[string]any{"head": map[string]any{"name": "Piety Cap"}},
+		Name: "cure ii",
+		Gear: map[string]any{"id": "gear-2", "kind": "gearset",
+			"slots": map[string]any{"head": map[string]any{"name": "Piety Cap"}}},
 	})
 	if err != nil {
 		t.Fatalf("update: %v", err)
@@ -148,8 +155,8 @@ func TestUpdateGearsetWritesTheWholeSet(t *testing.T) {
 	if len(updated.Tags) != 0 {
 		t.Errorf("tags = %v, want them cleared", updated.Tags)
 	}
-	if len(updated.Slots) != 1 {
-		t.Errorf("slots = %v, want them replaced", updated.Slots)
+	if slots, ok := updated.Gear["slots"].(map[string]any); !ok || len(slots) != 1 {
+		t.Errorf("gear = %v, want it replaced", updated.Gear)
 	}
 	if !updated.UpdatedAt.After(created.UpdatedAt) {
 		t.Error("updated_at did not move forward")
@@ -164,14 +171,14 @@ func TestUpdateGearsetIntoATakenName(t *testing.T) {
 	seedGearset(t, st, owner.ID, nil, "cure")
 	other := seedGearset(t, st, owner.ID, nil, "nuking")
 
-	_, err := st.UpdateGearset(ctx, other.ID, store.GearsetUpdate{Name: "Cure", Slots: cureSlots()})
+	_, err := st.UpdateGearset(ctx, other.ID, store.GearsetUpdate{Name: "Cure", Gear: cureGear()})
 	if !errors.Is(err, store.ErrNameTaken) {
 		t.Errorf("err = %v, want ErrNameTaken", err)
 	}
 
 	// Renaming a gearset to the name it already has is not a conflict with
 	// itself.
-	if _, err := st.UpdateGearset(ctx, other.ID, store.GearsetUpdate{Name: "nuking", Slots: cureSlots()}); err != nil {
+	if _, err := st.UpdateGearset(ctx, other.ID, store.GearsetUpdate{Name: "nuking", Gear: cureGear()}); err != nil {
 		t.Errorf("renaming to its own name: %v", err)
 	}
 }
@@ -215,7 +222,7 @@ func TestListLibraryGearsetsFiltersAndPages(t *testing.T) {
 			OwnerID: owner.ID,
 			Name:    fmt.Sprintf("set %d", i),
 			Tags:    []string{"magic"},
-			Slots:   cureSlots(),
+			Gear:    cureGear(),
 		})
 		if err != nil {
 			t.Fatalf("seed %d: %v", i, err)

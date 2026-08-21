@@ -619,6 +619,23 @@ function normalizeOptionalExpression(raw: unknown): GearExpression | undefined {
   return raw === undefined || raw === null ? undefined : normalizeExpression(raw)
 }
 
+/**
+ * Reads a gear set's own document, which is one gear expression rather than a
+ * whole tree: a set holds what a registration wears, so it is read the same
+ * way, and a set with nothing in it reads as nothing.
+ */
+export function normalizeGear(raw: unknown): GearExpression | undefined {
+  if (!isRecord(raw) || raw.kind === undefined) {
+    return undefined
+  }
+  return normalizeExpression(raw)
+}
+
+/** Tidies a gear set's document on the way to the server; see trimTree. */
+export function trimGear(gear: GearExpression | undefined): GearExpression | undefined {
+  return gear && trimExpression(gear)
+}
+
 function normalizeExpression(raw: unknown): GearExpression {
   const source = isRecord(raw) ? raw : {}
   const id = typeof source.id === 'string' ? source.id : newId()

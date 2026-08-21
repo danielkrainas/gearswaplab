@@ -480,6 +480,17 @@ export const TOOLBOX = {
   ],
 }
 
+/**
+ * What a gear set can be made of: the same blocks, without the registrations.
+ * A set is what a registration wears, so there is nothing to register here —
+ * and the categories are otherwise the flow's, because a set that carries its
+ * own conditions carries the same conditions.
+ */
+export const GEAR_TOOLBOX = {
+  kind: 'categoryToolbox',
+  contents: TOOLBOX.contents.filter((category) => category.name !== 'Registrations'),
+}
+
 /** Suggestions the canvas cannot offer as datalists, kept for the dialogs. */
 export const CANVAS_SUGGESTIONS = {
   phases: CONTEXT_PHASES,

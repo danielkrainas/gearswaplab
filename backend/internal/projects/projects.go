@@ -472,7 +472,7 @@ func (s *Service) copyContents(ctx context.Context, ownerID, forkID uuid.UUID, m
 			Name:        gearset.Name,
 			Description: gearset.Description,
 			Tags:        gearset.Tags,
-			Slots:       gearset.Slots,
+			Gear:        gearset.Gear,
 		}); err != nil {
 			return err
 		}

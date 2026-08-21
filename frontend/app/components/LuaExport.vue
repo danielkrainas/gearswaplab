@@ -6,7 +6,7 @@ import {
   type CodegenGearset,
   type CodegenMode,
 } from '~/lib/codegen'
-import { normalizeTree, type CompositionTree } from '~/lib/tree'
+import { normalizeGear, normalizeTree, type CompositionTree } from '~/lib/tree'
 
 /**
  * The project as the file it is for.
@@ -68,7 +68,15 @@ onMounted(async () => {
     }
 
     modes = props.modes ?? loadedModes.data ?? []
-    gearsets = props.gearsets ?? loadedGearsets.data ?? []
+    // The stored document is opaque on the wire, and is read the same way the
+    // editor reads it.
+    gearsets =
+      props.gearsets ??
+      (loadedGearsets.data ?? []).map((gearset) => ({
+        name: gearset.name,
+        description: gearset.description,
+        gear: normalizeGear(gearset.gear),
+      }))
   }
 
   lua.value = generateLua({

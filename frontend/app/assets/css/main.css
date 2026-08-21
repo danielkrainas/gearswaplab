@@ -192,6 +192,28 @@
 }
 
 /*
+ * A dialog holding a canvas is a place to work rather than a form to fill in,
+ * so it takes the window: dragging blocks in a column the width of a form is
+ * no way to build anything.
+ */
+.editor-dialog.is-roomy {
+  max-width: none;
+  width: calc(100vw - 3rem);
+  height: calc(100vh - 3rem);
+}
+
+/* The canvas fills what the dialog is not already using. */
+.gearset-canvas {
+  height: 100%;
+  min-height: 20rem;
+}
+
+.gearset-canvas .flow-canvas,
+.gearset-canvas .flow-canvas-host {
+  height: 100%;
+}
+
+/*
  * A dialog covers the page, including the canvas.
  *
  * Blockly stacks its own furniture high — the toolbox sits at 70, its field

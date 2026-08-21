@@ -284,8 +284,11 @@ const (
 )
 
 // Gearset is a named set of equipment, either job-scoped or in the owner's
-// account-wide library. Slots is the slot-to-item map, stored as an opaque
-// JSON document in the same shape the API takes.
+// account-wide library. Gear is what the set is — a gear expression, stored
+// as an opaque JSON document the way a project's tree is, because its shape
+// belongs to the framework target rather than to this layer. The plain case
+// is a slot map wrapped in the node that means "these slots"; a set that
+// carries its own conditions or overlays holds those too.
 type Gearset struct {
 	ID      uuid.UUID
 	OwnerID uuid.UUID
@@ -294,7 +297,7 @@ type Gearset struct {
 	Name        string
 	Description *string
 	Tags        []string
-	Slots       map[string]any
+	Gear        map[string]any
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 }
@@ -315,7 +318,7 @@ type NewGearset struct {
 	Name        string
 	Description *string
 	Tags        []string
-	Slots       map[string]any
+	Gear        map[string]any
 }
 
 // GearsetUpdate is a gearset's new state. Unlike the partial updates
@@ -326,7 +329,7 @@ type GearsetUpdate struct {
 	Name        string
 	Description *string
 	Tags        []string
-	Slots       map[string]any
+	Gear        map[string]any
 }
 
 // GearsetCursor is the position of a keyset page of library gearsets.

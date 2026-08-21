@@ -836,6 +836,20 @@ export interface components {
             bag?: string;
             priority?: number;
         };
+        /**
+         * @description What a gear set is: one node of the same language the composition tree
+         *     is written in. The plain case is a slot map wrapped in the node that
+         *     means "these slots"; a set that carries its own conditions or lays
+         *     other sets over itself holds those instead, so the logic travels with
+         *     the set rather than being repeated in every project that uses it.
+         *
+         *     Like the tree, the document's shape belongs to the framework target
+         *     and is opaque here: this service stores what it is given and hands it
+         *     back unchanged.
+         */
+        GearExpression: {
+            [key: string]: unknown;
+        };
         /** @description Equipment slot name to item, e.g. `head`, `body`, `left_ring`. */
         SlotMap: {
             [key: string]: components["schemas"]["GearItem"];
@@ -844,7 +858,7 @@ export interface components {
             name: string;
             description?: string;
             tags?: string[];
-            slots: components["schemas"]["SlotMap"];
+            gear: components["schemas"]["GearExpression"];
         };
         NamedGearset: components["schemas"]["NamedGearsetInput"] & {
             /** Format: uuid */

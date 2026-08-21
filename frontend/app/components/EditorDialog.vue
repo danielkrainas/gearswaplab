@@ -15,7 +15,15 @@
  * Putting it back is the caller's job, since only the caller knows what it
  * was: this only says which of the two happened.
  */
-withDefaults(defineProps<{ title: string; confirmLabel?: string }>(), { confirmLabel: 'Done' })
+withDefaults(
+  defineProps<{
+    title: string
+    confirmLabel?: string
+    /** For a dialog holding something to work in rather than a form to fill. */
+    roomy?: boolean
+  }>(),
+  { confirmLabel: 'Done', roomy: false },
+)
 
 const emit = defineEmits<{ done: []; cancel: [] }>()
 
@@ -42,7 +50,13 @@ onUnmounted(() => {
   <div class="modal is-active">
     <div class="modal-background" @click="emit('cancel')" />
 
-    <div class="modal-card editor-dialog" role="dialog" aria-modal="true" :aria-label="title">
+    <div
+      class="modal-card editor-dialog"
+      :class="{ 'is-roomy': roomy }"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="title"
+    >
       <header class="modal-card-head">
         <p class="modal-card-title is-size-5">{{ title }}</p>
         <button class="delete" aria-label="Cancel" @click="emit('cancel')" />

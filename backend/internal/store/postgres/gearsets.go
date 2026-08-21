@@ -12,14 +12,14 @@ import (
 	"github.com/danielkrainas/gearswaplab/backend/internal/store"
 )
 
-const gearsetColumns = `id, owner_id, project_id, name, description, tags, slots,
+const gearsetColumns = `id, owner_id, project_id, name, description, tags, gear,
 	created_at, updated_at`
 
 // CreateGearset implements store.Store.
 func (s *Store) CreateGearset(ctx context.Context, in store.NewGearset) (*store.Gearset, error) {
-	slots := in.Slots
-	if slots == nil {
-		slots = map[string]any{}
+	gear := in.Gear
+	if gear == nil {
+		gear = map[string]any{}
 	}
 	tags := in.Tags
 	if tags == nil {
@@ -27,10 +27,10 @@ func (s *Store) CreateGearset(ctx context.Context, in store.NewGearset) (*store.
 	}
 
 	row := s.pool.QueryRow(ctx, `
-		INSERT INTO gearsets (id, owner_id, project_id, name, description, tags, slots)
+		INSERT INTO gearsets (id, owner_id, project_id, name, description, tags, gear)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		RETURNING `+gearsetColumns,
-		uuid.New(), in.OwnerID, in.ProjectID, in.Name, in.Description, tags, slots)
+		uuid.New(), in.OwnerID, in.ProjectID, in.Name, in.Description, tags, gear)
 
 	gearset, err := scanGearset(row)
 	if err != nil {
@@ -110,9 +110,9 @@ func (s *Store) UpdateGearset(ctx context.Context, id uuid.UUID, upd store.Gears
 	if tags == nil {
 		tags = []string{}
 	}
-	slots := upd.Slots
-	if slots == nil {
-		slots = map[string]any{}
+	gear := upd.Gear
+	if gear == nil {
+		gear = map[string]any{}
 	}
 
 	// Every column is written: this is the set's new state, not a patch.
@@ -121,11 +121,11 @@ func (s *Store) UpdateGearset(ctx context.Context, id uuid.UUID, upd store.Gears
 			name        = $2,
 			description = $3,
 			tags        = $4,
-			slots       = $5,
+			gear       = $5,
 			updated_at  = now()
 		WHERE id = $1
 		RETURNING `+gearsetColumns,
-		id, upd.Name, upd.Description, tags, slots)
+		id, upd.Name, upd.Description, tags, gear)
 
 	gearset, err := scanGearset(row)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -167,7 +167,7 @@ func collectGearsets(rows pgx.Rows) ([]store.Gearset, error) {
 func scanGearset(row pgx.Row) (*store.Gearset, error) {
 	var g store.Gearset
 	err := row.Scan(&g.ID, &g.OwnerID, &g.ProjectID, &g.Name, &g.Description,
-		&g.Tags, &g.Slots, &g.CreatedAt, &g.UpdatedAt)
+		&g.Tags, &g.Gear, &g.CreatedAt, &g.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}
