@@ -49,6 +49,13 @@ async function signOut() {
         <div class="navbar-menu" :class="{ 'is-active': menuOpen }">
           <div class="navbar-end">
             <!--
+              The documentation is the one part of the site that does not care
+              who is asking, so its link sits outside the client-only block and
+              renders for everyone, signed in or not.
+            -->
+            <NuxtLink class="navbar-item" to="/docs">Docs</NuxtLink>
+
+            <!--
               Auth state is only known after hydration, since the session is
               restored from localStorage. Rendering it client-side keeps the
               server and client markup in agreement.
@@ -115,6 +122,7 @@ async function signOut() {
             </p>
           </div>
           <div class="level-right">
+            <NuxtLink class="is-size-7 has-text-grey mr-4" to="/docs">Documentation</NuxtLink>
             <a
               class="is-size-7 has-text-grey"
               href="https://github.com/danielkrainas/snugswap"

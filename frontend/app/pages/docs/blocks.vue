@@ -1,0 +1,123 @@
+<template>
+  <DocsPage
+    title="Blocks"
+    lead="What each block means, and what its shape tells you before you drag it."
+  >
+    <p>
+      Blocks come in two families — gear and conditions — and the shape of a
+      block says which it is and where it fits. You do not have to remember the
+      rules; the pieces only go together the ways they can.
+    </p>
+
+    <h2 class="title is-4">Reading the shapes</h2>
+
+    <div class="docs-shapes">
+      <DocsBlockShape kind="gear" label="Gear — a rounded notch" />
+      <DocsBlockShape kind="condition" label="Condition — a hexagon" />
+      <DocsBlockShape kind="branch" label="Mode branch — a point" />
+      <DocsBlockShape kind="option" label="Choose option — a tab" />
+    </div>
+
+    <ul>
+      <li>
+        <strong>A rounded notch</strong> is gear. Blocks with one stack under
+        each other, and stacking layers them.
+      </li>
+      <li>
+        <strong>A hexagon</strong> is a condition. It plugs into a hexagonal
+        hole, and nothing else does.
+      </li>
+      <li>
+        <strong>A point</strong> is a mode branch. It belongs to a
+        <em>switch on mode</em> block and goes nowhere else.
+      </li>
+      <li>
+        <strong>A tab</strong> is an option. It belongs to a
+        <em>choose</em> block.
+      </li>
+    </ul>
+    <p>
+      So a socket that wants branches does not look like a socket that takes
+      gear, and a condition cannot be dropped where a set belongs.
+    </p>
+
+    <h2 class="title is-4">Gear blocks</h2>
+    <dl>
+      <dt><strong>gear set</strong></dt>
+      <dd>Equipment written out slot by slot. Click the pencil to edit the slots, or paste a table from <code>//gs export</code>.</dd>
+
+      <dt><strong>gear set … from this project</strong></dt>
+      <dd>
+        A set defined elsewhere, named rather than repeated. Naming it once and
+        referencing it is the difference between changing your DT set in one
+        place and changing it in nine. The dropdown also offers
+        <em>a path</em>, for reaching something by a dotted name such as
+        <code>weapons.th</code> when the set is not one of the project's.
+      </dd>
+
+      <dt><strong>switch on mode</strong></dt>
+      <dd>One branch per value of a mode: <em>when it is Normal</em>, <em>when it is DT</em>, and so on. The mode is named by the text field; the branches are the pointed blocks inside it.</dd>
+
+      <dt><strong>only when</strong></dt>
+      <dd>Gear that applies while a condition holds, with an optional <em>otherwise wear</em> for when it does not. The condition goes in the hexagonal hole.</dd>
+
+      <dt><strong>choose the first that applies</strong></dt>
+      <dd>A list of options, each with its own condition and priority; the first one whose condition holds wins, highest priority first.</dd>
+
+      <dt><strong>choose every one that applies</strong></dt>
+      <dd>The same list, but every option that applies is layered on rather than only the first.</dd>
+
+      <dt><strong>option, priority N</strong></dt>
+      <dd>One entry in either choose block: a condition, the gear it brings, and where it sits in the order.</dd>
+
+      <dt><strong>no gear, deliberately</strong></dt>
+      <dd>Nothing, on purpose. Useful as the <em>otherwise</em> half of an <em>only when</em>, where leaving it empty would mean "unspecified" rather than "wear nothing extra".</dd>
+    </dl>
+
+    <h2 class="title is-4">Condition blocks</h2>
+    <p>
+      Conditions ask about the game at the moment the gear would be worn.
+      <strong>All of</strong> and <strong>any of</strong> hold other conditions,
+      and they nest as deep as you need.
+    </p>
+
+    <table class="table is-fullwidth is-narrow">
+      <thead>
+        <tr><th>Family</th><th>Asks about</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Spell</td>
+          <td>Spell is (or is one of), spell type, action type, key matched, phase.</td>
+        </tr>
+        <tr>
+          <td>Player</td>
+          <td>Status, buff active, subjob, has a pet, targets self, HP&nbsp;%, TP, MP&nbsp;%.</td>
+        </tr>
+        <tr>
+          <td>World</td>
+          <td>Weather, day.</td>
+        </tr>
+        <tr>
+          <td>Modes</td>
+          <td>Mode is — the value of one of your project's modes.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>
+      The numeric ones — HP&nbsp;%, TP, MP&nbsp;% — come with a comparison:
+      under, at most, exactly, not, at least, over. The rest match a name you
+      type, and the fields suggest the values they know about, such as the
+      elements for weather and day.
+    </p>
+
+    <h2 class="title is-4">Where else blocks appear</h2>
+    <p>
+      The same blocks build a gear set's own logic on the
+      <NuxtLink to="/docs/gear-sets">Gear sets</NuxtLink> tab, minus the
+      registrations — a set is what a registration wears, so it has nothing to
+      register.
+    </p>
+  </DocsPage>
+</template>

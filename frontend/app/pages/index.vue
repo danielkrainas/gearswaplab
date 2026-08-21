@@ -101,6 +101,11 @@ const steps = [
                     <NuxtLink class="button is-medium" to="/login">Sign in</NuxtLink>
                   </template>
                 </ClientOnly>
+
+                <!-- The one way in that does not ask who you are. -->
+                <NuxtLink class="button is-medium is-ghost" to="/docs">
+                  Read the docs
+                </NuxtLink>
               </div>
 
               <p v-if="frameworks && frameworks.length" class="is-size-7 has-text-grey mt-4">
