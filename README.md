@@ -37,7 +37,7 @@ make dev                      # http://localhost:8099
 ```
 
 `make dev` points at the compose database on its own; `make run` uses whatever
-`GSL_DATABASE_URL` you have exported.
+`GSL_DATABASE_URL` you have exported, or the one in `backend/.env`.
 
 **3. Run the frontend.** In a third terminal:
 
@@ -64,10 +64,12 @@ origin in `GSL_CORS_ALLOWED_ORIGINS`, or the browser's requests fail CORS.
 
 ## Configuration
 
-The API reads everything from the environment; `backend/.env.example` lists the
-variables with their defaults and is safe to copy to `backend/.env`. Only
-`GSL_DATABASE_URL` is required in development. Discord sign-in is optional —
-leave its credentials unset and those endpoints answer `503`.
+The API reads its configuration from the environment, and from `backend/.env`
+when that file exists — copy `backend/.env.example` to it and edit. Exported
+variables win over the file, and `.env` is gitignored, so what is on your
+machine stays there. Only `GSL_DATABASE_URL` is required in development.
+Discord sign-in is optional — leave its credentials unset and those endpoints
+answer `503`.
 
 ## Working on it
 

@@ -41,6 +41,13 @@ func run() error {
 	logger := newLogger(cfg)
 	slog.SetDefault(logger)
 
+	if cfg.EnvFile != "" {
+		// Where the configuration came from, said once at startup: a value
+		// that is not what someone expected is usually a file they forgot was
+		// there.
+		logger.Info("read configuration file", "path", cfg.EnvFile)
+	}
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 

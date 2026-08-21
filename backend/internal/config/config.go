@@ -5,11 +5,14 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"os"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/joho/godotenv"
 )
 
 // Config is the full runtime configuration of the API service.
@@ -18,6 +21,10 @@ type Config struct {
 	Env string
 	// Version is reported by the health endpoints. Set at build time.
 	Version string
+	// EnvFile is the file variables were read from, when there was one, so
+	// that a service configured from a file says so rather than leaving
+	// whoever is reading the log to guess where a value came from.
+	EnvFile string
 
 	LogLevel slog.Level
 
@@ -84,10 +91,20 @@ var Version = "dev"
 // anything unset. It returns an error only when a variable is present but
 // unparseable, so a misconfigured deployment fails at startup rather than at
 // first request.
+//
+// A `.env` file beside the service is read first, for the sake of development:
+// a database URL and a handful of secrets are a lot to remember to export, and
+// forgetting one of them is a service that starts and then behaves oddly.
 func Load() (Config, error) {
+	envFile, err := loadEnvFile()
+	if err != nil {
+		return Config{}, err
+	}
+
 	cfg := Config{
 		Env:                envString("GSL_ENV", "development"),
 		Version:            Version,
+		EnvFile:            envFile,
 		Addr:               envString("GSL_ADDR", ":8099"),
 		CORSAllowedOrigins: envStringSlice("GSL_CORS_ALLOWED_ORIGINS", []string{"http://localhost:3031"}),
 	}
@@ -103,7 +120,6 @@ func Load() (Config, error) {
 	}
 	cfg.Auth = AuthConfig{Issuer: envString("GSL_TOKEN_ISSUER", "gearswaplab")}
 
-	var err error
 	if cfg.LogLevel, err = envLogLevel("GSL_LOG_LEVEL", slog.LevelInfo); err != nil {
 		return Config{}, err
 	}
@@ -133,6 +149,41 @@ func Load() (Config, error) {
 	}
 
 	return cfg, nil
+}
+
+// defaultEnvFile is where Load looks when nothing points it elsewhere: a file
+// in the directory the service was started from, which for `make run` is the
+// backend directory the example file sits in.
+const defaultEnvFile = ".env"
+
+// envFileKey names the file to read instead of the default one.
+const envFileKey = "GSL_ENV_FILE"
+
+// loadEnvFile reads KEY=VALUE pairs from a dotenv file into the process
+// environment and reports which file it read.
+//
+// What is already exported wins: the file says what a machine is configured
+// like, and a variable set for one run is someone overriding that on purpose.
+// A missing default file is not an error, since the file is a convenience and
+// a deployment sets real variables — but a file named explicitly and not found
+// is, because naming one is asking for it to be read.
+func loadEnvFile() (string, error) {
+	path, named := os.LookupEnv(envFileKey)
+	if !named || path == "" {
+		path = defaultEnvFile
+	}
+
+	if _, err := os.Stat(path); err != nil {
+		if errors.Is(err, fs.ErrNotExist) && path == defaultEnvFile {
+			return "", nil
+		}
+		return "", fmt.Errorf("%s: %w", envFileKey, err)
+	}
+
+	if err := godotenv.Load(path); err != nil {
+		return "", fmt.Errorf("%s: %w", path, err)
+	}
+	return path, nil
 }
 
 // IsDevelopment reports whether the service is running in a local or

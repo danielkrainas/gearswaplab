@@ -44,7 +44,7 @@ internal/store/             persistence boundary (postgres + memory for tests)
 
 ```sh
 docker compose up -d --wait                 # from the repository root
-export GSL_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5433/gearswaplab?sslmode=disable
+cp .env.example .env                        # and set GSL_DATABASE_URL in it
 make migrate-up
 make run                                    # http://localhost:8099
 ```
@@ -57,8 +57,17 @@ start over. Any other PostgreSQL works just as well: point
 `make dev` is the same thing in one step: it runs the API against that
 database without needing `GSL_DATABASE_URL` exported.
 
-Configuration is read from the environment; see `.env.example`. `make help`
-lists the other targets.
+Configuration is read from the environment, and from a `.env` file in the
+directory the service is started from — this one, under `make run`. Exported
+variables win over the file, so a one-off run can override a line without
+editing it; `GSL_ENV_FILE` names a different file to read instead, and a file
+named that way and missing is an error rather than a shrug. `.env` is
+gitignored. `.env.example` lists every variable with its default, and
+`make help` lists the other targets.
+
+The migration targets read `GSL_DATABASE_URL` out of the same `.env` when the
+environment does not already carry one, since goose is a separate program and
+does not read the file itself.
 
 ## Authentication
 

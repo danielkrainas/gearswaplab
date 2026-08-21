@@ -4,6 +4,19 @@ SPEC     := api/openapi.yaml
 GEN      := internal/api/api.gen.go
 VERSION  ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 MIGRATIONS := migrations
+DOTENV   := .env
+
+# The service reads .env itself; goose does not, so the migration targets take
+# the database URL from the same file when the environment does not already
+# carry one — otherwise `make migrate-up` would be the one command that still
+# needs the URL exported by hand. `?=` leaves an exported value alone, and the
+# export is conditional because an empty variable counts as set: exporting one
+# would stop the service reading the file at all.
+GSL_DATABASE_URL ?= $(shell test -f $(DOTENV) && sed -n 's/^ *GSL_DATABASE_URL *= *//p' $(DOTENV) | tail -1 | tr -d "\"'")
+ifneq ($(strip $(GSL_DATABASE_URL)),)
+export GSL_DATABASE_URL
+endif
+
 GOOSE    := go tool goose -dir $(MIGRATIONS) postgres "$(GSL_DATABASE_URL)"
 TEST_DB_NAME ?= gsl-test-db
 TEST_DB_PORT ?= 55432
