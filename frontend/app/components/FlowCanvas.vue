@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type * as BlocklyType from 'blockly'
 
-import { describeSlots } from '~/lib/blockly/blocks'
+import { describeCode, describeSlots } from '~/lib/blockly/blocks'
 import {
+  countFlowStrays,
   gearToWorkspace,
   treeToWorkspace,
   workspaceToGear,
@@ -74,7 +75,13 @@ const editingSlots = ref<SlotMap>({})
 /** The block's gear as the dialog found it, for a dialog that gets dismissed. */
 let slotsBeforeEdit: SlotMap = {}
 
+/** The code block open in the dialog, if any, and the same story for it. */
+const editingCodeId = ref('')
+const editingCode = ref('')
+let codeBeforeEdit = ''
+
 type GearsetBlock = BlocklyType.Block & { slots: SlotMap }
+type CodeBlock = BlocklyType.Block & { source: string }
 
 function editGear(blockId: string) {
   // A canvas someone is only reading has no dialogs to open: the pencil is
@@ -120,6 +127,52 @@ function applyGear(slots: SlotMap) {
 }
 
 /**
+ * Opens the Lua a block is carrying.
+ *
+ * Only on a canvas being edited, like the gear dialog: Blockly does not hand a
+ * field click to a read-only workspace at all, so on the project page the
+ * pencil is drawn and does nothing, and a reader reads the code by exporting
+ * the file.
+ */
+function editCode(blockId: string) {
+  if (props.readonly) {
+    return
+  }
+
+  const block = workspace?.getBlockById(blockId) as CodeBlock | null
+  if (!block) {
+    return
+  }
+  codeBeforeEdit = block.source
+  editingCode.value = block.source
+  editingCodeId.value = blockId
+}
+
+/** Done: the block keeps what was typed into it. */
+function keepCode() {
+  editingCodeId.value = ''
+}
+
+/** Dismissed: the block carries the Lua it carried before the dialog opened. */
+function discardCode() {
+  applyCode(codeBeforeEdit)
+  editingCodeId.value = ''
+}
+
+/** Writes the Lua back to its block, and the line the block shows with it. */
+function applyCode(source: string) {
+  const block = workspace?.getBlockById(editingCodeId.value) as CodeBlock | null
+  if (!block) {
+    return
+  }
+
+  editingCode.value = source
+  block.source = source
+  block.getField('SUMMARY')?.setValue(describeCode(source))
+  emitTree()
+}
+
+/**
  * Blocks sitting on the canvas outside any registration. The flow is what the
  * registrations hold, so these are not part of the document and would go
  * quietly on the next reload — worth saying out loud rather than discovering.
@@ -135,11 +188,11 @@ function emitTree() {
   const state = Blockly.serialization.workspaces.save(workspace)
   const blocks = state.blocks?.blocks ?? []
 
-  // What counts as loose differs: in a flow it is anything not under a
-  // registration, and in a gear set it is anything not part of the one stack
-  // that is the set.
+  // What counts as loose differs: in a flow it is anything that is neither a
+  // registration's stack nor Lua the file carries, and in a gear set it is
+  // anything not part of the one stack that is the set.
   strays.value = editingFlow.value
-    ? blocks.filter((block: { type: string }) => block.type !== 'gsl_registration').length
+    ? countFlowStrays(state)
     : Math.max(0, blocks.length - 1)
 
   emit('update:modelValue', editingFlow.value ? workspaceToTree(state) : workspaceToGear(state))
@@ -184,7 +237,7 @@ onMounted(async () => {
     ])
 
   Blockly = blockly
-  defineBlocks(blockly, editGear)
+  defineBlocks(blockly, editGear, editCode)
   registerRenderer(blockly)
 
   workspace = blockly.inject(host.value!, {
@@ -272,6 +325,10 @@ watch(
 
     <EditorDialog v-if="editingBlockId" title="Gear set" @done="keepGear" @cancel="discardGear">
       <GearSlotEditor :model-value="editingSlots" @update:model-value="applyGear" />
+    </EditorDialog>
+
+    <EditorDialog v-if="editingCodeId" title="Lua" @done="keepCode" @cancel="discardCode">
+      <CodeEditor :model-value="editingCode" @update:model-value="applyCode" />
     </EditorDialog>
   </div>
 </template>

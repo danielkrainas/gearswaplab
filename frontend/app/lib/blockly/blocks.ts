@@ -46,11 +46,21 @@ import {
 const GEAR = 'Gear'
 const CONDITION = ['Condition', 'Boolean']
 /**
- * The two stacking lists that are not gear. They are exported because the
- * renderer draws their notches differently, and it reads the same checks.
+ * The stacking lists that are not gear. They are exported because the renderer
+ * draws their notches differently, and it reads the same checks.
+ *
+ * Lua has three of them rather than one. A code block stacks on another code
+ * block, which is `CODE`; a registration takes one above it and one below it,
+ * and those are separate names so that a registration cannot end up stacked on
+ * a registration — the connection would be legal if both ends said the same
+ * word, and "which registration does this code belong to" is not a question
+ * the canvas should be able to ask.
  */
 export const BRANCH = 'Branch'
 export const OPTION = 'Option'
+export const CODE = 'Code'
+export const CODE_BEFORE = 'CodeBefore'
+export const CODE_AFTER = 'CodeAfter'
 
 const COLOURS = {
   registration: 265,
@@ -61,6 +71,10 @@ const COLOURS = {
   choose: 15,
   empty: 0,
   condition: 290,
+  // Lua sits away from the rest of the palette on purpose: it is the one
+  // thing on the canvas the Lab does not understand, and it should not read
+  // as another kind of gear.
+  code: 90,
   // The grouping conditions sit a shade apart from the conditions they hold.
   // A group drawn in its children's colour is a group you cannot see the edge
   // of, which makes a nested stack look like it has spilled out of one.
@@ -123,6 +137,24 @@ const EDIT_ICON =
       '<path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>',
   )
 
+/** A code block, which carries its Lua rather than showing it. */
+export type CodeBlock = BlocklyType.Block & { source: string }
+
+/**
+ * How a code block reads on the canvas: its first line, and how many there
+ * are. A stack of them is otherwise five identical blocks saying "lua".
+ */
+export function describeCode(source: string): string {
+  const lines = source.split('\n').filter((line) => line.trim() !== '')
+  if (lines.length === 0) {
+    return 'nothing yet'
+  }
+
+  const first = lines[0]!.trim()
+  const head = first.length > 32 ? `${first.slice(0, 31)}…` : first
+  return lines.length > 1 ? `${head} · ${lines.length} lines` : head
+}
+
 /** How a gear set block reads when it is not open in the dialog. */
 export function describeSlots(slots: SlotMap): string {
   const filled = Object.keys(slots)
@@ -162,7 +194,11 @@ type GroupBlock = BlocklyType.BlockSvg & {
  * Defines the blocks on the given Blockly. Called once, after Blockly loads in
  * the browser; the library is not importable on the server.
  */
-export function defineBlocks(Blockly: typeof BlocklyType, onEditGear: (blockId: string) => void) {
+export function defineBlocks(
+  Blockly: typeof BlocklyType,
+  onEditGear: (blockId: string) => void,
+  onEditCode: (blockId: string) => void,
+) {
   Blockly.defineBlocksWithJsonArray([
     {
       type: 'gsl_registration',
@@ -177,6 +213,10 @@ export function defineBlocks(Blockly: typeof BlocklyType, onEditGear: (blockId: 
       ],
       message1: 'wear %1',
       args1: [{ type: 'input_statement', name: 'GEAR', check: GEAR }],
+      // Lua only: a registration is a root, and the one thing that may sit
+      // above or below it is a line of someone's own file.
+      previousStatement: CODE_BEFORE,
+      nextStatement: CODE_AFTER,
       colour: COLOURS.registration,
       tooltip:
         'An event to dress for. Leave the keys blank for the default; separate several with commas.',
@@ -269,6 +309,25 @@ export function defineBlocks(Blockly: typeof BlocklyType, onEditGear: (blockId: 
       nextStatement: OPTION,
       colour: COLOURS.choose,
       tooltip: 'Gear and when it applies. Goes in a choose block.',
+    },
+    {
+      type: 'gsl_code_placement',
+      message0: 'lua at the %1 of the file',
+      args0: [
+        {
+          type: 'field_dropdown',
+          name: 'POSITION',
+          options: [
+            ['top', 'top'],
+            ['bottom', 'bottom'],
+          ],
+        },
+      ],
+      message1: '%1',
+      args1: [{ type: 'input_statement', name: 'CODE', check: CODE }],
+      colour: COLOURS.code,
+      tooltip:
+        'Lua written into the file itself, above everything generated or below it, in the order stacked here.',
     },
     {
       type: 'gsl_empty',
@@ -417,6 +476,44 @@ export function defineBlocks(Blockly: typeof BlocklyType, onEditGear: (blockId: 
   }
 
   /**
+   * The code block holds whatever Lua someone typed, which is more than a
+   * field can show and is edited in a dialog with a real text area. Like the
+   * gear set block, the text rides along as the block's own state, so it
+   * survives being dragged, copied, and saved; the block itself shows a line
+   * of it so a stack of them can be told apart at a glance.
+   */
+  Blockly.Blocks['gsl_code'] = {
+    source: '',
+
+    init(this: CodeBlock) {
+      this.source = ''
+      this.appendDummyInput()
+        .appendField('lua')
+        .appendField(new Blockly.FieldLabel(describeCode('')), 'SUMMARY')
+        .appendField(
+          new Blockly.FieldImage(EDIT_ICON, 14, 14, 'Edit lua', () => onEditCode(this.id)),
+        )
+      // Above a code block, below a code block, or against a registration on
+      // either side of it. See CODE_BEFORE and CODE_AFTER.
+      this.setPreviousStatement(true, [CODE, CODE_AFTER])
+      this.setNextStatement(true, [CODE, CODE_BEFORE])
+      this.setColour(COLOURS.code)
+      this.setTooltip(
+        'Lua written into the file as it stands. Nothing here is read or checked by the Lab.',
+      )
+    },
+
+    saveExtraState(this: CodeBlock) {
+      return { source: this.source }
+    },
+
+    loadExtraState(this: CodeBlock, state: { source?: string }) {
+      this.source = state.source ?? ''
+      this.getField('SUMMARY')?.setValue(describeCode(this.source))
+    },
+  }
+
+  /**
    * The gear set block holds a slot map, which is more than a field can carry
    * and is edited in a dialog rather than on the canvas. It rides along as the
    * block's own state, so it survives being dragged, copied, and saved.
@@ -489,6 +586,19 @@ export const TOOLBOX = {
     },
     {
       kind: 'category',
+      name: 'Lua',
+      colour: String(COLOURS.code),
+      contents: [
+        {
+          kind: 'block',
+          type: 'gsl_code_placement',
+          inputs: { CODE: { block: { type: 'gsl_code' } } },
+        },
+        { kind: 'block', type: 'gsl_code' },
+      ],
+    },
+    {
+      kind: 'category',
       name: 'Conditions',
       colour: String(COLOURS.condition),
       contents: [
@@ -505,14 +615,17 @@ export const TOOLBOX = {
 }
 
 /**
- * What a gear set can be made of: the same blocks, without the registrations.
- * A set is what a registration wears, so there is nothing to register here —
- * and the categories are otherwise the flow's, because a set that carries its
- * own conditions carries the same conditions.
+ * What a gear set can be made of: the same blocks, without the registrations
+ * and without the Lua. A set is what a registration wears, so there is nothing
+ * to register here and no file to write around — a set is generated wherever
+ * it is used. The categories are otherwise the flow's, because a set that
+ * carries its own conditions carries the same conditions.
  */
+const GEAR_CATEGORIES = ['Registrations', 'Lua']
+
 export const GEAR_TOOLBOX = {
   kind: 'categoryToolbox',
-  contents: TOOLBOX.contents.filter((category) => category.name !== 'Registrations'),
+  contents: TOOLBOX.contents.filter((category) => !GEAR_CATEGORIES.includes(category.name)),
 }
 
 /** Suggestions the canvas cannot offer as datalists, kept for the dialogs. */

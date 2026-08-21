@@ -4,9 +4,9 @@
     lead="What each block means, and what its shape tells you before you drag it."
   >
     <p>
-      Blocks come in two families — gear and conditions — and the shape of a
-      block says which it is and where it fits. You do not have to remember the
-      rules; the pieces only go together the ways they can.
+      Blocks come in three families — gear, conditions, and Lua — and the shape
+      of a block says which it is and where it fits. You do not have to
+      remember the rules; the pieces only go together the ways they can.
     </p>
 
     <h2 class="title is-4">Reading the shapes</h2>
@@ -16,6 +16,7 @@
       <DocsBlockShape kind="condition" label="Condition — a hexagon" />
       <DocsBlockShape kind="branch" label="Mode branch — a point" />
       <DocsBlockShape kind="option" label="Choose option — a tab" />
+      <DocsBlockShape kind="code" label="Lua — teeth" />
     </div>
 
     <ul>
@@ -34,6 +35,10 @@
       <li>
         <strong>A tab</strong> is an option. It belongs to a
         <em>choose</em> block.
+      </li>
+      <li>
+        <strong>Teeth</strong> are Lua of your own: code blocks, and the two
+        edges of a registration where one can be attached.
       </li>
     </ul>
     <p>
@@ -73,6 +78,39 @@
       <dt><strong>no gear, deliberately</strong></dt>
       <dd>Nothing, on purpose. Useful as the <em>otherwise</em> half of an <em>only when</em>, where leaving it empty would mean "unspecified" rather than "wear nothing extra".</dd>
     </dl>
+
+    <h2 class="title is-4">Lua blocks</h2>
+    <p>
+      The Lab generates a file, and there is always something it has no word
+      for — a helper function, an event handler, a table you keep your own way.
+      A <strong>lua</strong> block holds that text and the generator writes it
+      out untouched: nothing in it is read, reformatted, or checked. Click the
+      pencil to write it; the block shows its first line so a stack of them can
+      be told apart.
+    </p>
+    <p>There are two places one can go:</p>
+    <dl>
+      <dt><strong>lua at the top / bottom of the file</strong></dt>
+      <dd>
+        A block that holds Lua the file carries on its own. Stack code blocks
+        inside it and they are written in that order, either above everything
+        generated — after the <code>include</code>, so it can use the library —
+        or below all of it. The dropdown picks which end.
+      </dd>
+
+      <dt><strong>Attached to a registration</strong></dt>
+      <dd>
+        A code block also clips onto a registration, above it or below it, and
+        that is where it is written: inside <code>get_sets</code>, immediately
+        before or after that registration's own line. Which side you attach it
+        to is which side it comes out on. Registrations do not stack on each
+        other, so a code block always belongs to exactly one of them.
+      </dd>
+    </dl>
+    <p>
+      A code block sitting on its own belongs nowhere, and the canvas says so
+      rather than saving it.
+    </p>
 
     <h2 class="title is-4">Condition blocks</h2>
     <p>

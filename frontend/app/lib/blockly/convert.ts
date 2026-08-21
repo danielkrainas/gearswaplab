@@ -4,6 +4,8 @@ import {
   newId,
   REGISTRATION_PHASES,
   TREE_VERSION,
+  type CodeBlock,
+  type CodePlacement,
   type CompositionTree,
   type ComparisonOp,
   type GearExpression,
@@ -50,27 +52,81 @@ export interface WorkspaceState {
 /** Where the first registration sits, and how far apart they stack. */
 const ORIGIN = { x: 40, y: 40 }
 const ROW_HEIGHT = 320
+/**
+ * How far to the right the Lua placements start, so a project opened for the
+ * first time has its file-level code beside the flow rather than on top of it.
+ */
+const CODE_COLUMN = 560
 
 /* ------------------------------------------------------------- to blocks -- */
 
 export function treeToWorkspace(tree: CompositionTree): WorkspaceState {
+  const registrations = tree.registrations.map((registration, index) => ({
+    ...registrationStack(registration),
+    // The position belongs to whatever is at the top of the stack, which is a
+    // code block when the registration has Lua above it.
+    x: registration.x ?? ORIGIN.x,
+    y: registration.y ?? ORIGIN.y + index * ROW_HEIGHT,
+  }))
+
+  const placements = (tree.code ?? []).map((placement, index) => {
+    const chain = codeChain(placement.blocks)
+    return {
+      type: 'gsl_code_placement',
+      id: placement.id,
+      x: placement.x ?? ORIGIN.x + CODE_COLUMN,
+      y: placement.y ?? ORIGIN.y + index * ROW_HEIGHT,
+      fields: { POSITION: placement.position },
+      ...(chain ? { inputs: { CODE: { block: chain } } } : {}),
+    }
+  })
+
   return {
-    blocks: {
-      languageVersion: 0,
-      blocks: tree.registrations.map((registration, index) => ({
-        type: 'gsl_registration',
-        id: registration.id,
-        x: registration.x ?? ORIGIN.x,
-        y: registration.y ?? ORIGIN.y + index * ROW_HEIGHT,
-        fields: {
-          PHASE: registration.phase,
-          KEYS: registration.keys.join(', '),
-        },
-        ...comment(registration.description),
-        inputs: gearInput(registration.gear),
-      })),
-    },
+    blocks: { languageVersion: 0, blocks: [...registrations, ...placements] },
   }
+}
+
+/**
+ * A registration and the Lua around it, as one stack: what is written before
+ * it sits above it, and what is written after sits below, which is the order
+ * they are generated in.
+ */
+function registrationStack(registration: Registration): BlockState {
+  const block: BlockState = {
+    type: 'gsl_registration',
+    id: registration.id,
+    fields: {
+      PHASE: registration.phase,
+      KEYS: registration.keys.join(', '),
+    },
+    ...comment(registration.description),
+    inputs: gearInput(registration.gear),
+  }
+
+  const after = codeChain(registration.after)
+  if (after) {
+    block.next = { block: after }
+  }
+  return codeChain(registration.before, block) ?? block
+}
+
+/** A run of Lua as a stack of blocks, ending with whatever comes after it. */
+function codeChain(blocks: CodeBlock[] | undefined, tail?: BlockState): BlockState | undefined {
+  let chain = tail
+  for (const code of [...(blocks ?? [])].reverse()) {
+    const block: BlockState = {
+      type: 'gsl_code',
+      id: code.id,
+      extraState: { source: code.source },
+    }
+    if (chain) {
+      block.next = { block: chain }
+    }
+    chain = block
+  }
+  // With nothing to chain this is whatever it was handed, which is what makes
+  // it safe to wrap a registration in the Lua that may not be there.
+  return chain
 }
 
 /**
@@ -289,12 +345,126 @@ function chain(blocks: BlockState[]): BlockState | undefined {
 /* --------------------------------------------------------------- to tree -- */
 
 export function workspaceToTree(state: WorkspaceState): CompositionTree {
-  const blocks = state.blocks?.blocks ?? []
-  const registrations = blocks
-    .filter((block) => block.type === 'gsl_registration')
-    .map(blockToRegistration)
+  const registrations: Registration[] = []
+  const code: CodePlacement[] = []
 
-  return registrations.length ? { version: TREE_VERSION, registrations } : emptyTree()
+  for (const block of state.blocks?.blocks ?? []) {
+    if (block.type === 'gsl_code_placement') {
+      code.push(blockToPlacement(block))
+      continue
+    }
+
+    // Anything else on the canvas is a registration, or a stack with one in
+    // it, or a stray — and a stray is not part of the document.
+    const registration = stackToRegistration(block)
+    if (registration) {
+      registrations.push(registration)
+    }
+  }
+
+  if (registrations.length === 0 && code.length === 0) {
+    return emptyTree()
+  }
+
+  const tree: CompositionTree = { version: TREE_VERSION, registrations }
+  if (code.length > 0) {
+    tree.code = code
+  }
+  return tree
+}
+
+/**
+ * Blocks on the canvas that are part of nothing.
+ *
+ * A top-level stack counts when it holds a registration — the Lua above and
+ * below one comes with it — or when it is a placement, which is Lua the file
+ * carries on its own. Everything else would go quietly on the next reload.
+ */
+export function countFlowStrays(state: WorkspaceState): number {
+  return (state.blocks?.blocks ?? []).filter(
+    (block) => block.type !== 'gsl_code_placement' && !findRegistration(block),
+  ).length
+}
+
+/** The registration in a stack, if the stack has one. */
+function findRegistration(top: BlockState | undefined): BlockState | undefined {
+  for (let block = top; block; block = block.next?.block) {
+    if (block.type === 'gsl_registration') {
+      return block
+    }
+  }
+  return undefined
+}
+
+/**
+ * A stack as one registration: the Lua above it, the registration, and the Lua
+ * below it. A stack with no registration in it is nothing — the code in it
+ * belongs to nowhere in the file, and saying so is the stray warning's job.
+ */
+function stackToRegistration(top: BlockState): Registration | undefined {
+  const before: CodeBlock[] = []
+  const after: CodeBlock[] = []
+
+  let block: BlockState | undefined = top
+  let found: BlockState | undefined
+  for (; block; block = block.next?.block) {
+    if (block.type === 'gsl_registration') {
+      found = block
+      continue
+    }
+    if (block.type !== 'gsl_code') {
+      continue
+    }
+    ;(found ? after : before).push(blockToCode(block))
+  }
+
+  if (!found) {
+    return undefined
+  }
+
+  const registration = blockToRegistration(found)
+  if (before.length > 0) {
+    registration.before = before
+  }
+  if (after.length > 0) {
+    registration.after = after
+  }
+  // The stack's position is the top block's, and the registration is what the
+  // tree stores it on: the Lua above it moves with it either way.
+  if (typeof top.x === 'number' && typeof top.y === 'number') {
+    registration.x = Math.round(top.x)
+    registration.y = Math.round(top.y)
+  }
+  return registration
+}
+
+function blockToPlacement(block: BlockState): CodePlacement {
+  const blocks: CodeBlock[] = []
+  for (let inner = block.inputs?.CODE?.block; inner; inner = inner.next?.block) {
+    if (inner.type === 'gsl_code') {
+      blocks.push(blockToCode(inner))
+    }
+  }
+
+  const placement: CodePlacement = {
+    id: block.id ?? newId(),
+    position: block.fields?.POSITION === 'bottom' ? 'bottom' : 'top',
+    blocks,
+  }
+  if (typeof block.x === 'number' && typeof block.y === 'number') {
+    placement.x = Math.round(block.x)
+    placement.y = Math.round(block.y)
+  }
+  return placement
+}
+
+/** The Lua a code block is carrying, which is state rather than a field. */
+function blockToCode(block: BlockState): CodeBlock {
+  const source = block.extraState?.source
+  return {
+    id: block.id ?? newId(),
+    source: typeof source === 'string' ? source : '',
+  }
 }
 
 function blockToRegistration(block: BlockState): Registration {

@@ -433,3 +433,19 @@
 .docs-shape figcaption {
   margin-top: 0.25rem;
 }
+
+/*
+ * The Lua text area. Code is read by column as much as by line, so it is set
+ * in the code face and left unwrapped: a line that folded would look like two,
+ * and the one thing this editor owes the author is showing their file as it
+ * actually is.
+ */
+.code-editor {
+  font-family: var(--bulma-family-code);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  white-space: pre;
+  overflow-wrap: normal;
+  overflow-x: auto;
+  tab-size: 2;
+}

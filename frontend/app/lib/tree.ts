@@ -23,6 +23,39 @@ export const TREE_VERSION = 1
 export interface CompositionTree {
   version: number
   registrations: Registration[]
+  /**
+   * Lua of the author's own, placed in the file around everything generated.
+   * Absent means a project that has none, which is most of them.
+   */
+  code?: CodePlacement[]
+}
+
+/** Which end of the generated file a run of Lua belongs at. */
+export type CodePosition = 'top' | 'bottom'
+
+/**
+ * A run of Lua written by hand.
+ *
+ * The Lab generates a file, and there is always something the generator has no
+ * word for — a helper function, a `windower.register_event`, a table someone
+ * keeps their own way. Rather than pretend otherwise, the tree carries the
+ * text as it was typed and the generator writes it out untouched. Nothing here
+ * is parsed or checked: it is the author's Lua, and it is their mistake to
+ * make.
+ */
+export interface CodeBlock {
+  id: string
+  source: string
+}
+
+/** Lua of one's own, and where in the file it goes. */
+export interface CodePlacement {
+  id: string
+  position: CodePosition
+  /** In the order they were stacked, which is the order they are written. */
+  blocks: CodeBlock[]
+  x?: number
+  y?: number
 }
 
 /**
@@ -96,6 +129,13 @@ export interface Registration {
    * "no gear, deliberately" — and it stays on the canvas as a block.
    */
   gear?: GearExpression
+  /**
+   * Lua written immediately before and after this registration's own line,
+   * inside `get_sets`. A block attached above the registration is `before`
+   * and one attached below is `after`, which is how it reads on the canvas.
+   */
+  before?: CodeBlock[]
+  after?: CodeBlock[]
   /**
    * Where this sits on the canvas. Layout is part of the document: a tree
    * that comes back rearranged is a tree someone has to read again.
@@ -572,11 +612,53 @@ export function describeExpression(kind: GearExpressionKind): string {
 export function normalizeTree(raw: unknown): CompositionTree {
   const source = isRecord(raw) ? raw : {}
   const registrations = Array.isArray(source.registrations) ? source.registrations : []
+  const code = Array.isArray(source.code) ? source.code.map(normalizeCodePlacement) : []
 
-  return {
+  const tree: CompositionTree = {
     version: typeof source.version === 'number' ? source.version : TREE_VERSION,
     registrations: registrations.map(normalizeRegistration),
   }
+  // A project with no Lua of its own says nothing rather than saying "none":
+  // the field arrived later than the tree did, and a tree that grows an empty
+  // list on every read is a tree that looks edited every time it is opened.
+  if (code.length > 0) {
+    tree.code = code
+  }
+  return tree
+}
+
+function normalizeCodePlacement(raw: unknown): CodePlacement {
+  const source = isRecord(raw) ? raw : {}
+  const blocks = Array.isArray(source.blocks) ? source.blocks : []
+
+  const placement: CodePlacement = {
+    id: typeof source.id === 'string' ? source.id : newId(),
+    position: source.position === 'bottom' ? 'bottom' : 'top',
+    blocks: blocks.map(normalizeCodeBlock),
+  }
+  if (typeof source.x === 'number' && typeof source.y === 'number') {
+    placement.x = source.x
+    placement.y = source.y
+  }
+  return placement
+}
+
+function normalizeCodeBlock(raw: unknown): CodeBlock {
+  const source = isRecord(raw) ? raw : {}
+  return {
+    id: typeof source.id === 'string' ? source.id : newId(),
+    // Whatever was typed, as it was typed. Lua cares about none of it, but
+    // whoever wrote it laid it out on purpose.
+    source: typeof source.source === 'string' ? source.source : '',
+  }
+}
+
+/** Lua attached to a registration, which is a list or it is nothing. */
+function normalizeCodeBlocks(raw: unknown): CodeBlock[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return undefined
+  }
+  return raw.map(normalizeCodeBlock)
 }
 
 function normalizeRegistration(raw: unknown): Registration {
@@ -601,6 +683,14 @@ function normalizeRegistration(raw: unknown): Registration {
   }
   if (typeof source.description === 'string' && source.description !== '') {
     registration.description = source.description
+  }
+  const before = normalizeCodeBlocks(source.before)
+  if (before) {
+    registration.before = before
+  }
+  const after = normalizeCodeBlocks(source.after)
+  if (after) {
+    registration.after = after
   }
   if (typeof source.x === 'number' && typeof source.y === 'number') {
     registration.x = source.x
@@ -818,7 +908,7 @@ function normalizePredicate(raw: unknown): Predicate {
  * between "Volte" and "Cap".
  */
 export function trimTree(tree: CompositionTree): CompositionTree {
-  return {
+  const trimmed: CompositionTree = {
     version: tree.version,
     registrations: tree.registrations.map((registration) => ({
       ...registration,
@@ -827,6 +917,14 @@ export function trimTree(tree: CompositionTree): CompositionTree {
       gear: registration.gear && trimExpression(registration.gear),
     })),
   }
+  // Lua is left exactly as it was written — trimming someone's indentation is
+  // editing their file — so the only tidying here is dropping placements that
+  // hold nothing.
+  const code = (tree.code ?? []).filter((placement) => placement.blocks.length > 0)
+  if (code.length > 0) {
+    trimmed.code = code
+  }
+  return trimmed
 }
 
 function trimExpression(node: GearExpression): GearExpression {

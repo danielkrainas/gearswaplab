@@ -1,6 +1,8 @@
 import { formatLuaSlots } from '~/lib/lua'
 import {
   GEAR_SLOTS,
+  type CodeBlock,
+  type CodePosition,
   type CompositionTree,
   type GearExpression,
   type Predicate,
@@ -74,6 +76,16 @@ export function generateLua(input: CodegenInput): string {
   lines.push('')
   lines.push("include('snugswap')")
   lines.push('')
+
+  // The author's own Lua, at the top: after the include, so it can use the
+  // library, and before everything generated, so what it defines is there by
+  // the time anything below names it.
+  const top = codeSection(input.tree, 'top')
+  if (top.length > 0) {
+    lines.push(...top)
+    lines.push('')
+  }
+
   lines.push('function get_sets()')
 
   // Gear sets first: Lua reads a file top to bottom, so a local that a mode
@@ -91,6 +103,12 @@ export function generateLua(input: CodegenInput): string {
   lines.push('end')
   lines.push('')
   lines.push('snugs:wire_all()')
+
+  const bottom = codeSection(input.tree, 'bottom')
+  if (bottom.length > 0) {
+    lines.push('')
+    lines.push(...bottom)
+  }
 
   return lines.join('\n') + '\n'
 }
@@ -213,10 +231,60 @@ function registrationSection(tree: CompositionTree, names: LocalNames): string[]
 
   const lines = ['-- What to wear, and when.']
   for (const registration of tree.registrations) {
+    // Lua attached above the registration is written above it, and Lua below
+    // it below: on the canvas that is what attaching one there looks like.
+    lines.push(...codeLines(registration.before))
     if (registration.description) {
       lines.push(`-- ${registration.description}`)
     }
     lines.push(...registrationLines(registration, names))
+    lines.push(...codeLines(registration.after))
+  }
+  return lines
+}
+
+/**
+ * The author's own Lua at one end of the file, written as it was typed.
+ *
+ * Nothing here is parsed, reformatted, or checked. The Lab has no opinion
+ * about this code beyond where it goes, and a generator that tidied it would
+ * be a generator that broke it.
+ */
+function codeSection(tree: CompositionTree, position: CodePosition): string[] {
+  const blocks = (tree.code ?? [])
+    .filter((placement) => placement.position === position)
+    .flatMap((placement) => placement.blocks)
+
+  const written = codeLines(blocks)
+  if (written.length === 0) {
+    return []
+  }
+
+  return [
+    position === 'top'
+      ? '-- Lua of your own, before anything generated.'
+      : '-- Lua of your own, after everything generated.',
+    ...written,
+  ]
+}
+
+/**
+ * A run of code blocks as lines, in the order they were stacked, with a blank
+ * line between them so two runs do not read as one.
+ */
+function codeLines(blocks: CodeBlock[] | undefined): string[] {
+  const lines: string[] = []
+  for (const block of blocks ?? []) {
+    // Trailing whitespace is the text area's, not the author's; the rest of
+    // the layout is theirs and is left alone.
+    const source = block.source.replace(/\s+$/, '')
+    if (source === '') {
+      continue
+    }
+    if (lines.length > 0) {
+      lines.push('')
+    }
+    lines.push(...source.split('\n'))
   }
   return lines
 }

@@ -9,7 +9,7 @@
  * renderer uses, scaled down.
  */
 const props = defineProps<{
-  kind: 'gear' | 'condition' | 'branch' | 'option'
+  kind: 'gear' | 'condition' | 'branch' | 'option' | 'code'
   label: string
 }>()
 
@@ -18,6 +18,7 @@ const COLOURS = {
   condition: '#8e5bbd',
   branch: '#a3855b',
   option: '#a06a5e',
+  code: '#7a9e4a',
 }
 
 /** The top edge's notch, drawn left to right over 36 units. */
@@ -25,6 +26,7 @@ const NOTCHES = {
   gear: 'c 4,0 6,8 18,8 c 12,0 14,-8 18,-8',
   branch: 'l 18,8 l 18,-8',
   option: 'l 9,8 h 18 l 9,-8',
+  code: 'l 6,8 l 6,-8 l 6,8 l 6,-8 l 6,8 l 6,-8',
 }
 
 const path = computed(() => {

@@ -1,6 +1,6 @@
 import type * as BlocklyType from 'blockly'
 
-import { BRANCH, OPTION } from './blocks'
+import { BRANCH, CODE, CODE_AFTER, CODE_BEFORE, OPTION } from './blocks'
 
 /**
  * The renderer, which is Zelos with two more notches.
@@ -14,10 +14,10 @@ import { BRANCH, OPTION } from './blocks'
  * gear, and the "when it is" block it actually wants is something the reader
  * has to already know about.
  *
- * So the notch says which of the three it is. Gear keeps the bump. A branch is
- * a point, an option is a tab, and neither of them looks like anywhere gear
- * goes — you can see what a socket wants before you drag anything at it, and
- * see that the thing in your hand does not belong there.
+ * So the notch says which of them it is. Gear keeps the bump. A branch is a
+ * point, an option is a tab, and Lua is a row of teeth — none of them looks
+ * like anywhere gear goes, so you can see what a socket wants before you drag
+ * anything at it, and see that the thing in your hand does not belong there.
  */
 export const RENDERER = 'gearswaplab'
 
@@ -35,6 +35,18 @@ function line(x: number, y: number): string {
  */
 function pointedNotch(width: number, height: number): (dir: number) => string {
   return (dir) => line((dir * width) / 2, height) + line((dir * width) / 2, -height)
+}
+
+/** A notch drawn as teeth, for Lua: the one thing here that is not a block. */
+function serratedNotch(width: number, height: number): (dir: number) => string {
+  const tooth = width / 6
+  return (dir) =>
+    line(dir * tooth, height) +
+    line(dir * tooth, -height) +
+    line(dir * tooth, height) +
+    line(dir * tooth, -height) +
+    line(dir * tooth, height) +
+    line(dir * tooth, -height)
 }
 
 /** A notch drawn as a tab: sloped shoulders and a flat bottom. */
@@ -59,11 +71,13 @@ export function registerRenderer(Blockly: typeof BlocklyType) {
     /** Kept beside Zelos's own NOTCH, which still draws everything else. */
     BRANCH_NOTCH!: ReturnType<Constants['makeNotch']>
     OPTION_NOTCH!: ReturnType<Constants['makeNotch']>
+    CODE_NOTCH!: ReturnType<Constants['makeNotch']>
 
     override init() {
       super.init()
       this.BRANCH_NOTCH = this.notch(pointedNotch(this.NOTCH_WIDTH, this.NOTCH_HEIGHT))
       this.OPTION_NOTCH = this.notch(taggedNotch(this.NOTCH_WIDTH, this.NOTCH_HEIGHT))
+      this.CODE_NOTCH = this.notch(serratedNotch(this.NOTCH_WIDTH, this.NOTCH_HEIGHT))
     }
 
     /**
@@ -95,6 +109,12 @@ export function registerRenderer(Blockly: typeof BlocklyType) {
         }
         if (check?.includes(OPTION)) {
           return this.OPTION_NOTCH
+        }
+        // A registration's own two connections are named for the sides they
+        // are on rather than for Lua, and they are still Lua's notch: what a
+        // socket accepts is what it should look like it accepts.
+        if (check?.some((one) => one === CODE || one === CODE_BEFORE || one === CODE_AFTER)) {
+          return this.CODE_NOTCH
         }
       }
       return super.shapeFor(connection)

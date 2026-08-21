@@ -47,6 +47,17 @@ snugs:wire_all()</code></pre>
       cannot fill in for you is marked with a comment rather than guessed at.
     </p>
 
+    <h2 class="title is-4">Your own Lua in it</h2>
+    <p>
+      Lua blocks are written out exactly as they were typed, under a comment
+      saying where they came from. A placement block puts its code after the
+      <code>include</code> and before <code>get_sets</code>, or after
+      <code>snugs:wire_all()</code> at the very end; a code block attached to a
+      registration is written inside <code>get_sets</code>, immediately above or
+      below that registration's line, indented to match. See
+      <NuxtLink to="/docs/blocks">Blocks</NuxtLink>.
+    </p>
+
     <h2 class="title is-4">Putting it in the game</h2>
     <ol>
       <li>

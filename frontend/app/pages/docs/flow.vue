@@ -51,6 +51,15 @@
       base set with that waist.
     </p>
 
+    <h2 class="title is-4">Lua of your own</h2>
+    <p>
+      Anything the Lab has no word for can be written by hand and dropped into
+      the file: the tray's <strong>Lua</strong> category holds a block for code
+      and a block that says which end of the file it belongs at, and a code
+      block also clips onto a registration above or below it. See
+      <NuxtLink to="/docs/blocks">Blocks</NuxtLink>.
+    </p>
+
     <h2 class="title is-4">The Lua beside it</h2>
     <p>
       <strong>Show Lua</strong> opens the generated file next to the canvas and
