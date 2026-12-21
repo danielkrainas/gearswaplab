@@ -1,0 +1,131 @@
+<script setup lang="ts">
+import { backend, errorMessage, JOBS, LIMITS } from '~/lib/backend'
+
+/**
+ * Starting a project: the few things worth saying up front, and nothing else.
+ * Everything a project contains — modes, gear sets, the flow — is the
+ * editor's job, so creating one opens it.
+ */
+const emit = defineEmits<{ close: [] }>()
+
+const app = useAppStore()
+
+const name = ref('')
+const job = ref('')
+const description = ref('')
+const framework = ref(app.frameworks[0] ? `${app.frameworks[0].id}@${app.frameworks[0].version}` : '')
+const error = ref('')
+const submitting = ref(false)
+
+const nameInput = useTemplateRef<HTMLInputElement>('nameInput')
+onMounted(() => nameInput.value?.focus())
+
+const canSubmit = computed(() => name.value.trim() !== '' && framework.value !== '' && !submitting.value)
+
+async function submit() {
+  if (!canSubmit.value) {
+    return
+  }
+  const [id, version] = framework.value.split('@')
+  submitting.value = true
+  error.value = ''
+  try {
+    const project = await backend.createProject({
+      name: name.value.trim(),
+      framework: { id: id!, version: version! },
+      ...(job.value.trim() ? { job: job.value.trim().toUpperCase() } : {}),
+      ...(description.value.trim() ? { description: description.value.trim() } : {}),
+    })
+    await app.refreshProjects()
+    emit('close')
+    await navigateTo(`/projects/${project.id}/edit`)
+  } catch (failure) {
+    error.value = errorMessage(failure, 'Could not create the project')
+  } finally {
+    submitting.value = false
+  }
+}
+</script>
+
+<template>
+  <EditorDialog title="New project" confirm-label="Create project" @done="submit" @cancel="emit('close')">
+    <form novalidate @submit.prevent="submit">
+      <p class="has-text-grey is-size-7 mb-4">
+        One project is one GearSwap file, usually for one job. Everything here can be changed later.
+      </p>
+
+      <div v-if="error" class="notification is-danger is-light" role="alert">{{ error }}</div>
+
+      <div class="field">
+        <label class="label is-small" for="new-name">Name</label>
+        <div class="control">
+          <input
+            id="new-name"
+            ref="nameInput"
+            v-model="name"
+            class="input"
+            type="text"
+            :maxlength="LIMITS.name"
+            placeholder="e.g. WHM Endgame"
+          >
+        </div>
+      </div>
+
+      <div class="columns is-variable is-3 mb-0">
+        <div class="column is-4">
+          <div class="field">
+            <label class="label is-small" for="new-job">Job</label>
+            <div class="control">
+              <input
+                id="new-job"
+                v-model="job"
+                class="input"
+                type="text"
+                list="new-jobs"
+                maxlength="8"
+                placeholder="WHM"
+              >
+              <datalist id="new-jobs">
+                <option v-for="entry in JOBS" :key="entry" :value="entry" />
+              </datalist>
+            </div>
+          </div>
+        </div>
+        <div class="column">
+          <div class="field">
+            <label class="label is-small" for="new-framework">Generates for</label>
+            <div class="control">
+              <div class="select is-fullwidth">
+                <select id="new-framework" v-model="framework">
+                  <option
+                    v-for="target in app.frameworks"
+                    :key="`${target.id}@${target.version}`"
+                    :value="`${target.id}@${target.version}`"
+                  >
+                    {{ target.name }} {{ target.version }}
+                  </option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label is-small" for="new-description">Description</label>
+        <div class="control">
+          <textarea
+            id="new-description"
+            v-model="description"
+            class="textarea"
+            rows="2"
+            placeholder="Optional. What this file is for."
+          />
+        </div>
+      </div>
+
+      <!-- Enter in a field submits, as it would in any form. -->
+      <button type="submit" class="is-hidden" />
+    </form>
+  </EditorDialog>
+</template>

@@ -1,0 +1,6 @@
+# Packages whose install scripts may run (pnpm blocks them by default).
+# esbuild fetches its platform binary; the others are native modules.
+allowBuilds:
+  esbuild: true
+  '@parcel/watcher': true
+  '@tauri-apps/cli': true

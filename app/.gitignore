@@ -1,0 +1,10 @@
+node_modules
+.nuxt
+.output
+.data
+dist
+src-tauri/target
+src-tauri/gen/schemas
+*.local
+bundles
+__pycache__

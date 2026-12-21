@@ -1,0 +1,1176 @@
+/*
+ * The desktop shell, on top of Bulma.
+ *
+ * Bulma 1 derives its light and dark palettes from CSS custom properties, so
+ * everything here is written against its variables rather than fixed colours:
+ * the same rules look right in both themes.
+ */
+
+:root {
+  --shell-sidebar-width: 236px;
+  --shell-sidebar-bg: var(--bulma-scheme-main-bis);
+  --shell-line: var(--bulma-border-weak);
+  --shell-hover: hsl(var(--bulma-primary-h) var(--bulma-primary-s) 55% / 0.08);
+  --shell-active: hsl(var(--bulma-primary-h) var(--bulma-primary-s) 55% / 0.14);
+  --shell-accent: hsl(var(--bulma-primary-h) var(--bulma-primary-s) 55%);
+  --shell-radius: 10px;
+  --shell-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.04);
+}
+
+/* The window does its own scrolling, a pane at a time. */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  font-size: 0.9375rem;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+
+/* Text worth selecting is still selectable. */
+input,
+textarea,
+pre,
+code,
+.content,
+.docs-body,
+.selectable {
+  user-select: text;
+}
+
+.app-root,
+#__nuxt {
+  height: 100%;
+}
+
+.app-splash {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+}
+
+.app-icon {
+  flex: none;
+  vertical-align: middle;
+}
+
+.button .app-icon + span,
+.button span + .app-icon {
+  margin-left: 0.4rem;
+}
+
+kbd {
+  display: inline-block;
+  padding: 0 0.35em;
+  font-family: var(--bulma-family-code);
+  font-size: 0.75em;
+  line-height: 1.6;
+  border: 1px solid var(--shell-line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--bulma-scheme-main-bis);
+  color: var(--bulma-text);
+}
+
+/* A plain tag reads as a quiet label in either theme, not a white chip. */
+.tag.is-light:not(.is-primary):not(.is-info):not(.is-success):not(.is-warning):not(.is-danger) {
+  background: var(--bulma-scheme-main-ter);
+  color: var(--bulma-text);
+}
+
+a.tag.is-light:hover {
+  color: var(--shell-accent);
+}
+
+/*
+ * Bulma's "light" colour variants are pastel chips that glare on a dark
+ * background. A translucent tint of the same hue reads right on either.
+ */
+.tag.is-primary.is-light,
+.button.is-primary.is-light {
+  background: hsl(var(--bulma-primary-h) var(--bulma-primary-s) 55% / 0.15);
+  color: var(--shell-accent);
+  border-color: transparent;
+}
+
+.button.is-danger.is-light {
+  background: hsl(var(--bulma-danger-h) var(--bulma-danger-s) 55% / 0.12);
+  color: hsl(var(--bulma-danger-h) var(--bulma-danger-s) 55%);
+  border-color: transparent;
+}
+
+.button.is-danger.is-light:hover {
+  background: hsl(var(--bulma-danger-h) var(--bulma-danger-s) 55% / 0.2);
+}
+
+.notification.is-light {
+  color: var(--bulma-text);
+}
+
+.notification.is-danger.is-light {
+  background: hsl(var(--bulma-danger-h) var(--bulma-danger-s) 55% / 0.12);
+}
+
+.notification.is-warning.is-light {
+  background: hsl(var(--bulma-warning-h) var(--bulma-warning-s) 50% / 0.14);
+}
+
+/* A toggle button that is on. */
+.button.is-toggled {
+  background: var(--shell-active);
+  color: var(--shell-accent);
+  border-color: transparent;
+}
+
+/* ------------------------------------------------------------------ shell -- */
+
+.shell {
+  display: grid;
+  grid-template-columns: var(--shell-sidebar-width) minmax(0, 1fr);
+  height: 100%;
+}
+
+.shell-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-height: 0;
+  padding: 0.9rem 0.65rem 0.75rem;
+  background: var(--shell-sidebar-bg);
+  border-right: 1px solid var(--shell-line);
+  overflow-y: auto;
+}
+
+.shell-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.25rem 0.6rem 0.9rem;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+  color: var(--bulma-text-strong);
+}
+
+.shell-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shell-nav-item,
+.shell-recent {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 7px;
+  color: var(--bulma-text);
+  font-size: 0.9rem;
+  transition: background 80ms ease;
+}
+
+.shell-nav-item:hover,
+.shell-recent:hover {
+  background: var(--shell-hover);
+  color: var(--bulma-text-strong);
+}
+
+.shell-nav-item.is-active,
+.shell-recent.is-active {
+  background: var(--shell-active);
+  color: var(--shell-accent);
+  font-weight: 600;
+}
+
+.shell-section {
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.shell-section-label {
+  padding: 0 0.6rem 0.3rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bulma-text-weak);
+}
+
+.shell-recent {
+  padding-top: 0.35rem;
+  padding-bottom: 0.35rem;
+  font-size: 0.85rem;
+}
+
+.shell-recent-job {
+  flex: none;
+  width: 2.4rem;
+  font-family: var(--bulma-family-code);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--bulma-text-weak);
+}
+
+.shell-recent.is-active .shell-recent-job {
+  color: inherit;
+}
+
+.shell-recent-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-foot {
+  margin-top: auto;
+  padding-top: 1rem;
+}
+
+.shell-version {
+  padding: 0.4rem 0.6rem 0;
+  font-size: 0.72rem;
+  color: var(--bulma-text-weak);
+}
+
+.shell-main {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: var(--bulma-scheme-main);
+}
+
+/* ------------------------------------------------------------ update card -- */
+
+.update-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: var(--shell-radius);
+  background: var(--bulma-scheme-main);
+  border: 1px solid var(--shell-line);
+  box-shadow: var(--shell-shadow);
+}
+
+.update-card.is-required {
+  border-color: hsl(var(--bulma-warning-h) var(--bulma-warning-s) 50%);
+}
+
+.update-card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--shell-accent);
+}
+
+.update-card-text {
+  font-size: 0.75rem;
+  color: var(--bulma-text-weak);
+}
+
+/* ------------------------------------------------------------------ pages -- */
+
+.page {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1rem 2rem;
+  background: color-mix(in srgb, var(--bulma-scheme-main) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--shell-line);
+}
+
+.page-header-text {
+  min-width: 0;
+}
+
+.page-header-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 0.15rem;
+  font-size: 0.78rem;
+  color: var(--bulma-text-weak);
+}
+
+.page-header-back:hover {
+  color: var(--shell-accent);
+}
+
+.page-header-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.page-header-subtitle {
+  margin-top: 0.15rem;
+  font-size: 0.82rem;
+  color: var(--bulma-text-weak);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 40rem;
+}
+
+.page-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: none;
+}
+
+.page-body {
+  flex: 1;
+  padding: 1.5rem 2rem 2.5rem;
+}
+
+.empty-state {
+  max-width: 30rem;
+  margin: 4rem auto;
+  text-align: center;
+}
+
+.empty-state-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  margin-bottom: 1.25rem;
+  border-radius: 1.25rem;
+  background: var(--shell-active);
+  color: var(--shell-accent);
+}
+
+/* --------------------------------------------------------------- projects -- */
+
+.list-toolbar {
+  display: flex;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+}
+
+.list-search {
+  flex: 1;
+  max-width: 26rem;
+}
+
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+  gap: 1rem;
+}
+
+.project-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--shell-line);
+  border-radius: var(--shell-radius);
+  background: var(--bulma-scheme-main);
+  box-shadow: var(--shell-shadow);
+  transition:
+    border-color 100ms ease,
+    transform 100ms ease,
+    box-shadow 100ms ease;
+}
+
+.project-card:hover {
+  border-color: hsl(var(--bulma-primary-h) var(--bulma-primary-s) 55% / 0.5);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 22px rgb(0 0 0 / 0.08);
+}
+
+.project-card-main {
+  display: flex;
+  gap: 0.9rem;
+  padding: 1rem 1rem 0.6rem;
+  color: inherit;
+  flex: 1;
+}
+
+.project-card-main:hover {
+  color: inherit;
+}
+
+.project-card-job {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  border-radius: 9px;
+  background: var(--shell-active);
+  color: var(--shell-accent);
+  font-family: var(--bulma-family-code);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.project-card-body {
+  min-width: 0;
+}
+
+.project-card-name {
+  font-weight: 650;
+  font-size: 1rem;
+  line-height: 1.3;
+  color: var(--bulma-text-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-card-description {
+  margin-top: 0.2rem;
+  font-size: 0.82rem;
+  color: var(--bulma-text-weak);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.project-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem 0.7rem;
+  border-top: 1px solid var(--shell-line);
+}
+
+.project-card-foot .tags {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.project-card-foot .tags .tag {
+  margin-bottom: 0;
+}
+
+.project-card-meta {
+  margin-left: auto;
+  flex: none;
+  font-size: 0.72rem;
+  color: var(--bulma-text-weak);
+  white-space: nowrap;
+}
+
+.project-card-more {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--bulma-text-weak);
+}
+
+.project-card-more:hover {
+  color: var(--shell-accent);
+}
+
+/* --------------------------------------------------------------- segmented -- */
+
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--bulma-scheme-main-ter);
+  border: 1px solid var(--shell-line);
+}
+
+.segmented-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.8rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--bulma-text-weak);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  position: relative;
+}
+
+.segmented-item:hover {
+  color: var(--bulma-text-strong);
+}
+
+.segmented-item.is-active {
+  background: var(--bulma-scheme-main);
+  color: var(--bulma-text-strong);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+
+.segmented.is-small .segmented-item {
+  padding: 0.2rem 0.7rem;
+  font-size: 0.8rem;
+}
+
+.segmented-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: hsl(var(--bulma-warning-h) var(--bulma-warning-s) 50%);
+}
+
+.segmented-badge {
+  min-width: 1.1rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.1rem;
+  text-align: center;
+  color: #fff;
+}
+
+.segmented-badge.is-danger {
+  background: hsl(var(--bulma-danger-h) var(--bulma-danger-s) 52%);
+}
+
+/* ----------------------------------------------------------------- editor -- */
+
+.editor-page {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editor-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.6rem 1.25rem;
+  border-bottom: 1px solid var(--shell-line);
+  background: var(--bulma-scheme-main);
+}
+
+.editor-bar-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  max-width: 18rem;
+}
+
+.editor-bar .segmented {
+  flex: none;
+}
+
+.editor-bar-back {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 7px;
+  color: var(--bulma-text-weak);
+}
+
+.editor-bar-back:hover {
+  background: var(--shell-hover);
+  color: var(--shell-accent);
+}
+
+.editor-bar-name {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.editor-bar-job {
+  flex: none;
+  padding: 0.1rem 0.45rem;
+  border-radius: 6px;
+  background: var(--shell-active);
+  color: var(--shell-accent);
+  font-family: var(--bulma-family-code);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.editor-bar-text {
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--bulma-text-strong);
+}
+
+.editor-bar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-left: auto;
+  flex: none;
+}
+
+/* Under ~1250px the labels on the tabs go, the icons stay. */
+@media (max-width: 1250px) {
+  .editor-bar .segmented-item > span:not(.segmented-dot):not(.segmented-badge) {
+    display: none;
+  }
+}
+
+.editor-status {
+  font-size: 0.78rem;
+  color: var(--bulma-text-weak);
+  white-space: nowrap;
+  margin-right: 0.25rem;
+}
+
+.editor-status.is-dirty {
+  color: hsl(var(--bulma-warning-h) var(--bulma-warning-s) 38%);
+  font-weight: 600;
+}
+
+[data-theme='dark'] .editor-status.is-dirty {
+  color: hsl(var(--bulma-warning-h) var(--bulma-warning-s) 60%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .editor-status.is-dirty {
+    color: hsl(var(--bulma-warning-h) var(--bulma-warning-s) 60%);
+  }
+}
+
+.editor-alert {
+  margin: 0.75rem 1.25rem 0 !important;
+}
+
+.editor-pane {
+  flex: 1;
+  min-height: 0;
+}
+
+.editor-pane.is-scroll {
+  overflow-y: auto;
+}
+
+.editor-pane.is-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.6rem 1.25rem 1rem;
+}
+
+.flow-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.editor-pane.is-flow .flow-with-preview {
+  flex: 1;
+  min-height: 0;
+}
+
+.editor-pane.is-flow .flow-with-preview-canvas,
+.editor-pane.is-flow .flow-canvas {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-pane.is-flow .flow-canvas-host {
+  flex: 1;
+  height: auto;
+  min-height: 18rem;
+}
+
+.editor-pane.is-flow .flow-preview .lua-export {
+  height: 100%;
+  border: 1px solid var(--shell-line);
+  border-radius: var(--bulma-radius);
+}
+
+.pane-inner {
+  max-width: 62rem;
+  padding: 1.5rem 2rem 3rem;
+}
+
+.pane-inner.is-narrow {
+  max-width: 44rem;
+}
+
+.pane-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.pane-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: none;
+}
+
+.pane-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 3rem 1rem;
+  border: 1px dashed var(--shell-line);
+  border-radius: var(--shell-radius);
+  color: var(--bulma-text-weak);
+  text-align: center;
+}
+
+.row-list {
+  border: 1px solid var(--shell-line);
+  border-radius: var(--shell-radius);
+  overflow: hidden;
+  background: var(--bulma-scheme-main);
+}
+
+.row-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.35rem 0.6rem 0.35rem 0;
+}
+
+.row-item + .row-item {
+  border-top: 1px solid var(--shell-line);
+}
+
+.row-item:hover {
+  background: var(--shell-hover);
+}
+
+.row-item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0.35rem 1rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.row-item-title {
+  font-weight: 600;
+  color: var(--bulma-text-strong);
+}
+
+.row-item-sub {
+  font-size: 0.8rem;
+  color: var(--bulma-text-weak);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.row-item-actions {
+  display: flex;
+  gap: 0.1rem;
+  opacity: 0.55;
+  transition: opacity 80ms ease;
+}
+
+.row-item:hover .row-item-actions,
+.row-item-actions:focus-within {
+  opacity: 1;
+}
+
+/* --------------------------------------------------------------- overview -- */
+
+.overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.overview-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.card-plain {
+  border: 1px solid var(--shell-line);
+  border-radius: var(--shell-radius);
+  background: var(--bulma-scheme-main);
+  box-shadow: var(--shell-shadow);
+  padding: 1rem;
+}
+
+.card-plain-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.4rem 1rem;
+  font-size: 0.85rem;
+}
+
+.facts dt {
+  color: var(--bulma-text-weak);
+}
+
+.facts dd {
+  text-align: right;
+  font-weight: 500;
+}
+
+.last-export {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--shell-line);
+}
+
+.last-export-path {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.last-export-path span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+.timeline li {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  font-size: 0.85rem;
+}
+
+.timeline li + li {
+  border-top: 1px solid var(--shell-line);
+}
+
+.timeline-version {
+  flex: none;
+  width: 2.5rem;
+  font-family: var(--bulma-family-code);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--shell-accent);
+}
+
+/* ----------------------------------------------------------------- export -- */
+
+.export-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  gap: 1.25rem;
+  height: 100%;
+  min-height: 0;
+}
+
+.export-code {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--shell-line);
+  border-radius: var(--bulma-radius);
+  overflow: hidden;
+}
+
+.export-code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+  background: var(--bulma-scheme-main-bis);
+  border-bottom: 1px solid var(--shell-line);
+}
+
+.export-code .lua-export {
+  flex: 1;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+}
+
+.export-actions {
+  display: flex;
+  flex-direction: column;
+}
+
+.export-button {
+  justify-content: flex-start;
+}
+
+.export-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.export-hint {
+  margin-top: auto;
+  padding-top: 1rem;
+}
+
+.editor-dialog.is-roomy .modal-card-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-dialog.is-roomy .modal-card-body > .export-layout {
+  flex: 1;
+}
+
+.confirm-dialog {
+  max-width: 28rem;
+}
+
+/* --------------------------------------------------------------- settings -- */
+
+.settings {
+  max-width: 46rem;
+}
+
+.settings-group {
+  margin-bottom: 2rem;
+}
+
+.settings-group-title {
+  margin-bottom: 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bulma-text-weak);
+}
+
+.settings-card,
+.settings-notes {
+  border: 1px solid var(--shell-line);
+  border-radius: var(--shell-radius);
+  background: var(--bulma-scheme-main);
+}
+
+.settings-card > .settings-row + .settings-row {
+  border-top: 1px solid var(--shell-line);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 0.9rem 1rem;
+}
+
+.settings-notes {
+  margin-top: 0.75rem;
+  padding: 0.9rem 1rem;
+}
+
+.settings-row.is-toggle {
+  cursor: pointer;
+}
+
+.settings-row-text {
+  min-width: 0;
+}
+
+.settings-row-label {
+  font-weight: 600;
+  color: var(--bulma-text-strong);
+}
+
+.settings-row-help {
+  margin-top: 0.1rem;
+  font-size: 0.82rem;
+  color: var(--bulma-text-weak);
+}
+
+.settings-path {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+  font-family: var(--bulma-family-code);
+  font-size: 0.78rem;
+  word-break: break-all;
+  user-select: text;
+}
+
+.shortcuts {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: 0.5rem 1rem;
+  font-size: 0.85rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--shell-line);
+  border-radius: var(--shell-radius);
+}
+
+.shortcuts dd {
+  color: var(--bulma-text-weak);
+}
+
+/* A checkbox drawn as a switch. */
+.switch {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 2.4rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  background: var(--bulma-border);
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(1.35rem - 4px);
+  height: calc(1.35rem - 4px);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  transition: transform 120ms ease;
+}
+
+.switch:checked {
+  background: var(--shell-accent);
+}
+
+.switch:checked::after {
+  transform: translateX(1.05rem);
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--shell-accent);
+  outline-offset: 2px;
+}
+
+/* ----------------------------------------------------------------- toasts -- */
+
+.toast-stack {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 200000;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 26rem;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--shell-radius);
+  background: var(--bulma-scheme-invert);
+  color: var(--bulma-scheme-main);
+  font-size: 0.85rem;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.2);
+  cursor: pointer;
+  animation: toast-in 160ms ease-out;
+  word-break: break-word;
+}
+
+.toast.is-success .app-icon {
+  color: hsl(var(--bulma-success-h) var(--bulma-success-s) 55%);
+}
+
+.toast.is-danger .app-icon {
+  color: hsl(var(--bulma-danger-h) var(--bulma-danger-s) 60%);
+}
+
+.toast.is-info .app-icon {
+  color: hsl(var(--bulma-info-h) var(--bulma-info-s) 60%);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ------------------------------------------------------------------- docs -- */
+
+/* The docs bring their own section padding; the shell already has some. */
+.shell-main > .section {
+  padding-top: 2rem;
+}
+
+/* Modals sit above the sticky headers and the canvas furniture. */
+.modal-card {
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.modal-card-head,
+.modal-card-foot {
+  border: 0;
+}
+
+.modal-card-foot {
+  border-top: 1px solid var(--shell-line);
+}
+
+.modal-background {
+  background: rgb(10 10 20 / 0.45);
+  backdrop-filter: blur(2px);
+}

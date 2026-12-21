@@ -1,0 +1,262 @@
+# Builds the Gearswap Lab desktop app (app/) for Linux, Windows and macOS.
+#
+# * Push a tag like `v0.2.0` (matching "version" in app/src-tauri/tauri.conf.json,
+#   app/src-tauri/Cargo.toml and app/package.json) to build everything and
+#   create a *draft* GitHub release with the installers, the self-update
+#   artifacts and a ready-made version.json. Review it, then publish it.
+# * Run it by hand (Actions → App release → Run workflow) to build and
+#   download the artifacts without a release.
+#
+# Every build asks
+#   https://github.com/<owner>/<repo>/releases/latest/download/version.json
+# for news of a newer version, so the newest *published* release is the update
+# feed: publishing one ships it to everyone. With the UPDATE_SIGNING_KEY secret
+# and UPDATE_PUBLIC_KEY variable set (app/tools/sign.py keygen), version.json is
+# signed and the app refuses any feed that isn't.
+
+name: App release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    working-directory: app
+
+jobs:
+  check:
+    name: Test + version check
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        id: version
+        run: |
+          conf=$(python3 -c "import json; print(json.load(open('src-tauri/tauri.conf.json'))['version'])")
+          cargo=$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml | head -n1)
+          npm=$(python3 -c "import json; print(json.load(open('package.json'))['version'])")
+          echo "tauri.conf.json: $conf, Cargo.toml: $cargo, package.json: $npm"
+          if [ "$conf" != "$cargo" ] || [ "$conf" != "$npm" ]; then
+            echo "::error::Version mismatch: tauri.conf.json has $conf, Cargo.toml $cargo, package.json $npm"
+            exit 1
+          fi
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME#v}" != "$conf" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} doesn't match version $conf in app/src-tauri/tauri.conf.json"
+            exit 1
+          fi
+          echo "version=$conf" >> "$GITHUB_OUTPUT"
+
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: app/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Typecheck the frontend
+        run: pnpm typecheck
+
+      - name: Run tests
+        working-directory: app/src-tauri
+        run: cargo test --locked
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-22.04 # oldest supported glibc → widest AppImage compatibility
+            target: x86_64-unknown-linux-gnu
+            bundles: appimage,deb,rpm
+          - name: windows-x86_64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bundles: nsis,msi
+          - name: macos-aarch64
+            os: macos-latest
+            target: aarch64-apple-darwin
+            bundles: app,dmg
+          - name: macos-x86_64
+            os: macos-latest
+            target: x86_64-apple-darwin
+            bundles: app,dmg
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      # Baked into the binary: where it looks for updates, and the key their
+      # version.json must be signed with (none → sha256 + HTTPS only).
+      GSL_UPDATE_URL: https://github.com/${{ github.repository }}/releases/latest/download/version.json
+      GSL_UPDATE_PUBLIC_KEY: ${{ vars.UPDATE_PUBLIC_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf file
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: app/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+          key: ${{ matrix.target }}
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm tauri build --ci --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+
+      # Collect installers plus the files the app's self-updater consumes:
+      #   linux   → the AppImage itself
+      #   windows → a portable zip containing gearswaplab.exe
+      #   macos   → a zip of "Gearswap Lab.app"
+      # Spaces come out of file names: GitHub would turn them into dots on
+      # upload, and version.json has to name the files as they end up.
+      - name: Collect artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          out=src-tauri/target/${{ matrix.target }}/release
+          bundle=$out/bundle
+          mkdir -p bundles
+          take() { for f in "$@"; do n=$(basename "$f"); cp "$f" "bundles/${n// /}"; done; }
+          case "${{ matrix.name }}" in
+            linux-*)
+              take "$bundle"/deb/*.deb "$bundle"/rpm/*.rpm
+              cp "$bundle"/appimage/*.AppImage "bundles/GearswapLab_${VERSION}_linux_x86_64.AppImage"
+              ;;
+            windows-*)
+              take "$bundle"/nsis/*.exe "$bundle"/msi/*.msi
+              7z a -tzip "bundles/GearswapLab_${VERSION}_windows_x64_portable.zip" "./$out/gearswaplab.exe"
+              ;;
+            macos-*)
+              arch="${{ matrix.name }}"; arch="${arch#macos-}"
+              take "$bundle"/dmg/*.dmg
+              ditto -c -k --sequesterRsrc --keepParent "$bundle/macos/Gearswap Lab.app" "bundles/GearswapLab_${VERSION}_macos_${arch}.app.zip"
+              ;;
+          esac
+          ls -la bundles
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gearswaplab-${{ matrix.name }}
+          path: app/bundles/*
+          if-no-files-found: error
+
+  release:
+    name: Draft GitHub release
+    needs: [check, build]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: app/bundles
+          pattern: gearswaplab-*
+          merge-multiple: true
+
+      - name: Write version.json
+        run: |
+          set -euo pipefail
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+          page="https://github.com/${GITHUB_REPOSITORY}/releases/latest"
+          publish() { # platform file [extra args]
+            local platform=$1 file=$2; shift 2
+            python3 tools/publish-update.py bundles/version.json "$VERSION" "bundles/$file" \
+              --platform "$platform" --url "$base/$file" --page "$page" "$@"
+          }
+          publish linux-x86_64 "GearswapLab_${VERSION}_linux_x86_64.AppImage"
+          publish windows-x86_64 "GearswapLab_${VERSION}_windows_x64_portable.zip" --executable gearswaplab.exe
+          publish macos-aarch64 "GearswapLab_${VERSION}_macos_aarch64.app.zip"
+          publish macos-x86_64 "GearswapLab_${VERSION}_macos_x86_64.app.zip"
+          cat bundles/version.json
+
+      - name: Sign version.json
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          UPDATE_PUBLIC_KEY: ${{ vars.UPDATE_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -n "${UPDATE_SIGNING_KEY}" ]; then
+            python3 tools/sign.py sign bundles/version.json
+            if [ -n "${UPDATE_PUBLIC_KEY}" ]; then
+              python3 tools/sign.py verify bundles/version.json --public "${UPDATE_PUBLIC_KEY}"
+            fi
+          elif [ -n "${UPDATE_PUBLIC_KEY}" ]; then
+            echo "::error::UPDATE_PUBLIC_KEY is set, so these builds only accept a signed version.json, but the UPDATE_SIGNING_KEY secret is missing."
+            exit 1
+          else
+            echo "::warning::UPDATE_SIGNING_KEY isn't set, so version.json is unsigned (see app/tools/sign.py)."
+          fi
+
+      - name: Create or update the draft release
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" bundles/* --clobber
+          else
+            # The Windows builds aren't code-signed, so SmartScreen stops the
+            # first launch. Say so up front; GitHub's generated notes follow.
+            notes="$RUNNER_TEMP/notes.md"
+            cat > "$notes" <<'NOTES'
+          > **Windows:** the first time you run the installer or `gearswaplab.exe`, Windows may say *"Windows protected your PC"*. This build isn't code-signed yet, which is all that warning means. Click **More info**, then **Run anyway**. Updates the app installs itself won't ask again.
+          NOTES
+            gh release create "$TAG" bundles/* --draft --title "Gearswap Lab $VERSION" \
+              --notes-file "$notes" --generate-notes \
+              $([[ "$VERSION" == *-* ]] && echo --prerelease)
+          fi
