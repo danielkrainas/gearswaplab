@@ -1,26 +1,104 @@
 # Gearswap Lab
 
-A visual authoring environment for FFXI Windower GearSwap scripts — build gear
-logic with blocks instead of writing Lua by hand. See [DESIGN.md](DESIGN.md) for
-what it is and where it is going.
+A visual authoring environment for FFXI Windower GearSwap scripts: build your
+gear logic out of blocks instead of writing Lua by hand.
 
-Gearswap Lab is a desktop app for Windows, macOS and Linux. Everything stays on
-your computer: projects live in a local database, and the generated Lua is
-saved straight into your GearSwap data folder. There is no account and no
-server; the only thing the app fetches is news of a newer version of itself.
+Gearswap Lab is a free, open-source desktop app for Windows, macOS and Linux,
+dedicated to the public domain under [CC0](#license).
 
-Download it from the [latest release](https://github.com/danielkrainas/gearswaplab/releases/latest).
+## What it does
 
-## Developing
+- **Blocks instead of Lua.** Lay out what you are dressing for (idle, engaged,
+  midcast on Cure, a weapon skill), the gear to wear, and the conditions under
+  which it applies. Mode switches, layered overlays and conditions are things
+  you can see, not branches buried two hundred lines apart.
+- **Gear sets by name.** Define a set once and wear it from anywhere in the flow.
+- **Modes.** Idle/DT toggles and the like, with cycle values and keyboard shortcuts.
+- **Readable output.** The generated file is plain, commented Lua built on
+  [SnugSwap](https://github.com/danielkrainas/snugswap), and the editor shows it
+  beside the canvas as you build.
+- **One-click export** into your GearSwap data folder.
+- **History.** Every save is a version with an optional note, so you can see
+  what changed and when.
+- **Project files.** Export a project as `.gsl.json` to back it up or hand it
+  to a friend, and import theirs.
 
-The app is in [`app/`](app/README.md): Tauri 2 with a Rust backend, and a Nuxt 4
-frontend styled with Bulma.
+## Install
+
+Download the build for your system from the
+[latest release](https://github.com/danielkrainas/gearswaplab/releases/latest):
+
+| System | File |
+| --- | --- |
+| Windows | `…_x64-setup.exe` (installer), `.msi`, or the portable `.zip` |
+| macOS (Apple silicon or Intel) | `.dmg` |
+| Linux | `.AppImage` (make it executable and run it), `.deb` or `.rpm` |
+
+The app keeps itself up to date: it checks for a new version when it starts,
+downloads it in the background, and installs it when you restart. You can turn
+both off in Settings.
+
+**First launch warnings.** The Windows and macOS builds are not code-signed
+yet, so the operating system warns you the first time:
+
+- **Windows:** at *"Windows protected your PC"*, click **More info**, then
+  **Run anyway**.
+- **macOS:** if the app is blocked, open **System Settings → Privacy &
+  Security** and click **Open Anyway** next to Gearswap Lab.
+
+Updates the app installs itself do not ask again.
+
+### In game
+
+The files Gearswap Lab writes need:
+
+- [Windower](https://www.windower.net) with the GearSwap addon
+- [SnugSwap](https://github.com/danielkrainas/snugswap), installed where
+  GearSwap can find it
+
+After exporting, run `//gs reload` in game.
+
+## Privacy
+
+Everything stays on your computer. There is no account, no server and no
+telemetry: projects are saved in a local database, and the only thing the app
+fetches from the internet is the update feed on this repository's releases,
+which you can switch off in Settings.
+
+## Building from source
+
+The app lives in [`app/`](app/): Tauri 2 with a Rust backend, and a Nuxt 4
+frontend styled with Bulma. You need Node 22+, pnpm, a Rust toolchain and
+[Tauri's system dependencies](https://tauri.app/start/prerequisites/).
 
 ```sh
 cd app
 pnpm install
-pnpm app:dev
+pnpm app:dev      # run it with hot reload
+pnpm app:build    # installers for your system
 ```
 
-[`app/README.md`](app/README.md) covers prerequisites, tests, the self-updater
+[`app/README.md`](app/README.md) covers the tests, the self-updater, signing
 and cutting a release.
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome; open an
+[issue](https://github.com/danielkrainas/gearswaplab/issues) to start. Before
+sending a pull request, run `pnpm typecheck` and `cargo test` (in
+`app/src-tauri`). By contributing you agree to release your contribution under
+the same CC0 dedication as the rest of the project.
+
+## License
+
+Gearswap Lab is dedicated to the public domain under
+[CC0 1.0 Universal](LICENSE). To the extent possible under law, its authors
+have waived all copyright and related rights to it: use, modify and
+redistribute it for any purpose, without asking.
+
+The third-party libraries it is built with (Tauri, Nuxt, Vue, Blockly, Bulma
+and others) keep their own licenses.
+
+Gearswap Lab is a fan project, not affiliated with or endorsed by Square Enix
+or the Windower team. FINAL FANTASY is a registered trademark of Square Enix
+Holdings Co., Ltd.

@@ -5,6 +5,12 @@
   "version": "0.1.0",
   "packageManager": "pnpm@12.21.0",
   "description": "Gearswap Lab as a desktop app: Nuxt in a Tauri 2 window",
+  "license": "CC0-1.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/danielkrainas/gearswaplab.git",
+    "directory": "app"
+  },
   "scripts": {
     "dev": "nuxt dev",
     "generate": "nuxt generate",

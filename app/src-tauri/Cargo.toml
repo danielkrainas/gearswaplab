@@ -2,6 +2,8 @@
 name = "gearswaplab"
 version = "0.1.0"
 description = "A visual authoring environment for FFXI Windower GearSwap scripts"
+license = "CC0-1.0"
+repository = "https://github.com/danielkrainas/gearswaplab"
 edition = "2021"
 rust-version = "1.77"
 
