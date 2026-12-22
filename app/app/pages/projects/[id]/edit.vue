@@ -1381,7 +1381,7 @@ onUnmounted(() => {
             class="flow-preview"
             :style="{ flexBasis: `${previewWidth}px`, maxWidth: `${previewWidth}px` }"
           >
-            <pre class="lua-export"><code>{{ preview }}</code></pre>
+            <LuaCode :source="preview" />
           </aside>
         </div>
       </div>

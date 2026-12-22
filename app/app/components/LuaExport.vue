@@ -173,7 +173,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             <span>{{ copied ? 'Copied' : 'Copy' }}</span>
           </button>
         </div>
-        <pre class="lua-export"><code>{{ lua }}</code></pre>
+        <LuaCode :source="lua" />
       </div>
 
       <aside class="export-actions">

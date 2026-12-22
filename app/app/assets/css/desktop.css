@@ -1570,3 +1570,84 @@ a.tag.is-light:hover {
 .segmented-badge.is-warning {
   background: hsl(var(--bulma-warning-h) var(--bulma-warning-s) 40%);
 }
+
+/*
+ * Lua colouring, for the generated file. Muted enough to read for a long
+ * time, distinct enough that a comment never looks like code. Each theme has
+ * its own set: the light ones are too dark on a dark background.
+ */
+.lua-code {
+  --lua-comment: hsl(220 9% 46%);
+  --lua-string: hsl(140 50% 30%);
+  --lua-number: hsl(25 80% 40%);
+  --lua-keyword: hsl(var(--bulma-primary-h) 55% 45%);
+  --lua-constant: hsl(25 80% 40%);
+  --lua-builtin: hsl(200 70% 35%);
+  --lua-function: hsl(215 65% 45%);
+  --lua-field: hsl(180 40% 30%);
+  --lua-operator: hsl(220 9% 40%);
+}
+
+[data-theme='dark'] .lua-code {
+  --lua-comment: hsl(220 10% 58%);
+  --lua-string: hsl(95 45% 68%);
+  --lua-number: hsl(30 85% 68%);
+  --lua-keyword: hsl(var(--bulma-primary-h) 75% 76%);
+  --lua-constant: hsl(30 85% 68%);
+  --lua-builtin: hsl(195 70% 70%);
+  --lua-function: hsl(215 85% 74%);
+  --lua-field: hsl(175 45% 68%);
+  --lua-operator: hsl(220 15% 70%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .lua-code {
+    --lua-comment: hsl(220 10% 58%);
+    --lua-string: hsl(95 45% 68%);
+    --lua-number: hsl(30 85% 68%);
+    --lua-keyword: hsl(var(--bulma-primary-h) 75% 76%);
+    --lua-constant: hsl(30 85% 68%);
+    --lua-builtin: hsl(195 70% 70%);
+    --lua-function: hsl(215 85% 74%);
+    --lua-field: hsl(175 45% 68%);
+    --lua-operator: hsl(220 15% 70%);
+  }
+}
+
+.lua-code .lua-comment {
+  color: var(--lua-comment);
+  font-style: italic;
+}
+
+.lua-code .lua-string {
+  color: var(--lua-string);
+}
+
+.lua-code .lua-number {
+  color: var(--lua-number);
+}
+
+.lua-code .lua-keyword {
+  color: var(--lua-keyword);
+  font-weight: 600;
+}
+
+.lua-code .lua-constant {
+  color: var(--lua-constant);
+}
+
+.lua-code .lua-builtin {
+  color: var(--lua-builtin);
+}
+
+.lua-code .lua-function {
+  color: var(--lua-function);
+}
+
+.lua-code .lua-field {
+  color: var(--lua-field);
+}
+
+.lua-code .lua-operator {
+  color: var(--lua-operator);
+}
