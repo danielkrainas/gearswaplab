@@ -1,0 +1,59 @@
+{
+  "format": "gearswaplab.recipe",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "recipe": {
+    "name": "Enmity on every hate tool",
+    "description": "Provoke, Flash and the other attention grabbers sharing one enmity set. Trim the list to your job.",
+    "author": "Gearswap Lab",
+    "job": null,
+    "tags": [
+      "tanking"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "kind": "flow",
+    "gearsets": [
+      {
+        "name": "enmity",
+        "description": "Enmity+.",
+        "tags": [],
+        "gear": {
+          "id": "b9773855-7eba-5fe7-ab63-8f84970d51d1",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ],
+    "modes": [],
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "d94e9621-2429-5591-a22b-0d34adb00d7d",
+          "phase": "midcast",
+          "keys": [
+            "Provoke",
+            "Flash",
+            "Sentinel",
+            "Rampart",
+            "Foil",
+            "Swipe",
+            "Lunge"
+          ],
+          "gear": {
+            "id": "d6bb2f3b-a5a3-53e0-94d5-811e97fe5f8a",
+            "kind": "named_gearset",
+            "name": "enmity",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 40
+        }
+      ]
+    }
+  }
+}

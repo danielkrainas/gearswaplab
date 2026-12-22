@@ -1,0 +1,49 @@
+{
+  "format": "gearswaplab.recipe",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "recipe": {
+    "name": "Spell interruption while engaged",
+    "description": "Plug in beside any spell's gear: interruption rate down, only while something is hitting you.",
+    "author": "Gearswap Lab",
+    "job": null,
+    "tags": [
+      "tanking",
+      "casting"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "kind": "gear",
+    "gearsets": [
+      {
+        "name": "sird",
+        "description": "Spell interruption down.",
+        "tags": [],
+        "gear": {
+          "id": "4d0f429a-31f4-56e8-9200-b5cf8d3a0b87",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ],
+    "modes": [],
+    "gear": {
+      "id": "9b315dd7-acdd-5eaa-82d1-75e135211f0c",
+      "kind": "when",
+      "predicate": {
+        "id": "8e07b918-c768-5a8a-9c4f-0fa95c92a066",
+        "kind": "status",
+        "value": "Engaged"
+      },
+      "then": {
+        "id": "4023b37d-8959-5403-b931-da2381c50ed5",
+        "kind": "named_gearset",
+        "name": "sird",
+        "scope": "project"
+      }
+    }
+  }
+}

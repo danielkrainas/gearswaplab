@@ -1,0 +1,440 @@
+{
+  "format": "gearswaplab.project",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "project": {
+    "name": "Ranger starter",
+    "description": "Shooting in two stages, like casting: preshot for how fast the shot goes off, midshot for how hard it lands.",
+    "job": "RNG",
+    "tags": [
+      "starter"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "lua_file_name": null,
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "c914633e-36bd-5de4-9944-ac5011212d23",
+          "phase": "weapon_set",
+          "keys": [],
+          "gear": {
+            "id": "79f665d4-394d-5a79-91b4-cc9c258941dd",
+            "kind": "mode_switch",
+            "mode": "style",
+            "branches": [
+              {
+                "id": "38abee5d-c49e-5939-bb76-ba3647a10811",
+                "value": "ranged",
+                "gear": {
+                  "id": "0d95d2b4-86f3-5143-8445-75bbff148cac",
+                  "kind": "named_gearset",
+                  "name": "weapons_ranged",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "9de93630-7832-5184-9455-6922feb44d2d",
+                "value": "melee",
+                "gear": {
+                  "id": "8ade4ae6-b468-5e56-943c-11cd6d7fe0a0",
+                  "kind": "named_gearset",
+                  "name": "weapons_melee",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "e8d1d6ae-d67e-5a97-b19b-45aeb81ec7c5",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "5d370aeb-a0bf-57d6-8a6a-38dde9539488",
+            "kind": "named_gearset",
+            "name": "idle",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 40
+        },
+        {
+          "id": "756078db-a85a-5359-86b3-5de147397ba6",
+          "phase": "engaged",
+          "keys": [],
+          "gear": {
+            "id": "7bd81b41-1abe-5c40-a5e7-4ada1cc1f543",
+            "kind": "mode_switch",
+            "mode": "style",
+            "branches": [
+              {
+                "id": "8943ad2a-c9c6-56ae-b7aa-eae6d37a20a2",
+                "value": "ranged",
+                "gear": {
+                  "id": "94ab8bda-189f-5031-be31-60b1a2485eba",
+                  "kind": "named_gearset",
+                  "name": "engaged_ranged",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "f77bcfd6-c32e-57e8-a42c-99e180bfb3d3",
+                "value": "melee",
+                "gear": {
+                  "id": "85f63c19-a881-5a24-ab80-a693b6e78653",
+                  "kind": "named_gearset",
+                  "name": "engaged_melee",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "c6fc6958-909a-58dc-adaa-6e98d9911b82",
+          "phase": "precast",
+          "keys": [],
+          "description": "Shots never reach fast cast; preshot is worn as the shot begins.",
+          "gear": {
+            "id": "470aad91-31ca-577d-82a0-a33fabecbc36",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "cfbf697f-34cc-5a14-b891-3ea68a45b58d",
+                "kind": "named_gearset",
+                "name": "precast",
+                "scope": "project"
+              },
+              {
+                "id": "672cd50e-c58b-509b-8095-107cf5ed2e44",
+                "kind": "when",
+                "predicate": {
+                  "id": "1e4166f1-43f4-50eb-8cca-a9fedbe7ec92",
+                  "kind": "action_type",
+                  "value": "Ranged Attack"
+                },
+                "then": {
+                  "id": "38eb97b2-23b6-5f89-9e9e-3657c9ac959c",
+                  "kind": "named_gearset",
+                  "name": "preshot",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 240
+        },
+        {
+          "id": "7ebd2896-0879-5a4a-8dc4-444b48469c64",
+          "phase": "midcast",
+          "keys": [],
+          "gear": {
+            "id": "8a741314-90d7-50e1-b2dd-6847c787ee3e",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "b621e937-92ff-5fd2-9c1c-f174bdb52d95",
+                "kind": "named_gearset",
+                "name": "midcast",
+                "scope": "project"
+              },
+              {
+                "id": "073aada5-a24b-5d0c-b489-2edde3b35a35",
+                "kind": "when",
+                "predicate": {
+                  "id": "bb46bb29-ff34-5f6f-a4e2-5b23a0b932c2",
+                  "kind": "action_type",
+                  "value": "Ranged Attack"
+                },
+                "then": {
+                  "id": "d671de62-485a-5ef0-a6cb-4c3d60ee6b42",
+                  "kind": "named_gearset",
+                  "name": "midshot",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "30e59326-4c8f-5712-9f08-821c80c8df90",
+          "phase": "weapon_skill",
+          "keys": [
+            "Trueflight",
+            "Wildfire"
+          ],
+          "description": "Magic damage: magic attack, not ranged stats.",
+          "gear": {
+            "id": "c4761bf8-d6ff-5e8d-9980-d823b81951b0",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "939de847-63b6-564b-9b94-8965e5a97d14",
+                "kind": "named_gearset",
+                "name": "weapon_skill",
+                "scope": "project"
+              },
+              {
+                "id": "9d47ef56-e12c-5111-8e29-52ada003b814",
+                "kind": "named_gearset",
+                "name": "magic_ws",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 560,
+          "y": 440
+        },
+        {
+          "id": "39cccb4d-e9b1-58cb-80c1-4d3ccbe7f92a",
+          "phase": "weapon_skill",
+          "keys": [],
+          "gear": {
+            "id": "dab6f98b-e360-57a8-b102-ff5c8632cdb6",
+            "kind": "named_gearset",
+            "name": "weapon_skill",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 640
+        },
+        {
+          "id": "77ec5718-c092-5625-9e78-5cdb691aad2c",
+          "phase": "fast_cast",
+          "keys": [],
+          "gear": {
+            "id": "938553bb-d1b7-5833-850c-7b56b894a1fd",
+            "kind": "named_gearset",
+            "name": "fast_cast",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 640
+        },
+        {
+          "id": "6cde1fbb-ba2a-517d-ba5e-87122dfef411",
+          "phase": "util",
+          "keys": [
+            "warp"
+          ],
+          "gear": {
+            "id": "f141578c-8385-58af-b382-ab335fc7c922",
+            "kind": "named_gearset",
+            "name": "warp",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 840
+        },
+        {
+          "id": "0f9c6410-9a5e-576e-83e9-7991cfd10963",
+          "phase": "util",
+          "keys": [
+            "nexus"
+          ],
+          "gear": {
+            "id": "aca3565a-f30b-5de0-91c4-8eb075da98b4",
+            "kind": "named_gearset",
+            "name": "nexus",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 840
+        },
+        {
+          "id": "2a45395f-8758-5cdf-9e6a-b1391da4ff95",
+          "phase": "util",
+          "keys": [
+            "speed"
+          ],
+          "gear": {
+            "id": "debae6d0-fb9c-51a7-8577-8030a184d71e",
+            "kind": "named_gearset",
+            "name": "speed",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1040
+        }
+      ]
+    },
+    "modes": [
+      {
+        "name": "style",
+        "description": "Playstyle",
+        "kind": "cycle",
+        "values": [
+          "ranged",
+          "melee"
+        ],
+        "initial_value": "ranged",
+        "shortcut": null,
+        "gearset_mappings": {}
+      }
+    ],
+    "gearsets": [
+      {
+        "name": "weapons_ranged",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "3dc815b5-a1f6-598a-8871-8077ae827468",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapons_melee",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "5d36fdcc-4b94-5052-8d3e-953214173feb",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "idle",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "8557e8f1-d572-5f6b-bed1-cf4b71704751",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "engaged_ranged",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "d33c2bb8-eb39-5d3b-804b-02c43c1838f2",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "engaged_melee",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "0c31564f-ec67-5dd1-9f15-2d39f157e500",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "precast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "f745486e-8ab2-5d01-9a2c-c15a02b496f8",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "preshot",
+        "description": "Snapshot and rapid shot.",
+        "tags": [],
+        "gear": {
+          "id": "d84244c6-acfd-5587-b3d1-3e35a54fa5ee",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "midcast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "4dd07faf-1d57-5d82-bf0f-64a29430c43c",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "midshot",
+        "description": "Ranged attack and ranged accuracy.",
+        "tags": [],
+        "gear": {
+          "id": "6bab24d6-2f7a-5b1a-94ac-27cec2e390fa",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "magic_ws",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "aea902f5-f484-5410-b99a-ccaaea75428d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapon_skill",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "1141544d-b62d-5e37-9689-7f79b0bd5237",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "18807cd0-563f-5f48-8665-9d0e81065df2",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "warp",
+        "description": "Warp ring and nothing else. gs c util warp",
+        "tags": [],
+        "gear": {
+          "id": "81110bc8-3cd9-52c8-bd46-1ff38da9248d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "nexus",
+        "description": "Nexus cape. gs c util nexus",
+        "tags": [],
+        "gear": {
+          "id": "289277c2-48d7-50d7-9dbc-fd4ec7e79c69",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "speed",
+        "description": "Movement speed. gs c util speed",
+        "tags": [],
+        "gear": {
+          "id": "eb07e40f-7018-53c9-bad4-a55fea27b222",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ]
+  }
+}

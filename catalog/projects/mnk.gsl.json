@@ -1,0 +1,372 @@
+{
+  "format": "gearswaplab.project",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "project": {
+    "name": "Monk starter",
+    "description": "Hand-to-hand damage. Impetus makes one body piece worth wearing only while it is up, so it layers onto fighting.",
+    "job": "MNK",
+    "tags": [
+      "starter"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "lua_file_name": null,
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "8edfd35e-25d7-55d5-87a2-0e178055dac1",
+          "phase": "weapon_set",
+          "keys": [],
+          "gear": {
+            "id": "2e3ecdf3-1ad3-5bda-905b-3f8382965af7",
+            "kind": "named_gearset",
+            "name": "weapons",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "23fd82a2-5fc1-5c79-b1df-618c4ef2ac04",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "78924385-8a54-5e19-a4e7-250cc82b797c",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "bed65b1e-59c0-55f7-9d82-3ef5514da9b9",
+                "kind": "named_gearset",
+                "name": "dt",
+                "scope": "project"
+              },
+              {
+                "id": "fce1b36c-4c1e-5d1b-abaa-5cd909f05866",
+                "kind": "when",
+                "predicate": {
+                  "id": "db7900a8-5a5a-5528-9c14-b45b0087d4ef",
+                  "kind": "hpp",
+                  "op": "<",
+                  "value": 90
+                },
+                "then": {
+                  "id": "8ed609e8-a7fe-5be5-b240-2e323c888b05",
+                  "kind": "named_gearset",
+                  "name": "idle_regen",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 40
+        },
+        {
+          "id": "bac95633-f6e9-507d-9c94-7cf753e1061b",
+          "phase": "engaged",
+          "keys": [],
+          "gear": {
+            "id": "99dc4d78-e880-564d-ae07-91dfcaa7c046",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "9ae5c033-c97c-5f38-a6ce-03ddf38103ca",
+                "kind": "mode_switch",
+                "mode": "style",
+                "branches": [
+                  {
+                    "id": "8c8ebee7-2079-51d5-a631-fffa24d98ca4",
+                    "value": "dd",
+                    "gear": {
+                      "id": "4e519382-fd52-55bf-ac15-13116e141569",
+                      "kind": "named_gearset",
+                      "name": "dd",
+                      "scope": "project"
+                    }
+                  },
+                  {
+                    "id": "c8167887-83d3-504e-b277-2b21918e2e04",
+                    "value": "acc",
+                    "gear": {
+                      "id": "30d9dbda-2100-59c8-a5e9-c062819f3440",
+                      "kind": "named_gearset",
+                      "name": "acc",
+                      "scope": "project"
+                    }
+                  },
+                  {
+                    "id": "9ecd9337-73e5-5b5f-9236-47f410c86f34",
+                    "value": "dt",
+                    "gear": {
+                      "id": "a2b04452-b0c3-5f66-b137-22f7d7cc0235",
+                      "kind": "named_gearset",
+                      "name": "dt",
+                      "scope": "project"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "94d2f4d8-3c38-5549-a6cf-fc98def0ffed",
+                "kind": "when",
+                "predicate": {
+                  "id": "e2e93952-36d3-53f5-9f13-e869faa9dedd",
+                  "kind": "buff",
+                  "value": "Impetus"
+                },
+                "then": {
+                  "id": "36f2a275-8c0f-5257-9c10-6ed5e8cb0e01",
+                  "kind": "named_gearset",
+                  "name": "impetus",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "1b563f3a-5290-53dc-8d81-54fd29422b4b",
+          "phase": "weapon_skill",
+          "keys": [],
+          "gear": {
+            "id": "1914ec3f-0c77-50fd-94d9-6d867d4757d6",
+            "kind": "named_gearset",
+            "name": "weapon_skill",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 240
+        },
+        {
+          "id": "405de58a-f71b-538e-b4c7-5c62bc967639",
+          "phase": "weapon_skill",
+          "keys": [
+            "Victory Smite"
+          ],
+          "description": "Victory Smite hits harder with the Impetus body on.",
+          "gear": {
+            "id": "b605f9ff-defe-504c-b33d-434ce9df472a",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "5c51fd1a-f872-55f5-b4ba-ebd706677a6d",
+                "kind": "named_gearset",
+                "name": "weapon_skill",
+                "scope": "project"
+              },
+              {
+                "id": "67e26a1d-bcba-566f-8a6c-842c885bfd3d",
+                "kind": "when",
+                "predicate": {
+                  "id": "35290c59-3f8f-5fc4-8543-4706821671ef",
+                  "kind": "buff",
+                  "value": "Impetus"
+                },
+                "then": {
+                  "id": "dca90b71-79fb-53d8-8b4d-ddefa6744196",
+                  "kind": "named_gearset",
+                  "name": "impetus",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "4b81d351-a39a-578c-a87f-50e0c466efc7",
+          "phase": "fast_cast",
+          "keys": [],
+          "gear": {
+            "id": "3a303834-45b3-53d5-adcf-cafcf6bbfecf",
+            "kind": "named_gearset",
+            "name": "fast_cast",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 440
+        },
+        {
+          "id": "b27bc83d-18cc-56f4-af44-97bf04e8182a",
+          "phase": "util",
+          "keys": [
+            "warp"
+          ],
+          "gear": {
+            "id": "a95f79e9-ff42-5724-9837-c2bafd0abd6a",
+            "kind": "named_gearset",
+            "name": "warp",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 640
+        },
+        {
+          "id": "5541e8ec-dba1-59c8-8de2-9afd1ee4f088",
+          "phase": "util",
+          "keys": [
+            "nexus"
+          ],
+          "gear": {
+            "id": "fb0ea71a-4322-568f-a5a4-84b04146677a",
+            "kind": "named_gearset",
+            "name": "nexus",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 640
+        },
+        {
+          "id": "688b07a8-c5d1-5fb7-8d3d-8781dc5304d8",
+          "phase": "util",
+          "keys": [
+            "speed"
+          ],
+          "gear": {
+            "id": "5864a56d-6124-5a71-b560-905228be1886",
+            "kind": "named_gearset",
+            "name": "speed",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 840
+        }
+      ]
+    },
+    "modes": [
+      {
+        "name": "style",
+        "description": "Playstyle",
+        "kind": "cycle",
+        "values": [
+          "dd",
+          "acc",
+          "dt"
+        ],
+        "initial_value": "dd",
+        "shortcut": null,
+        "gearset_mappings": {}
+      }
+    ],
+    "gearsets": [
+      {
+        "name": "weapons",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "05f11aa4-1cf5-558c-bb9a-b1a13c6c0f06",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dd",
+        "description": "Damage: the set you fight in most.",
+        "tags": [],
+        "gear": {
+          "id": "0c40f832-cb18-5f8b-9fef-4454fa1c1994",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "acc",
+        "description": "Accuracy, for things that are hard to hit.",
+        "tags": [],
+        "gear": {
+          "id": "7f6de699-c3c0-5ceb-a3a5-e2de177ff82f",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dt",
+        "description": "Damage taken down. Also worn while idle.",
+        "tags": [],
+        "gear": {
+          "id": "9fdb15f8-b6df-50a2-b651-3c3f2ac57cd4",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "idle_regen",
+        "description": "Extra regen while hurt and not fighting.",
+        "tags": [],
+        "gear": {
+          "id": "01b96d00-d741-52bc-bacf-3fe2a675b234",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "impetus",
+        "description": "Worn only while Impetus is up.",
+        "tags": [],
+        "gear": {
+          "id": "9776a772-f037-568a-8b4e-cdccfb1c116d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapon_skill",
+        "description": "Any weapon skill without a set of its own.",
+        "tags": [],
+        "gear": {
+          "id": "84e44b47-a8c5-55e5-a30c-9d046054d821",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "807bd264-4645-58b9-861d-0cdddd3c2eed",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "warp",
+        "description": "Warp ring and nothing else. gs c util warp",
+        "tags": [],
+        "gear": {
+          "id": "d9fdc26a-243a-5075-a173-79e2f1b6294c",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "nexus",
+        "description": "Nexus cape. gs c util nexus",
+        "tags": [],
+        "gear": {
+          "id": "826f91db-ce61-500a-bbf4-87064f36220a",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "speed",
+        "description": "Movement speed. gs c util speed",
+        "tags": [],
+        "gear": {
+          "id": "c75fedf4-0532-5eba-915a-482dbe58bd62",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ]
+  }
+}

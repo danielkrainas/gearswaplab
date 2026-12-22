@@ -1,0 +1,125 @@
+{
+  "format": "gearswaplab.recipe",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "recipe": {
+    "name": "Cures with a light obi and interruption gear",
+    "description": "Cure potency, a light obi on Lightsday, in Light weather or under Aurorastorm, and spell interruption down while engaged.",
+    "author": "Gearswap Lab",
+    "job": null,
+    "tags": [
+      "healing"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "kind": "flow",
+    "gearsets": [
+      {
+        "name": "cure",
+        "description": "Cure potency.",
+        "tags": [],
+        "gear": {
+          "id": "93473e68-1890-5602-b7ad-340ef0cd1504",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "obi",
+        "description": "Light obi or Hachirin-no-Obi.",
+        "tags": [],
+        "gear": {
+          "id": "733eda62-253c-529c-8b31-be01bceaf8cc",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "sird",
+        "description": "Spell interruption down.",
+        "tags": [],
+        "gear": {
+          "id": "f3e96301-a5c2-5275-b33d-c23388531230",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ],
+    "modes": [],
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "4ebfc55e-8076-5e35-861b-c497ea62026a",
+          "phase": "midcast",
+          "keys": [
+            "AllCure"
+          ],
+          "gear": {
+            "id": "4b8661fa-2b97-52b3-bef4-cf8e953ac100",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "a1c0faef-f719-538d-af9d-0a924860bd3a",
+                "kind": "named_gearset",
+                "name": "cure",
+                "scope": "project"
+              },
+              {
+                "id": "26d71ebb-a008-520f-9f2b-4d612a6ce529",
+                "kind": "when",
+                "predicate": {
+                  "id": "d49b9ce9-c5a7-524c-a075-b094a1deec1e",
+                  "kind": "any",
+                  "tests": [
+                    {
+                      "id": "a9606285-13bc-56a0-a4e9-bd92060f2d2a",
+                      "kind": "weather",
+                      "value": "Light"
+                    },
+                    {
+                      "id": "a3b3b89f-c09d-5797-a152-ae5fbd20b0fd",
+                      "kind": "day",
+                      "value": "Light"
+                    },
+                    {
+                      "id": "fd22d0ca-1348-5d5f-a32b-0b7ff7a73eaf",
+                      "kind": "buff",
+                      "value": "Aurorastorm"
+                    }
+                  ]
+                },
+                "then": {
+                  "id": "98967bf5-82d9-5286-ba8c-055ebaa19e70",
+                  "kind": "named_gearset",
+                  "name": "obi",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "299551db-34f8-5512-bc53-73f1df4f74ed",
+                "kind": "when",
+                "predicate": {
+                  "id": "764616a5-15fd-5952-b1fc-c72cc02e4988",
+                  "kind": "status",
+                  "value": "Engaged"
+                },
+                "then": {
+                  "id": "4265c60c-aa37-52d9-9c7f-64f01ebdbdbe",
+                  "kind": "named_gearset",
+                  "name": "sird",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 40
+        }
+      ]
+    }
+  }
+}

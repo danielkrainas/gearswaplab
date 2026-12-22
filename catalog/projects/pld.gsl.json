@@ -1,0 +1,657 @@
+{
+  "format": "gearswaplab.project",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "project": {
+    "name": "Paladin starter",
+    "description": "Tank: enmity gear on everything that grabs attention, and spell interruption gear while you are being hit.",
+    "job": "PLD",
+    "tags": [
+      "starter"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "lua_file_name": null,
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "b2804c9a-eead-5c3d-9e51-f365922d7456",
+          "phase": "weapon_set",
+          "keys": [],
+          "gear": {
+            "id": "42e4c55c-d83a-5e47-8621-767ff53ae31e",
+            "kind": "mode_switch",
+            "mode": "style",
+            "branches": [
+              {
+                "id": "23d9e232-fd9a-50a2-a130-ebf93a457469",
+                "value": "tank",
+                "gear": {
+                  "id": "dcba47af-bf3d-5fa4-b83f-b475b746b402",
+                  "kind": "named_gearset",
+                  "name": "weapons_tank",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "5f74d7c2-f2bf-5e3b-957d-aa749eb7e524",
+                "value": "hybrid",
+                "gear": {
+                  "id": "46dceddb-b7b9-5d4a-998e-bf8a6ec48e99",
+                  "kind": "named_gearset",
+                  "name": "weapons_hybrid",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "75776986-f793-5415-9897-b87a7956ba9a",
+                "value": "dd",
+                "gear": {
+                  "id": "d4860929-1767-59d3-9d3e-55f0107d875c",
+                  "kind": "named_gearset",
+                  "name": "weapons_dd",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "89e519c1-9151-5c72-ae58-153e56feeb91",
+                "value": "magic",
+                "gear": {
+                  "id": "cac492d1-3339-5eea-8435-f2951a64ec2e",
+                  "kind": "named_gearset",
+                  "name": "weapons_magic",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "874d1681-de91-596f-a052-d9a5870b5aa4",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "e0b1d95a-16a9-5fcb-851e-a108186afc76",
+            "kind": "mode_switch",
+            "mode": "style",
+            "branches": [
+              {
+                "id": "624f2c33-d7b1-5aa8-b6c0-880f2371a06b",
+                "value": "tank",
+                "gear": {
+                  "id": "45044408-3649-52ce-8b7d-815ce0fab9c4",
+                  "kind": "named_gearset",
+                  "name": "tank",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "5b19da11-e608-539e-a31d-70e381e98f36",
+                "value": "hybrid",
+                "gear": {
+                  "id": "0dbd682f-b7dc-53f6-a173-4cf6e8ea6d63",
+                  "kind": "named_gearset",
+                  "name": "tank",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "98c2034c-577f-53a8-96bc-efce64b90825",
+                "value": "dd",
+                "gear": {
+                  "id": "c623b2e1-3021-5877-8cc2-3d8c31b9afd1",
+                  "kind": "named_gearset",
+                  "name": "tank",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "b367f84d-2c48-5cc8-9fb4-03ac1dfb917d",
+                "value": "magic",
+                "gear": {
+                  "id": "a989297e-625d-593e-9f61-bb462da1897f",
+                  "kind": "named_gearset",
+                  "name": "magic",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 40
+        },
+        {
+          "id": "2de8fb8e-6c81-53d1-a0b8-05bcfd46bfd6",
+          "phase": "engaged",
+          "keys": [],
+          "gear": {
+            "id": "ac08646c-1bbb-52a8-a979-70eaa14cfdd7",
+            "kind": "mode_switch",
+            "mode": "style",
+            "branches": [
+              {
+                "id": "65fc93ef-6d8e-5578-b124-568e2feab13c",
+                "value": "tank",
+                "gear": {
+                  "id": "f14e929f-9fa3-5b89-ab33-6e9386feccdb",
+                  "kind": "named_gearset",
+                  "name": "tank",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "f389837a-23b6-5616-93ad-5dbf72a60188",
+                "value": "hybrid",
+                "gear": {
+                  "id": "0ce6cc28-2193-5e40-9efe-b7720fae828d",
+                  "kind": "named_gearset",
+                  "name": "hybrid",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "62739a29-2b19-55f6-ae6f-00d297bf36d8",
+                "value": "dd",
+                "gear": {
+                  "id": "6cd68880-0323-5490-9e3a-a7303902f19e",
+                  "kind": "named_gearset",
+                  "name": "dd",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "54524f6d-48fc-5b36-971a-79fcd69c85d3",
+                "value": "magic",
+                "gear": {
+                  "id": "a328cc45-44ea-5feb-a8e9-77237680dc0a",
+                  "kind": "named_gearset",
+                  "name": "magic",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "521a50cd-4eac-5451-8fc0-5e39e0f80dc8",
+          "phase": "fast_cast",
+          "keys": [],
+          "gear": {
+            "id": "c3b39b9b-eeaf-5eb0-8f7a-06df22ed3a5f",
+            "kind": "named_gearset",
+            "name": "fast_cast",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 240
+        },
+        {
+          "id": "bce55258-c61e-5a1a-9486-6e6ff28cc6f5",
+          "phase": "midcast",
+          "keys": [
+            "Provoke",
+            "Flash",
+            "Sentinel",
+            "Rampart",
+            "Cover",
+            "Palisade",
+            "Fealty",
+            "Holy Circle",
+            "Intervene",
+            "Defender",
+            "Shield Bash"
+          ],
+          "description": "Everything that generates hate shares the enmity set.",
+          "gear": {
+            "id": "1b75af54-3497-5b91-8b2f-48f669492713",
+            "kind": "named_gearset",
+            "name": "enmity",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "e44889a1-18a2-5118-9d6d-cd1f65116cca",
+          "phase": "midcast",
+          "keys": [
+            "AllCure"
+          ],
+          "gear": {
+            "id": "880f1215-200f-509c-9578-bfb6eefa8cf5",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "5f05748a-6114-5e21-969d-4d9231b9bfa5",
+                "kind": "named_gearset",
+                "name": "cure",
+                "scope": "project"
+              },
+              {
+                "id": "c2966eb9-e9d9-5dc1-bfb3-3d4668ccb44d",
+                "kind": "named_gearset",
+                "name": "enmity",
+                "scope": "project"
+              },
+              {
+                "id": "5e75cfba-3e28-5f7c-9eb8-d34a23288e75",
+                "kind": "when",
+                "predicate": {
+                  "id": "5ac7fb6f-558b-5e62-a9a3-f052d42f2db9",
+                  "kind": "status",
+                  "value": "Engaged"
+                },
+                "then": {
+                  "id": "29a49fd9-bcd1-534d-a85e-1248ed780a87",
+                  "kind": "named_gearset",
+                  "name": "sird",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 440
+        },
+        {
+          "id": "54f4b7bc-4836-5ad8-9965-659d709a80a8",
+          "phase": "midcast",
+          "keys": [
+            "Divine Magic"
+          ],
+          "gear": {
+            "id": "972b5775-f613-511b-a37a-31c00ba817cb",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "39b8c5a1-ca43-5a93-b467-bdd3c78c79e5",
+                "kind": "named_gearset",
+                "name": "divine",
+                "scope": "project"
+              },
+              {
+                "id": "8b04c7ce-274b-5060-b912-92032e3eb240",
+                "kind": "when",
+                "predicate": {
+                  "id": "f4ef7147-60cc-574d-a6f6-c3d89ea7b329",
+                  "kind": "status",
+                  "value": "Engaged"
+                },
+                "then": {
+                  "id": "e3a3f484-db20-5636-adf0-0528343b3de4",
+                  "kind": "named_gearset",
+                  "name": "sird",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 640
+        },
+        {
+          "id": "bf69449f-fac2-56dd-8114-1785aa958eff",
+          "phase": "midcast",
+          "keys": [
+            "Enhancing Magic"
+          ],
+          "gear": {
+            "id": "479fcbb7-94ca-5615-8a37-6cb7babaf5a7",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "094fe153-e4eb-5e89-8579-a84c3f850655",
+                "kind": "named_gearset",
+                "name": "enhancing",
+                "scope": "project"
+              },
+              {
+                "id": "98e0bcb9-34a5-50ce-ba01-a807d92273bc",
+                "kind": "when",
+                "predicate": {
+                  "id": "95385563-0745-5060-90bb-6c861b8685d0",
+                  "kind": "status",
+                  "value": "Engaged"
+                },
+                "then": {
+                  "id": "ba58aa2e-25ae-53b9-9b4d-d8f9589edc79",
+                  "kind": "named_gearset",
+                  "name": "sird",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 640
+        },
+        {
+          "id": "8aea9cda-f14a-5ec6-837d-5604a61d7179",
+          "phase": "midcast",
+          "keys": [
+            "Phalanx"
+          ],
+          "gear": {
+            "id": "391cde6d-f44d-5ad9-a641-a8fc3757acae",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "a880be0f-afeb-51b1-a62e-e6c2c8ff906b",
+                "kind": "named_gearset",
+                "name": "phalanx",
+                "scope": "project"
+              },
+              {
+                "id": "c77312fe-07bc-5c11-8e96-805ef8e02274",
+                "kind": "when",
+                "predicate": {
+                  "id": "398f440b-b1b7-5e7d-90d1-fcb3f1fa002b",
+                  "kind": "status",
+                  "value": "Engaged"
+                },
+                "then": {
+                  "id": "4deab8c3-fafb-5ae0-935b-b24db5bb49ab",
+                  "kind": "named_gearset",
+                  "name": "sird",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 840
+        },
+        {
+          "id": "0792ff53-6b08-5e90-a6c3-375d7ce35239",
+          "phase": "weapon_skill",
+          "keys": [],
+          "gear": {
+            "id": "8f87f729-8085-5e7c-9d16-aae480984c4b",
+            "kind": "named_gearset",
+            "name": "weapon_skill",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 840
+        },
+        {
+          "id": "64b9bcc0-79e7-58ee-b88f-bf78bc0d2b06",
+          "phase": "weapon_skill",
+          "keys": [
+            "Atonement"
+          ],
+          "description": "Atonement scales with hate.",
+          "gear": {
+            "id": "dc6da3c8-c563-5789-94a0-d955585498de",
+            "kind": "named_gearset",
+            "name": "enmity",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1040
+        },
+        {
+          "id": "ff1ca833-0833-5aed-accf-de1618913bf5",
+          "phase": "util",
+          "keys": [
+            "warp"
+          ],
+          "gear": {
+            "id": "5d5efa78-b837-51a1-9f70-5f6326b3ddc5",
+            "kind": "named_gearset",
+            "name": "warp",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1040
+        },
+        {
+          "id": "dcb7d5b2-2f34-5534-94d0-58e1610de658",
+          "phase": "util",
+          "keys": [
+            "nexus"
+          ],
+          "gear": {
+            "id": "f3717743-5a0c-5e79-859f-33615aa0fb40",
+            "kind": "named_gearset",
+            "name": "nexus",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1240
+        },
+        {
+          "id": "a82d55e6-640c-5e86-96e0-9def930afb30",
+          "phase": "util",
+          "keys": [
+            "speed"
+          ],
+          "gear": {
+            "id": "1b6d6da0-cb2c-5feb-996b-2461d9249148",
+            "kind": "named_gearset",
+            "name": "speed",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1240
+        }
+      ]
+    },
+    "modes": [
+      {
+        "name": "style",
+        "description": "Playstyle",
+        "kind": "cycle",
+        "values": [
+          "tank",
+          "hybrid",
+          "dd",
+          "magic"
+        ],
+        "initial_value": "hybrid",
+        "shortcut": null,
+        "gearset_mappings": {}
+      }
+    ],
+    "gearsets": [
+      {
+        "name": "weapons_tank",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "f26679e2-5c72-513a-b64b-50d45dbf0823",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapons_hybrid",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "77c0730a-371a-593a-8cd5-00fa1294a9d5",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapons_dd",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "2fd620ce-5bd6-51c3-94f8-1b8275bc9c2f",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapons_magic",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "caa1219c-c5bd-5d83-b38e-6e7b53a8e14c",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "tank",
+        "description": "Maximum survivability.",
+        "tags": [],
+        "gear": {
+          "id": "99e8161f-abc8-5ec5-9186-8e0185d89228",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "hybrid",
+        "description": "Some damage, still safe.",
+        "tags": [],
+        "gear": {
+          "id": "e6a1d385-c0c0-59fd-b923-dad208db79cc",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dd",
+        "description": "Damage: the set you fight in most.",
+        "tags": [],
+        "gear": {
+          "id": "182050b1-4a1e-5db3-b0bf-359d127766c7",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "magic",
+        "description": "Magic defence, for casters.",
+        "tags": [],
+        "gear": {
+          "id": "23af532c-8f53-5356-b190-3981751471dc",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "c29244a3-d41a-5516-8d54-9a69d02d9a59",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "enmity",
+        "description": "Enmity+.",
+        "tags": [],
+        "gear": {
+          "id": "ea724d81-9738-5275-90a2-86d2dca85fa2",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "sird",
+        "description": "Spell interruption down, only while engaged.",
+        "tags": [],
+        "gear": {
+          "id": "d51e3084-1cb0-5ba4-b47b-713e67d1fef2",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "cure",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "659d9bfb-ed3d-5510-a599-796f24cb9c7e",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "divine",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "8c1a5f0a-56c2-59f6-ac15-e480ac55ec40",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "enhancing",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "c5596d8a-a8e5-53a6-ac03-be3458fd815a",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "phalanx",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "5030b1af-f441-5dc0-80af-e506877b849a",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapon_skill",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "ba86be1d-91a5-5f83-a946-4ee4a336ad41",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "warp",
+        "description": "Warp ring and nothing else. gs c util warp",
+        "tags": [],
+        "gear": {
+          "id": "fc659cec-8f42-54c3-aef4-b6bd8b778be0",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "nexus",
+        "description": "Nexus cape. gs c util nexus",
+        "tags": [],
+        "gear": {
+          "id": "22514a6c-d599-55d2-b314-b02fe7f367b9",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "speed",
+        "description": "Movement speed. gs c util speed",
+        "tags": [],
+        "gear": {
+          "id": "c9490e93-68e0-590d-9f4b-f09d02876443",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ]
+  }
+}

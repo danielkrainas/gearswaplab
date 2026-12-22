@@ -1,0 +1,467 @@
+{
+  "format": "gearswaplab.project",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "project": {
+    "name": "Puppetmaster starter",
+    "description": "Pet job whose styles are named for what the automaton is doing. Every weapon set needs the animator and oil.",
+    "job": "PUP",
+    "tags": [
+      "starter"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "lua_file_name": null,
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "16f7e369-c167-5bb4-b030-a7522829adcc",
+          "phase": "weapon_set",
+          "keys": [],
+          "description": "Every weapon set needs the animator in the ranged slot and oil in ammo.",
+          "gear": {
+            "id": "c2324e6b-f198-5802-9c5a-dad0e5f806af",
+            "kind": "mode_switch",
+            "mode": "style",
+            "branches": [
+              {
+                "id": "8cfa86f0-6d25-5d71-82c4-625b008df03a",
+                "value": "masterdd",
+                "gear": {
+                  "id": "e49605bf-05c8-59b2-afb1-c2736603210a",
+                  "kind": "named_gearset",
+                  "name": "weapons_masterdd",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "1a542b4b-043a-55f7-9011-081434c99f19",
+                "value": "autoranged",
+                "gear": {
+                  "id": "4dc64704-6bbb-5650-8b7c-7b987973d2da",
+                  "kind": "named_gearset",
+                  "name": "weapons_autoranged",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "bfd9f194-0377-53c5-b868-c43fe30a60a2",
+                "value": "autobruiser",
+                "gear": {
+                  "id": "c9562f8a-f4f8-50f0-8e75-bdbab9a21aec",
+                  "kind": "named_gearset",
+                  "name": "weapons_autobruiser",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "934329b4-3cce-5585-8cdc-0722fb928767",
+                "value": "autoturtle",
+                "gear": {
+                  "id": "b43139bd-2716-5093-9a40-e56b0ded0d52",
+                  "kind": "named_gearset",
+                  "name": "weapons_autoturtle",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "8017c1ca-08c8-53a1-ac60-46bc027e01ac",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "4bcab342-43ac-5308-b2c6-e12d42123ba0",
+            "kind": "mode_switch",
+            "mode": "style",
+            "branches": [
+              {
+                "id": "b59b4b63-7f93-5f48-bc15-e324ec1a8664",
+                "value": "masterdd",
+                "gear": {
+                  "id": "666343a0-4659-5f98-8ed1-aed277161ec4",
+                  "kind": "named_gearset",
+                  "name": "master_dt",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "b7d7a8bf-77ae-5636-bfa3-1d71cd3607ca",
+                "value": "autoranged",
+                "gear": {
+                  "id": "474cc7d5-aaa7-57d0-b861-22820fa31a3f",
+                  "kind": "named_gearset",
+                  "name": "pet_ranged",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "092bf9f3-9ab4-5341-b9cb-e055953bedd0",
+                "value": "autobruiser",
+                "gear": {
+                  "id": "2b66ef98-a06f-5f9b-9c57-c3916cc1ca97",
+                  "kind": "named_gearset",
+                  "name": "pet_bruiser",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "788c9e39-ea72-5b12-a20b-20bf6e5374e2",
+                "value": "autoturtle",
+                "gear": {
+                  "id": "e898e23d-4dff-5d1b-b23d-9a20e2d5b98c",
+                  "kind": "named_gearset",
+                  "name": "pet_turtle",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 40
+        },
+        {
+          "id": "4e50a943-5ac1-575a-8510-40d8ce489fef",
+          "phase": "engaged",
+          "keys": [],
+          "gear": {
+            "id": "7a76a471-5649-5809-b8b2-c0696ef65745",
+            "kind": "mode_switch",
+            "mode": "style",
+            "branches": [
+              {
+                "id": "2d093d4e-5e53-5a97-8511-906b07c34ca2",
+                "value": "masterdd",
+                "gear": {
+                  "id": "1d9a0b7f-fdbe-5507-ad66-e7b5e4fe80a6",
+                  "kind": "named_gearset",
+                  "name": "master_dd",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "5bb8211c-d3c4-55aa-82fd-ef72b70c24e4",
+                "value": "autoranged",
+                "gear": {
+                  "id": "fa818695-e9a4-55ad-84fe-649690cbf0c2",
+                  "kind": "named_gearset",
+                  "name": "pet_ranged",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "e56134fa-0d9b-5abd-af9d-f7a4406037c1",
+                "value": "autobruiser",
+                "gear": {
+                  "id": "27464308-c1d8-52c2-873c-4611d32db066",
+                  "kind": "named_gearset",
+                  "name": "pet_bruiser",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "d1722295-34af-5bc5-8724-236e547d6b4e",
+                "value": "autoturtle",
+                "gear": {
+                  "id": "fed00cd5-9d03-5022-affd-af9bbd60703e",
+                  "kind": "named_gearset",
+                  "name": "pet_turtle",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "f36521b8-9b4f-56cb-a8d9-88aa4095ef21",
+          "phase": "midcast",
+          "keys": [
+            "Repair"
+          ],
+          "gear": {
+            "id": "153b95de-790a-5d39-91e8-ebbbcca71781",
+            "kind": "named_gearset",
+            "name": "repair",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 240
+        },
+        {
+          "id": "adf9858c-c1d0-54fc-8227-52b29f0b05ea",
+          "phase": "midcast",
+          "keys": [
+            "Activate",
+            "Deus Ex Automata"
+          ],
+          "gear": {
+            "id": "2475d3db-a543-5501-bf9d-bc12a2c2f23d",
+            "kind": "named_gearset",
+            "name": "activate",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "da84cbfd-ce10-5c21-a271-eda02efab0d8",
+          "phase": "weapon_skill",
+          "keys": [],
+          "gear": {
+            "id": "e7642927-1c12-5b69-abe5-d4d06b0d66ab",
+            "kind": "named_gearset",
+            "name": "weapon_skill",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 440
+        },
+        {
+          "id": "676883c7-2e9a-51f3-898d-364ede09cab8",
+          "phase": "fast_cast",
+          "keys": [],
+          "gear": {
+            "id": "249fcea2-429e-549b-abd9-d332e32defba",
+            "kind": "named_gearset",
+            "name": "fast_cast",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 640
+        },
+        {
+          "id": "bf4221fe-2db4-5197-aa77-7560b1c8e9ab",
+          "phase": "util",
+          "keys": [
+            "warp"
+          ],
+          "gear": {
+            "id": "8b46f133-201a-559f-a851-5ec73cd9bc91",
+            "kind": "named_gearset",
+            "name": "warp",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 640
+        },
+        {
+          "id": "1b42990b-33ae-5116-b5c8-42b8aa601513",
+          "phase": "util",
+          "keys": [
+            "nexus"
+          ],
+          "gear": {
+            "id": "2f988f11-643f-525d-86b1-6c47184023c1",
+            "kind": "named_gearset",
+            "name": "nexus",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 840
+        },
+        {
+          "id": "84d6b3ef-bd9a-562b-8ac0-c8826fd5123e",
+          "phase": "util",
+          "keys": [
+            "speed"
+          ],
+          "gear": {
+            "id": "c966e27e-117d-56a0-8280-376a86b204d6",
+            "kind": "named_gearset",
+            "name": "speed",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 840
+        }
+      ]
+    },
+    "modes": [
+      {
+        "name": "style",
+        "description": "Playstyle",
+        "kind": "cycle",
+        "values": [
+          "masterdd",
+          "autoranged",
+          "autobruiser",
+          "autoturtle"
+        ],
+        "initial_value": "masterdd",
+        "shortcut": null,
+        "gearset_mappings": {}
+      }
+    ],
+    "gearsets": [
+      {
+        "name": "weapons_masterdd",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "8c7eeabc-141f-5197-a842-bbfd53b7c979",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapons_autoranged",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "b22d8efb-9a25-5dbc-9687-cc877b057e25",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapons_autobruiser",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "f9dc786e-2b65-5b67-a2ad-616c0b117d92",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapons_autoturtle",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "8dfd2504-e4cf-5fad-bfec-215c9687367b",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "master_dt",
+        "description": "You are the one being hit.",
+        "tags": [],
+        "gear": {
+          "id": "4a91903f-b44d-53d8-9c0f-2817c06788b4",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "master_dd",
+        "description": "You are doing the damage.",
+        "tags": [],
+        "gear": {
+          "id": "7032d24a-3230-5260-a8b4-90c104fba205",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "pet_ranged",
+        "description": "The puppet is shooting.",
+        "tags": [],
+        "gear": {
+          "id": "a4d93666-fc01-5b36-be8d-af2e289ae6e2",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "pet_bruiser",
+        "description": "The puppet is meleeing.",
+        "tags": [],
+        "gear": {
+          "id": "4e9b8ac0-bac3-5238-bf68-52186016f6de",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "pet_turtle",
+        "description": "The puppet is tanking or healing.",
+        "tags": [],
+        "gear": {
+          "id": "0daa3cbb-5ff0-57a3-85bb-bef09e797d51",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "repair",
+        "description": "Automaton repair gear.",
+        "tags": [],
+        "gear": {
+          "id": "348eeb4e-20fa-5205-903f-806b25cc3842",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "activate",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "27ab1aaf-1fb9-5c37-95a2-1385ecb2bfb3",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapon_skill",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "3ccab4e0-74cd-5180-80ff-f1cef6c03116",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "8cc6c108-3c1a-507d-809b-6dfa417cf0e1",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "warp",
+        "description": "Warp ring and nothing else. gs c util warp",
+        "tags": [],
+        "gear": {
+          "id": "a1414916-19c7-549e-b05d-0fa3518bbf62",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "nexus",
+        "description": "Nexus cape. gs c util nexus",
+        "tags": [],
+        "gear": {
+          "id": "ce533e3f-c9e1-5997-bc85-5722c2155536",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "speed",
+        "description": "Movement speed. gs c util speed",
+        "tags": [],
+        "gear": {
+          "id": "e2cb8427-5ed0-5538-a1f1-e9a6bf02d43c",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ]
+  }
+}

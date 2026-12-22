@@ -1,0 +1,661 @@
+{
+  "format": "gearswaplab.project",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "project": {
+    "name": "Black Mage starter",
+    "description": "Nuking: an elemental obi that helps only when the day or weather matches, and a magic burst mode that turns itself off after one spell.",
+    "job": "BLM",
+    "tags": [
+      "starter"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "lua_file_name": null,
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "643793f4-a0c3-500a-9f72-5eb74f4111d1",
+          "phase": "weapon_set",
+          "keys": [],
+          "gear": {
+            "id": "09fefd81-0ee0-56d5-a88d-1babfee6c993",
+            "kind": "named_gearset",
+            "name": "weapons",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "a7cc16ff-9b78-5495-a460-4433752f1e07",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "d37c1357-5ece-5a98-9c4d-ba98d85dd4e5",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "65486910-469a-5a1c-b4d8-fc159a58536f",
+                "kind": "named_gearset",
+                "name": "idle",
+                "scope": "project"
+              },
+              {
+                "id": "60d1e610-d3c9-5831-bd14-4a935f6d10d4",
+                "kind": "when",
+                "predicate": {
+                  "id": "8d9f926c-e8a5-5102-9ba8-bc94fc31bc0d",
+                  "kind": "mpp",
+                  "op": "<",
+                  "value": 80
+                },
+                "then": {
+                  "id": "1ff5872f-b958-513f-b544-0572803b4e31",
+                  "kind": "named_gearset",
+                  "name": "idle_refresh",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 40
+        },
+        {
+          "id": "4666c7f2-3c59-5720-b5d8-3ca4f66bad31",
+          "phase": "engaged",
+          "keys": [],
+          "gear": {
+            "id": "c011dd84-2da0-5b57-bc7a-5f677d4a62cf",
+            "kind": "named_gearset",
+            "name": "engaged",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "1c7d093c-de47-5f09-adab-f46df55d7e98",
+          "phase": "fast_cast",
+          "keys": [],
+          "gear": {
+            "id": "1ae08a97-8674-57b4-9b06-ec549791b1d9",
+            "kind": "named_gearset",
+            "name": "fast_cast",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 240
+        },
+        {
+          "id": "f8e531db-fe1b-55ec-b161-8a42eebec845",
+          "phase": "midcast",
+          "keys": [
+            "Elemental Magic"
+          ],
+          "gear": {
+            "id": "ee447d9f-d406-56da-b646-de20edf3b090",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "f62f9078-c444-50de-a279-aeac93a56ad7",
+                "kind": "named_gearset",
+                "name": "elemental",
+                "scope": "project"
+              },
+              {
+                "id": "ec0f3d3a-87c0-54a4-b476-ea5b220e73b2",
+                "kind": "when",
+                "predicate": {
+                  "id": "8234efa6-0e99-5b39-96ec-48d1d346f989",
+                  "kind": "any",
+                  "tests": [
+                    {
+                      "id": "831af0e5-5181-5321-afc4-47ac3ce8d9c8",
+                      "kind": "weather",
+                      "value": "Fire"
+                    },
+                    {
+                      "id": "f98a1a24-3037-5489-ac0b-af85efa5be37",
+                      "kind": "day",
+                      "value": "Fire"
+                    },
+                    {
+                      "id": "175184cf-1c09-5f4e-9b3c-4957f7566ce2",
+                      "kind": "buff",
+                      "value": "Firestorm"
+                    }
+                  ]
+                },
+                "then": {
+                  "id": "d4eeec80-96ea-5dcd-95f7-e55bdadf2579",
+                  "kind": "named_gearset",
+                  "name": "obi",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "7b2dbdab-00bc-51bc-9d78-ed0d5332096d",
+                "kind": "when",
+                "predicate": {
+                  "id": "d1cb9e7e-a4f7-52e8-b274-f72965198ae3",
+                  "kind": "any",
+                  "tests": [
+                    {
+                      "id": "8479d954-9892-52fd-bba3-f01c05067cf4",
+                      "kind": "weather",
+                      "value": "Ice"
+                    },
+                    {
+                      "id": "485112b1-22ce-51c0-8a26-552dd05c7f53",
+                      "kind": "day",
+                      "value": "Ice"
+                    },
+                    {
+                      "id": "1210ea20-d77e-5063-8dd0-84893726a384",
+                      "kind": "buff",
+                      "value": "Hailstorm"
+                    }
+                  ]
+                },
+                "then": {
+                  "id": "2551ff8c-e10d-5b96-8720-fc4690c6cfaa",
+                  "kind": "named_gearset",
+                  "name": "obi",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "77f9b49d-51ca-5054-8c57-2398a446a532",
+                "kind": "when",
+                "predicate": {
+                  "id": "a879c810-983d-5b8d-86b3-cb864e9b189f",
+                  "kind": "any",
+                  "tests": [
+                    {
+                      "id": "68316988-27a7-581b-8101-324437cad631",
+                      "kind": "weather",
+                      "value": "Wind"
+                    },
+                    {
+                      "id": "3a734299-3971-5828-abe0-be6f5e6d17ee",
+                      "kind": "day",
+                      "value": "Wind"
+                    },
+                    {
+                      "id": "0fb1ccf4-7604-5f80-a995-fc5d0b92e803",
+                      "kind": "buff",
+                      "value": "Windstorm"
+                    }
+                  ]
+                },
+                "then": {
+                  "id": "b50f3718-9208-5c4e-97dc-2382298e0c81",
+                  "kind": "named_gearset",
+                  "name": "obi",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "688caf43-8753-5b36-9e58-f67a692e6222",
+                "kind": "when",
+                "predicate": {
+                  "id": "7cca0e18-c6e0-574c-b7ad-efe37e444b59",
+                  "kind": "any",
+                  "tests": [
+                    {
+                      "id": "d8b3be4e-ac06-58a6-8c4a-1e8ff54a4844",
+                      "kind": "weather",
+                      "value": "Earth"
+                    },
+                    {
+                      "id": "9badb0fa-9f98-5d08-bbe1-9a0876e5f3cb",
+                      "kind": "day",
+                      "value": "Earth"
+                    },
+                    {
+                      "id": "8c76e833-5f4d-5d70-94e9-771b64d94ce3",
+                      "kind": "buff",
+                      "value": "Sandstorm"
+                    }
+                  ]
+                },
+                "then": {
+                  "id": "377a8ed5-dd74-5a69-91a0-a81300e59587",
+                  "kind": "named_gearset",
+                  "name": "obi",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "eba88353-2129-5a33-896c-4a9dd497ffcd",
+                "kind": "when",
+                "predicate": {
+                  "id": "eb94963f-72e6-5a34-b900-d09fcdadff0a",
+                  "kind": "any",
+                  "tests": [
+                    {
+                      "id": "55cd7df9-3f7b-564f-8179-c0bbe58a6ff3",
+                      "kind": "weather",
+                      "value": "Lightning"
+                    },
+                    {
+                      "id": "c8ecf067-3e41-5314-9c2f-7df0fc5764f5",
+                      "kind": "day",
+                      "value": "Lightning"
+                    },
+                    {
+                      "id": "35a3ef09-d8f4-5c4e-897a-86c0f546a477",
+                      "kind": "buff",
+                      "value": "Thunderstorm"
+                    }
+                  ]
+                },
+                "then": {
+                  "id": "5c99c3ca-f8fb-51e0-81eb-9dbf62463c54",
+                  "kind": "named_gearset",
+                  "name": "obi",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "d3724ccc-f866-5942-8fa9-0bf6622c5666",
+                "kind": "when",
+                "predicate": {
+                  "id": "23859bbd-fb22-530d-a0ca-486a0ace8cfc",
+                  "kind": "any",
+                  "tests": [
+                    {
+                      "id": "aa6910eb-a255-5b4d-badb-82b0f087a39e",
+                      "kind": "weather",
+                      "value": "Water"
+                    },
+                    {
+                      "id": "2ab0daaa-1c48-55c7-bdd2-fe3061c2d1cf",
+                      "kind": "day",
+                      "value": "Water"
+                    },
+                    {
+                      "id": "a0733f0c-3130-5c69-849b-516e6a915cc6",
+                      "kind": "buff",
+                      "value": "Rainstorm"
+                    }
+                  ]
+                },
+                "then": {
+                  "id": "746d28de-19e9-5f34-90ed-9adeb2817da7",
+                  "kind": "named_gearset",
+                  "name": "obi",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "c1506cde-2cef-5ca1-9e86-6f5d87b4a5b7",
+                "kind": "when",
+                "predicate": {
+                  "id": "01711512-c504-5c6c-94cd-e6e667f1cbd7",
+                  "kind": "mode_is",
+                  "mode": "burst",
+                  "value": "on"
+                },
+                "then": {
+                  "id": "e585fb5c-1027-54cf-91a5-c8f37c6d9109",
+                  "kind": "named_gearset",
+                  "name": "magic_burst",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "after": [
+            {
+              "id": "7e66a81a-bb87-5d1f-bf9b-83edc3050c02",
+              "source": "-- Magic burst lasts one spell: turn it back off once that spell is done.\nsnugs:register_middleware(\"aftercast\",\n  create_once_mode_transition(\"burst\", \"off\", when():mode_is(\"burst\", \"on\")))"
+            }
+          ],
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "0dd8effc-3748-57c6-b081-e1963069a454",
+          "phase": "midcast",
+          "keys": [
+            "Enfeebling Magic"
+          ],
+          "gear": {
+            "id": "c4962278-4a83-586e-9ad3-e7cea85f9ff3",
+            "kind": "named_gearset",
+            "name": "enfeebling",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 440
+        },
+        {
+          "id": "055d3e50-d651-528d-a12c-db07c1efa91d",
+          "phase": "midcast",
+          "keys": [
+            "Dark Magic"
+          ],
+          "gear": {
+            "id": "2b5701cb-d36a-580f-8cc3-afa384e02f82",
+            "kind": "named_gearset",
+            "name": "dark",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 640
+        },
+        {
+          "id": "2d2b7057-0edb-5764-b1a4-47efd6b96b53",
+          "phase": "midcast",
+          "keys": [
+            "Drain",
+            "Aspir",
+            "Aspir II",
+            "Aspir III"
+          ],
+          "gear": {
+            "id": "b420b5ec-6e5a-5c15-a525-a6eb1a940c4e",
+            "kind": "named_gearset",
+            "name": "drain_aspir",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 640
+        },
+        {
+          "id": "7a24199d-f624-5cbe-b9f1-25a63dd65fcd",
+          "phase": "midcast",
+          "keys": [
+            "Enhancing Magic"
+          ],
+          "gear": {
+            "id": "85b69093-8282-5619-83c8-9f498c207118",
+            "kind": "named_gearset",
+            "name": "enhancing",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 840
+        },
+        {
+          "id": "3f09c0e3-7262-59d8-ba02-7e8fb6b7db6b",
+          "phase": "midcast",
+          "keys": [
+            "AllCure"
+          ],
+          "gear": {
+            "id": "36f674e4-0ba1-56b1-ba16-7ad242d71081",
+            "kind": "named_gearset",
+            "name": "cure",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 840
+        },
+        {
+          "id": "5512248f-c626-5c34-864e-ccc6a632e57b",
+          "phase": "weapon_skill",
+          "keys": [],
+          "gear": {
+            "id": "65e8d0f9-bb56-5ddc-9537-6d611ae1d43f",
+            "kind": "named_gearset",
+            "name": "weapon_skill",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1040
+        },
+        {
+          "id": "e3379dd2-2b6d-5228-af46-526436cc5a3b",
+          "phase": "util",
+          "keys": [
+            "warp"
+          ],
+          "gear": {
+            "id": "463574b5-4dd6-521a-9133-fde8116810ff",
+            "kind": "named_gearset",
+            "name": "warp",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1040
+        },
+        {
+          "id": "e2aa6184-0e92-5797-9c07-2fc76deb1200",
+          "phase": "util",
+          "keys": [
+            "nexus"
+          ],
+          "gear": {
+            "id": "094d969c-3a05-5f0b-80d7-8f1c572e8f92",
+            "kind": "named_gearset",
+            "name": "nexus",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1240
+        },
+        {
+          "id": "9c16ff80-2b0c-5c4d-952b-cdf695d7441e",
+          "phase": "util",
+          "keys": [
+            "speed"
+          ],
+          "gear": {
+            "id": "b259f87b-0db7-5c6c-9013-7ed1edb1f2d1",
+            "kind": "named_gearset",
+            "name": "speed",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1240
+        }
+      ]
+    },
+    "modes": [
+      {
+        "name": "lockweapons",
+        "description": "Lock weapons",
+        "kind": "cycle",
+        "values": [
+          "off",
+          "on"
+        ],
+        "initial_value": "off",
+        "shortcut": null,
+        "gearset_mappings": {}
+      },
+      {
+        "name": "burst",
+        "description": "Magic burst",
+        "kind": "cycle",
+        "values": [
+          "off",
+          "on"
+        ],
+        "initial_value": "off",
+        "shortcut": null,
+        "gearset_mappings": {}
+      }
+    ],
+    "gearsets": [
+      {
+        "name": "weapons",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "acea5026-dec9-54fa-8c99-d591cc55483f",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "idle",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "8bbbef4f-4371-5e76-bd73-c4f25a258d17",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "idle_refresh",
+        "description": "Extra refresh once MP is under 80%.",
+        "tags": [],
+        "gear": {
+          "id": "ffa453be-bf4c-54ce-ab33-89f954141abf",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "engaged",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "04b3f92a-3658-5947-b3d7-e4c472c9d250",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "c97f8183-91d4-5688-8881-f27c76dcf469",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "elemental",
+        "description": "Magic attack and magic accuracy.",
+        "tags": [],
+        "gear": {
+          "id": "d67810be-a359-599c-874f-3e183a962d3f",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "obi",
+        "description": "Hachirin-no-Obi or the element's own obi.",
+        "tags": [],
+        "gear": {
+          "id": "e48bc281-0faf-5875-b199-4fc962339178",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "magic_burst",
+        "description": "Worn only while burst is on.",
+        "tags": [],
+        "gear": {
+          "id": "5b9da1e1-e259-556f-be85-08b677081012",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "enfeebling",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "2b610ed8-052e-577f-a80b-394ef8cdafa1",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dark",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "b65de903-5d8d-5ffb-b891-04c89ba33e0c",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "drain_aspir",
+        "description": "Drain and Aspir want different gear from the rest of dark magic.",
+        "tags": [],
+        "gear": {
+          "id": "5ac1adb2-56e4-59eb-9ca5-a6a898be4e74",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "enhancing",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "561611b5-ba50-57be-b455-ed5e089316f9",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "cure",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "209833c4-2ae9-54b3-98af-8461d472ef4a",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapon_skill",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "9993d1b7-d46d-5733-933d-3caa90e29938",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "warp",
+        "description": "Warp ring and nothing else. gs c util warp",
+        "tags": [],
+        "gear": {
+          "id": "8d551300-2187-552b-9c5f-d7e036cd58ba",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "nexus",
+        "description": "Nexus cape. gs c util nexus",
+        "tags": [],
+        "gear": {
+          "id": "dfce9006-16aa-5aaf-8cac-e725b516216d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "speed",
+        "description": "Movement speed. gs c util speed",
+        "tags": [],
+        "gear": {
+          "id": "38d5076c-375c-5aef-9448-a76350cdb65a",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ]
+  }
+}

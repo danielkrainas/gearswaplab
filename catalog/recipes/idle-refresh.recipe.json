@@ -1,0 +1,84 @@
+{
+  "format": "gearswaplab.recipe",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "recipe": {
+    "name": "Idle with refresh when MP is low",
+    "description": "Your idle set, with refresh gear laid on once MP drops under 80%.",
+    "author": "Gearswap Lab",
+    "job": null,
+    "tags": [
+      "idle",
+      "mages"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "kind": "flow",
+    "gearsets": [
+      {
+        "name": "idle",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "b8bd22a8-3d8c-5e13-b541-ff2d267b30e1",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "idle_refresh",
+        "description": "Extra refresh once MP is under 80%.",
+        "tags": [],
+        "gear": {
+          "id": "7744090b-1851-50c9-99f1-d316d0e38ee5",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ],
+    "modes": [],
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "66468da7-107a-57a9-ad42-9f827ad2b411",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "a50656df-689a-55fa-82ee-2d17a57409e0",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "aa68ba72-11d6-572e-aaf3-02aaf2dda016",
+                "kind": "named_gearset",
+                "name": "idle",
+                "scope": "project"
+              },
+              {
+                "id": "31d7d7aa-5bb7-540c-a1ae-a22db927867e",
+                "kind": "when",
+                "predicate": {
+                  "id": "989ccf7e-4411-554a-b103-e1ba37dc487a",
+                  "kind": "mpp",
+                  "op": "<",
+                  "value": 80
+                },
+                "then": {
+                  "id": "cc465399-9621-5b9a-b0b7-0a226954c582",
+                  "kind": "named_gearset",
+                  "name": "idle_refresh",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 40
+        }
+      ]
+    }
+  }
+}

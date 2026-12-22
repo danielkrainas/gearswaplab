@@ -1,0 +1,130 @@
+{
+  "format": "gearswaplab.recipe",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "recipe": {
+    "name": "Playstyle mode: damage, accuracy, defence",
+    "description": "A style mode you cycle with gs c toggle style, choosing the engaged set. Idle wears the defensive one.",
+    "author": "Gearswap Lab",
+    "job": null,
+    "tags": [
+      "melee",
+      "modes"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "kind": "flow",
+    "gearsets": [
+      {
+        "name": "dd",
+        "description": "Damage: the set you fight in most.",
+        "tags": [],
+        "gear": {
+          "id": "0e4cef9e-5a2a-5723-8ba9-841e84deb3cf",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "acc",
+        "description": "Accuracy, for things that are hard to hit.",
+        "tags": [],
+        "gear": {
+          "id": "2d2f559d-47cc-5fc4-9574-2ed7d29c0f3d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dt",
+        "description": "Damage taken down. Also worn while idle.",
+        "tags": [],
+        "gear": {
+          "id": "919da366-7bbf-53b8-bd01-64374b0bb348",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ],
+    "modes": [
+      {
+        "name": "style",
+        "description": "Playstyle",
+        "kind": "cycle",
+        "values": [
+          "dd",
+          "acc",
+          "dt"
+        ],
+        "initial_value": "dd",
+        "shortcut": null,
+        "gearset_mappings": {}
+      }
+    ],
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "772da594-c67d-5fd1-b0a1-a314d18c5088",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "612af695-1436-56c9-8126-3340d2670e39",
+            "kind": "named_gearset",
+            "name": "dt",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "c724a7fa-eee5-5fbf-84b9-aaa986909b09",
+          "phase": "engaged",
+          "keys": [],
+          "gear": {
+            "id": "ab4f69cd-14c2-5c0a-b5d8-5038ce1bc7d7",
+            "kind": "mode_switch",
+            "mode": "style",
+            "branches": [
+              {
+                "id": "2abcdf37-76d1-5524-8f6b-fd88d50054fe",
+                "value": "dd",
+                "gear": {
+                  "id": "8bf6163e-dbd2-544f-a96b-9a8c628327ff",
+                  "kind": "named_gearset",
+                  "name": "dd",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "5363d95d-7cc7-542c-802f-e1130259511c",
+                "value": "acc",
+                "gear": {
+                  "id": "e4424f18-0329-54ba-81c8-0841642a8bbc",
+                  "kind": "named_gearset",
+                  "name": "acc",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "d20eda01-fe96-55cd-b240-b749ac8c48db",
+                "value": "dt",
+                "gear": {
+                  "id": "f0a3486b-294f-5612-b4e6-d6a42ec78da6",
+                  "kind": "named_gearset",
+                  "name": "dt",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 40
+        }
+      ]
+    }
+  }
+}

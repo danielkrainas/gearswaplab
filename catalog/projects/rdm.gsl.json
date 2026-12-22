@@ -1,0 +1,563 @@
+{
+  "format": "gearswaplab.project",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "project": {
+    "name": "Red Mage starter",
+    "description": "Enhancing magic is the interesting part: duration gear on yourself, potency gear on everyone else, told apart by target.",
+    "job": "RDM",
+    "tags": [
+      "starter"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "lua_file_name": null,
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "7a519ecb-2890-50f8-b7b6-414419d1067a",
+          "phase": "weapon_set",
+          "keys": [],
+          "gear": {
+            "id": "b221ee3d-0cb2-5be1-8b51-652c4d60d48f",
+            "kind": "named_gearset",
+            "name": "weapons",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "7cf2900a-0a56-5d98-8188-ecafcf066278",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "d4286c09-8699-5491-b099-905b8b243712",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "22a62577-4a4b-5d81-8f82-b62c3f7ab062",
+                "kind": "named_gearset",
+                "name": "idle",
+                "scope": "project"
+              },
+              {
+                "id": "614bfd19-299c-548f-a968-c5b1758b87bf",
+                "kind": "when",
+                "predicate": {
+                  "id": "e2d2eddf-86e0-5f43-ba82-60fa609a59cb",
+                  "kind": "mpp",
+                  "op": "<",
+                  "value": 80
+                },
+                "then": {
+                  "id": "4e81aa25-42ae-58ff-9cf5-26b4b5c26a7f",
+                  "kind": "named_gearset",
+                  "name": "idle_refresh",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 40
+        },
+        {
+          "id": "ad7972c6-be2c-5c29-9288-cd491f73689b",
+          "phase": "engaged",
+          "keys": [],
+          "gear": {
+            "id": "1e478f0b-9690-5e25-b84f-e80d9add2be1",
+            "kind": "named_gearset",
+            "name": "engaged",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "a047c7ad-3a62-58dc-a32c-cfc57f2cf88a",
+          "phase": "fast_cast",
+          "keys": [],
+          "gear": {
+            "id": "0dcdbaee-954b-5bdb-9d83-9b7cf54d0e5c",
+            "kind": "named_gearset",
+            "name": "fast_cast",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 240
+        },
+        {
+          "id": "83f18747-3605-53c0-a1c5-bac39aa030d5",
+          "phase": "midcast",
+          "keys": [
+            "Enhancing Magic"
+          ],
+          "gear": {
+            "id": "42fc6c55-823e-5e07-b564-122afb5145ea",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "746169c0-8c91-5983-b2f5-7091b3a19c3d",
+                "kind": "named_gearset",
+                "name": "enhancing",
+                "scope": "project"
+              },
+              {
+                "id": "09c26851-2fa7-5ff3-ba32-8e3fcb6d95e8",
+                "kind": "when",
+                "predicate": {
+                  "id": "ae2540ef-4c5c-50f1-b533-bf998a6e54d1",
+                  "kind": "target_self",
+                  "value": false
+                },
+                "then": {
+                  "id": "10bc7cdb-b165-5484-9518-177d2a806359",
+                  "kind": "named_gearset",
+                  "name": "enhancing_others",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "78ca7d60-7b50-50ac-b4e5-8b6599043d90",
+                "kind": "when",
+                "predicate": {
+                  "id": "8ee15c75-6548-5772-9899-b25405be33ce",
+                  "kind": "target_self",
+                  "value": true
+                },
+                "then": {
+                  "id": "7d95c4c9-4830-57c2-ad17-bb980255c8b5",
+                  "kind": "named_gearset",
+                  "name": "enhancing_self",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "0fd3522a-6219-5f86-af41-071d495bbe3d",
+          "phase": "midcast",
+          "keys": [
+            "Refresh",
+            "Refresh II",
+            "Refresh III"
+          ],
+          "gear": {
+            "id": "213d93d1-0b27-5c54-a880-162a6b4f0900",
+            "kind": "named_gearset",
+            "name": "refresh",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 440
+        },
+        {
+          "id": "fb6ec556-96c7-5b5b-966f-13e7aa8667bd",
+          "phase": "midcast",
+          "keys": [
+            "Enfeebling Magic"
+          ],
+          "gear": {
+            "id": "9f06e923-8626-500f-9604-e188cc2cbd37",
+            "kind": "named_gearset",
+            "name": "enfeebling",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 640
+        },
+        {
+          "id": "301c54cc-68ef-5400-bf6b-5aab6b899bcd",
+          "phase": "midcast",
+          "keys": [
+            "Paralyze",
+            "Paralyze II",
+            "Slow",
+            "Slow II",
+            "Addle",
+            "Addle II"
+          ],
+          "description": "These enfeebles scale off MND rather than INT.",
+          "gear": {
+            "id": "0d21cca0-9b06-58d5-a97e-ffdff1de018e",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "4cd66a1e-3ed4-57d5-b11c-48fbbdd311c2",
+                "kind": "named_gearset",
+                "name": "enfeebling",
+                "scope": "project"
+              },
+              {
+                "id": "31eaf06b-c088-5399-930b-7d3306829d67",
+                "kind": "named_gearset",
+                "name": "enfeebling_mnd",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 560,
+          "y": 640
+        },
+        {
+          "id": "05b2c417-828d-5fe9-9390-ccfdf94ca6c6",
+          "phase": "midcast",
+          "keys": [
+            "Elemental Magic"
+          ],
+          "gear": {
+            "id": "4dbae0d5-b7c5-5a3f-b01b-66a5fe5cbabe",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "cb225edb-0d4b-538f-ae21-51d5acf20223",
+                "kind": "named_gearset",
+                "name": "elemental",
+                "scope": "project"
+              },
+              {
+                "id": "8f722d68-05a4-5c31-8306-01f2f2e0a795",
+                "kind": "when",
+                "predicate": {
+                  "id": "d374c72b-8bf6-5831-a70d-61f8c5445986",
+                  "kind": "mode_is",
+                  "mode": "burst",
+                  "value": "on"
+                },
+                "then": {
+                  "id": "e1c01457-dd3a-5b11-845e-c8c0722965ed",
+                  "kind": "named_gearset",
+                  "name": "magic_burst",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "after": [
+            {
+              "id": "db8d1d3d-5f9d-564d-b67b-d6cc8d67a2dc",
+              "source": "-- Magic burst lasts one spell: turn it back off once that spell is done.\nsnugs:register_middleware(\"aftercast\",\n  create_once_mode_transition(\"burst\", \"off\", when():mode_is(\"burst\", \"on\")))"
+            }
+          ],
+          "x": 40,
+          "y": 840
+        },
+        {
+          "id": "de3199d3-258a-55e9-8c0b-a447b974e5ae",
+          "phase": "midcast",
+          "keys": [
+            "AllCure"
+          ],
+          "gear": {
+            "id": "e00170c4-6b4f-569d-bc50-54410522865a",
+            "kind": "named_gearset",
+            "name": "cure",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 840
+        },
+        {
+          "id": "04e4f282-0b9e-5497-99da-5f457073a0ac",
+          "phase": "midcast",
+          "keys": [
+            "Dark Magic"
+          ],
+          "gear": {
+            "id": "2261c25e-0b42-51ad-a10a-76bbde9d74be",
+            "kind": "named_gearset",
+            "name": "dark",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1040
+        },
+        {
+          "id": "26a10bea-e7b4-5680-b069-c4f3277f4d50",
+          "phase": "weapon_skill",
+          "keys": [],
+          "gear": {
+            "id": "7fd00a41-6808-5524-8a71-0056b58bc91c",
+            "kind": "named_gearset",
+            "name": "weapon_skill",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1040
+        },
+        {
+          "id": "111af6d9-960c-5d3a-aada-ebdb18a15551",
+          "phase": "util",
+          "keys": [
+            "warp"
+          ],
+          "gear": {
+            "id": "e9612017-4a37-57e9-974b-8c31a699af88",
+            "kind": "named_gearset",
+            "name": "warp",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1240
+        },
+        {
+          "id": "ca9cf725-6551-5fde-9ff5-50c151b0903e",
+          "phase": "util",
+          "keys": [
+            "nexus"
+          ],
+          "gear": {
+            "id": "fa466988-5e0e-510d-96da-aabdb85fe27e",
+            "kind": "named_gearset",
+            "name": "nexus",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1240
+        },
+        {
+          "id": "788ef1e4-05d5-516e-80ca-7860532ffaeb",
+          "phase": "util",
+          "keys": [
+            "speed"
+          ],
+          "gear": {
+            "id": "79aaa2b3-42cd-535d-b9fc-423d734cd35a",
+            "kind": "named_gearset",
+            "name": "speed",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1440
+        }
+      ]
+    },
+    "modes": [
+      {
+        "name": "lockweapons",
+        "description": "Lock weapons",
+        "kind": "cycle",
+        "values": [
+          "off",
+          "on"
+        ],
+        "initial_value": "off",
+        "shortcut": null,
+        "gearset_mappings": {}
+      },
+      {
+        "name": "burst",
+        "description": "Magic burst",
+        "kind": "cycle",
+        "values": [
+          "off",
+          "on"
+        ],
+        "initial_value": "off",
+        "shortcut": null,
+        "gearset_mappings": {}
+      }
+    ],
+    "gearsets": [
+      {
+        "name": "weapons",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "87c37dc7-23ff-5e6f-be34-ee0d2a53ba30",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "idle",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "c513e80b-8d1b-59f1-a237-d862da0aa840",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "idle_refresh",
+        "description": "Extra refresh once MP is under 80%.",
+        "tags": [],
+        "gear": {
+          "id": "f72823df-6890-58c3-a9ba-b7d8064b89ae",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "engaged",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "dfb2eb48-49d9-53b1-a0f1-1d52e5e481d8",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "f8fad2f4-e3ae-56ce-aff8-45a76046b7c4",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "enhancing",
+        "description": "What every enhancing spell shares.",
+        "tags": [],
+        "gear": {
+          "id": "446a29e5-05f7-5935-b7a5-f9b5bfb9c929",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "enhancing_others",
+        "description": "Buffs on other people: potency.",
+        "tags": [],
+        "gear": {
+          "id": "01139def-f2f9-5aee-b295-89f11779afc5",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "enhancing_self",
+        "description": "Buffs on yourself: duration.",
+        "tags": [],
+        "gear": {
+          "id": "1b7599f6-03b7-589d-b430-58e907f04e4e",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "refresh",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "1877f66a-4155-57ab-839b-87b8c27e8828",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "enfeebling",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "0bcb89f1-08d4-552f-ad2c-b375ce159964",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "enfeebling_mnd",
+        "description": "MND pieces, laid over the enfeebling set.",
+        "tags": [],
+        "gear": {
+          "id": "2f66370b-dfd9-56b3-bfc3-c34e59c2686b",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "elemental",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "e52ab8e7-8476-5658-b663-c8b5c39429cb",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "magic_burst",
+        "description": "Worn only while burst is on.",
+        "tags": [],
+        "gear": {
+          "id": "238c4f7f-ddb6-562e-902f-48fca6e5d206",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "cure",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "e4ab0d7b-23fa-5777-992d-fc523bf0ebd5",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dark",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "75b09dcf-74ea-5fbe-8eff-f8906f266052",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapon_skill",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "2be25923-8dcd-5fd8-8ec2-88e7d6bda11f",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "warp",
+        "description": "Warp ring and nothing else. gs c util warp",
+        "tags": [],
+        "gear": {
+          "id": "2876a6a6-e733-5c41-af35-cc84dfb89a3d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "nexus",
+        "description": "Nexus cape. gs c util nexus",
+        "tags": [],
+        "gear": {
+          "id": "f844a6b1-02cf-5bde-adcc-acd77f6d31ab",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "speed",
+        "description": "Movement speed. gs c util speed",
+        "tags": [],
+        "gear": {
+          "id": "06edb386-d9bf-5685-a798-20473aaa9f6d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ]
+  }
+}

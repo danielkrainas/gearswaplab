@@ -761,6 +761,34 @@ mod tests {
         assert!(parse_recipe(newer.to_string().as_bytes()).is_err());
     }
 
+    /// The starter catalog in the repository's catalog/ folder opens the way
+    /// a user's copy would: every entry resolves, and every file it points at
+    /// is a recipe or project this version reads.
+    #[test]
+    fn the_starter_catalog_opens() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/catalog.json");
+        let conn = db::open_in_memory().unwrap();
+        let mut projects = db::open_in_memory().unwrap();
+        let catalog = store(&conn, &Location::Local(path.clone()), &std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(catalog.skipped, 0);
+        assert!(!catalog.items.is_empty());
+        for item in &catalog.items {
+            assert_eq!(item.problem, None, "{}", item.name);
+            let Location::Local(file) = locate(&conn, &catalog.id, item.index).unwrap().1 else {
+                panic!("{} is not a file", item.name)
+            };
+            let bytes = std::fs::read(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+            match item.kind {
+                ItemKind::Recipe => {
+                    parse_recipe(&bytes).unwrap_or_else(|e| panic!("{}: {e}", item.name));
+                }
+                ItemKind::Project => {
+                    db::import_file(&mut projects, &bytes).unwrap_or_else(|e| panic!("{}: {e}", item.name));
+                }
+            }
+        }
+    }
+
     #[test]
     fn catalogs_are_stored_and_read() {
         let conn = db::open_in_memory().unwrap();

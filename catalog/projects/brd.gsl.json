@@ -1,0 +1,1007 @@
+{
+  "format": "gearswaplab.project",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "project": {
+    "name": "Bard starter",
+    "description": "Songs by family, each one piece on top of a shared song set. Songs skip fast cast: their cast time gear goes in precast.",
+    "job": "BRD",
+    "tags": [
+      "starter"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "lua_file_name": null,
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "7f0af2da-89fb-5883-8f40-b2b6d78af9c6",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "aec33e28-ccf3-5073-a73c-33035792d97a",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "3a71014b-462f-5890-88f6-58eefb2807d3",
+                "kind": "named_gearset",
+                "name": "idle",
+                "scope": "project"
+              },
+              {
+                "id": "83183136-d5e7-51dd-8008-577db449c73d",
+                "kind": "mode_switch",
+                "mode": "style",
+                "branches": [
+                  {
+                    "id": "6e80d443-6aa4-5479-8db7-0d7892d54c86",
+                    "value": "song",
+                    "gear": {
+                      "id": "ac4a6bce-7445-5d4d-8e5b-e8b73a976be2",
+                      "kind": "named_gearset",
+                      "name": "weapons_song",
+                      "scope": "project"
+                    }
+                  },
+                  {
+                    "id": "ad20e484-6db4-5c8a-9170-2143ba7c2ad2",
+                    "value": "dw",
+                    "gear": {
+                      "id": "9b15996d-d368-5fc6-b433-b2d96ce03823",
+                      "kind": "named_gearset",
+                      "name": "weapons_dw",
+                      "scope": "project"
+                    }
+                  },
+                  {
+                    "id": "f618e1d4-cc11-5788-9357-460c9b065574",
+                    "value": "dd",
+                    "gear": {
+                      "id": "faa1fe2b-2a7e-5850-8324-24f41a80a18d",
+                      "kind": "named_gearset",
+                      "name": "weapons_dd",
+                      "scope": "project"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "4aa76277-b6b6-59d5-97dd-2b6ba25dfc45",
+                "kind": "mode_switch",
+                "mode": "instrument",
+                "branches": [
+                  {
+                    "id": "b72d956c-dd9d-5358-a7ac-85013298c40d",
+                    "value": "relic",
+                    "gear": {
+                      "id": "11c0fee9-8500-5fa2-99bd-6ca6310adbb8",
+                      "kind": "named_gearset",
+                      "name": "instrument_relic",
+                      "scope": "project"
+                    }
+                  },
+                  {
+                    "id": "c92392d6-d1b9-5dd1-9db8-ef5eae7e6643",
+                    "value": "aeonic",
+                    "gear": {
+                      "id": "a5a3db8d-3c64-567e-b1c8-3c66ab7951dd",
+                      "kind": "named_gearset",
+                      "name": "instrument_aeonic",
+                      "scope": "project"
+                    }
+                  },
+                  {
+                    "id": "725fe2a7-d286-5e4b-96ba-8b528a91017e",
+                    "value": "dummy",
+                    "gear": {
+                      "id": "f80e628f-d90c-5dac-b26c-c1d6edae04c5",
+                      "kind": "named_gearset",
+                      "name": "instrument_dummy",
+                      "scope": "project"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "44655495-8491-583f-979f-20243b0b9d80",
+          "phase": "engaged",
+          "keys": [],
+          "gear": {
+            "id": "4fab6417-6aa8-54fe-8ebb-1800ca4da45a",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "348bde29-c7db-5aa4-97f5-aba29ed07f89",
+                "kind": "named_gearset",
+                "name": "engaged",
+                "scope": "project"
+              },
+              {
+                "id": "8dff5bb0-fc3b-50cc-895b-34048ca91c0b",
+                "kind": "mode_switch",
+                "mode": "style",
+                "branches": [
+                  {
+                    "id": "067f5627-a45d-5d26-8957-def6f18f9a62",
+                    "value": "song",
+                    "gear": {
+                      "id": "a86f0913-7cab-52f5-89b1-94867b7d7061",
+                      "kind": "named_gearset",
+                      "name": "weapons_song",
+                      "scope": "project"
+                    }
+                  },
+                  {
+                    "id": "9d14a9e4-04f3-5dc2-96f2-6d5fba9edb12",
+                    "value": "dw",
+                    "gear": {
+                      "id": "e0de679d-ae3f-5538-baf5-312bdb916929",
+                      "kind": "named_gearset",
+                      "name": "weapons_dw",
+                      "scope": "project"
+                    }
+                  },
+                  {
+                    "id": "f76a58ae-5bfa-5d15-82d4-31e1e1e6afed",
+                    "value": "dd",
+                    "gear": {
+                      "id": "b1177fbd-ccd6-55c7-9ffb-2d847f83c17a",
+                      "kind": "named_gearset",
+                      "name": "weapons_dd",
+                      "scope": "project"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "x": 560,
+          "y": 40
+        },
+        {
+          "id": "21f289da-3362-59e3-8166-9791cebf44fa",
+          "phase": "fast_cast",
+          "keys": [],
+          "description": "Fast cast still applies to actual magic, like cures.",
+          "gear": {
+            "id": "4620e8b2-81e7-57fd-b4e0-7011f78c04ad",
+            "kind": "named_gearset",
+            "name": "fast_cast",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "16e8d3eb-211d-531d-a024-41c7155d7252",
+          "phase": "precast",
+          "keys": [],
+          "description": "Song cast time goes here: songs never reach fast cast.",
+          "gear": {
+            "id": "a2eb1607-c694-5ce1-a381-3e463d6d859f",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "460ce93e-39b2-5b2c-8f7b-248aa87413f0",
+                "kind": "named_gearset",
+                "name": "precast",
+                "scope": "project"
+              },
+              {
+                "id": "980bc51d-63b2-5c4e-bf70-24dcc8abc1eb",
+                "kind": "when",
+                "predicate": {
+                  "id": "c15f4c9a-8918-5706-be58-421a134a5e07",
+                  "kind": "spell_type",
+                  "value": "BardSong"
+                },
+                "then": {
+                  "id": "5233e47c-ce96-5ad6-9774-a44d27bd422b",
+                  "kind": "combine",
+                  "items": [
+                    {
+                      "id": "8f459cf4-af28-5b4d-8d8a-a66961976a64",
+                      "kind": "named_gearset",
+                      "name": "song",
+                      "scope": "project"
+                    },
+                    {
+                      "id": "c8e695cf-af47-537e-acc9-3dd00045e8ff",
+                      "kind": "named_gearset",
+                      "name": "song_precast",
+                      "scope": "project"
+                    },
+                    {
+                      "id": "4a94b1a5-0760-557e-931b-db41653bd5ad",
+                      "kind": "mode_switch",
+                      "mode": "instrument",
+                      "branches": [
+                        {
+                          "id": "3748aae1-34e6-5c45-a3b6-a766b62704e3",
+                          "value": "relic",
+                          "gear": {
+                            "id": "f931e87c-9c75-5bed-aa61-dc37fc6702a5",
+                            "kind": "named_gearset",
+                            "name": "instrument_relic",
+                            "scope": "project"
+                          }
+                        },
+                        {
+                          "id": "523df3c6-11cd-50f0-aa3b-8cd04bf8e613",
+                          "value": "aeonic",
+                          "gear": {
+                            "id": "1bc42135-141b-5ccf-b9d4-37d1dba61327",
+                            "kind": "named_gearset",
+                            "name": "instrument_aeonic",
+                            "scope": "project"
+                          }
+                        },
+                        {
+                          "id": "ffcf1e5f-8e2f-57b3-95a5-2b4046740f6f",
+                          "value": "dummy",
+                          "gear": {
+                            "id": "8359a5f8-e8f5-5e78-8f36-bf6a9bcc81bf",
+                            "kind": "named_gearset",
+                            "name": "instrument_dummy",
+                            "scope": "project"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 240
+        },
+        {
+          "id": "63d5b648-e252-5b7e-beb1-2ef352506d5f",
+          "phase": "midcast",
+          "keys": [],
+          "gear": {
+            "id": "bfe5152a-1927-5024-99b6-686dd72cf118",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "41f7e853-44eb-54ee-921b-d0b88a22dd7e",
+                "kind": "named_gearset",
+                "name": "midcast",
+                "scope": "project"
+              },
+              {
+                "id": "d6df5f7e-6b58-58d8-a24c-90db8135e2f9",
+                "kind": "named_gearset",
+                "name": "song_accuracy",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "d644758e-f64d-560d-b087-629c188d14a5",
+          "phase": "midcast",
+          "keys": [
+            "Scop's Operetta",
+            "Goblin's Gavotte"
+          ],
+          "description": "Dummy songs want the extra-slot instrument.",
+          "gear": {
+            "id": "b532c9d2-e08f-5470-92c6-f81a9c5a03ff",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "9179e117-31b9-5ac6-a05f-d27f25bd992a",
+                "kind": "named_gearset",
+                "name": "song",
+                "scope": "project"
+              },
+              {
+                "id": "d4f1a899-8695-5758-8d9f-33e779a13ee1",
+                "kind": "named_gearset",
+                "name": "song_precast",
+                "scope": "project"
+              },
+              {
+                "id": "4a9bdb23-0042-5e1f-8e0e-3ccf7d04b11d",
+                "kind": "named_gearset",
+                "name": "instrument_dummy",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 560,
+          "y": 440
+        },
+        {
+          "id": "70d53268-c492-52ea-9808-eaa8a7a1b103",
+          "phase": "midcast",
+          "keys": [
+            "Horde's Lullaby",
+            "Horde's Lullaby II"
+          ],
+          "gear": {
+            "id": "7eef9370-6fb2-5e1e-95fe-87b85dd9e278",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "5cc917a9-d00d-56ca-9be4-d8915fdef701",
+                "kind": "named_gearset",
+                "name": "song",
+                "scope": "project"
+              },
+              {
+                "id": "a3409b5d-3462-5674-a232-2a7cdbdef85b",
+                "kind": "named_gearset",
+                "name": "song_accuracy",
+                "scope": "project"
+              },
+              {
+                "id": "ccc02627-1cbd-5a27-a0cd-b9cb45942086",
+                "kind": "named_gearset",
+                "name": "instrument_dummy",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 40,
+          "y": 640
+        },
+        {
+          "id": "32be52a4-b4d2-52be-9718-6a86be953510",
+          "phase": "midcast",
+          "keys": [
+            "Foe Lullaby",
+            "Foe Lullaby II"
+          ],
+          "gear": {
+            "id": "ef528685-db87-5eec-881d-246c5c5a896a",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "e1918cf1-a28b-596a-861d-9514f1a1e3de",
+                "kind": "named_gearset",
+                "name": "song",
+                "scope": "project"
+              },
+              {
+                "id": "0d82fc4a-b0a7-58cf-a64d-837ed1d6c22e",
+                "kind": "named_gearset",
+                "name": "song_accuracy",
+                "scope": "project"
+              },
+              {
+                "id": "5220893d-514b-5843-87f7-8c1f002ec759",
+                "kind": "named_gearset",
+                "name": "instrument_relic",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 560,
+          "y": 640
+        },
+        {
+          "id": "288ae5ba-b446-5581-b59a-5e0401060ea9",
+          "phase": "midcast",
+          "keys": [
+            "Honor March",
+            "Victory March",
+            "Advancing March"
+          ],
+          "gear": {
+            "id": "dcb312e0-d0a0-5023-b429-4efbd266a158",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "57e138a7-655f-5491-abb1-b7689986e7da",
+                "kind": "named_gearset",
+                "name": "song",
+                "scope": "project"
+              },
+              {
+                "id": "2c5401cc-751e-5880-9a60-24601919f699",
+                "kind": "named_gearset",
+                "name": "march",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 40,
+          "y": 840
+        },
+        {
+          "id": "b48751ad-f0dd-5ca3-8177-521e94cbc4e0",
+          "phase": "midcast",
+          "keys": [
+            "Valor Minuet",
+            "Valor Minuet II",
+            "Valor Minuet III",
+            "Valor Minuet IV",
+            "Valor Minuet V"
+          ],
+          "gear": {
+            "id": "4a3fc761-9e5e-54b3-b4ed-f71bd36710b1",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "8b33e4ff-e30c-5020-a1fe-201b1fd9c7e5",
+                "kind": "named_gearset",
+                "name": "song",
+                "scope": "project"
+              },
+              {
+                "id": "03bab271-5a78-5062-89ac-8281965de638",
+                "kind": "named_gearset",
+                "name": "minuet",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 560,
+          "y": 840
+        },
+        {
+          "id": "4d54930b-aac3-5057-8796-5c3699bb361a",
+          "phase": "midcast",
+          "keys": [
+            "Mage's Ballad",
+            "Mage's Ballad II",
+            "Mage's Ballad III"
+          ],
+          "gear": {
+            "id": "1f63e448-1621-558c-87b1-66958d39e9bf",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "c81ca2b5-5f47-5540-a5c4-d6453781b3cf",
+                "kind": "named_gearset",
+                "name": "song",
+                "scope": "project"
+              },
+              {
+                "id": "42185ccf-d513-5d18-9cad-979fd08ef05e",
+                "kind": "named_gearset",
+                "name": "ballad",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 40,
+          "y": 1040
+        },
+        {
+          "id": "decd0bfe-3d47-5451-b616-8a4eb8ff8c16",
+          "phase": "midcast",
+          "keys": [
+            "Knight's Minne",
+            "Knight's Minne II",
+            "Knight's Minne III",
+            "Knight's Minne IV",
+            "Knight's Minne V"
+          ],
+          "gear": {
+            "id": "3d04363a-62d2-5ece-aa38-e868a97b09f1",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "e0dc568e-2a17-55ae-b019-7365ced3c5cc",
+                "kind": "named_gearset",
+                "name": "song",
+                "scope": "project"
+              },
+              {
+                "id": "79e964d0-4a33-5668-abc8-de90b8e146f1",
+                "kind": "named_gearset",
+                "name": "minne",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 560,
+          "y": 1040
+        },
+        {
+          "id": "6f69f4f0-96a9-5406-957e-18b67f158272",
+          "phase": "midcast",
+          "keys": [
+            "Blade Madrigal",
+            "Sword Madrigal"
+          ],
+          "gear": {
+            "id": "39f26113-0e88-5e29-a60f-1cdf2b49675a",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "a5f316a2-62ca-5eeb-8a82-2b255702cc5f",
+                "kind": "named_gearset",
+                "name": "song",
+                "scope": "project"
+              },
+              {
+                "id": "e234991d-3f0d-517a-a2b6-f6271c748771",
+                "kind": "named_gearset",
+                "name": "madrigal",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 40,
+          "y": 1240
+        },
+        {
+          "id": "7ba39204-a467-5732-b9c4-39daf68eb885",
+          "phase": "midcast",
+          "keys": [
+            "Battlefield Elegy",
+            "Carnage Elegy"
+          ],
+          "gear": {
+            "id": "93f10696-d7ec-53e9-aff9-6f0e674bcbe5",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "2b1fba30-efae-5a82-89f6-403a96d4b08d",
+                "kind": "named_gearset",
+                "name": "song",
+                "scope": "project"
+              },
+              {
+                "id": "325cb2b8-9835-5ff0-8955-6c94a74ea7f1",
+                "kind": "named_gearset",
+                "name": "elegy",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 560,
+          "y": 1240
+        },
+        {
+          "id": "dc2317f7-6ad8-556b-b1d2-85c2ec4383a4",
+          "phase": "midcast",
+          "keys": [
+            "Sentinel's Scherzo"
+          ],
+          "gear": {
+            "id": "5c43dfb9-7348-5217-95ee-44a117f01930",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "13f16776-7b05-583a-9fe0-02a46170ea6a",
+                "kind": "named_gearset",
+                "name": "song",
+                "scope": "project"
+              },
+              {
+                "id": "2fc1e373-b8db-5a9e-9146-e461ee057a9a",
+                "kind": "named_gearset",
+                "name": "scherzo",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 40,
+          "y": 1440
+        },
+        {
+          "id": "b8558824-b530-5f92-90e0-85d8fcf69d65",
+          "phase": "midcast",
+          "keys": [
+            "Sheepfoe Mambo",
+            "Dragonfoe Mambo"
+          ],
+          "gear": {
+            "id": "ccb3a904-5cf4-5bb8-81d8-2fd38104f41c",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "5a44c06a-d0df-5b92-a23d-5b4aff2e8a68",
+                "kind": "named_gearset",
+                "name": "song",
+                "scope": "project"
+              },
+              {
+                "id": "98674fc9-9d9c-5262-9546-b770ff28175e",
+                "kind": "named_gearset",
+                "name": "mambo",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 560,
+          "y": 1440
+        },
+        {
+          "id": "3d232c5a-c727-5574-be8f-8e9d11970ee2",
+          "phase": "midcast",
+          "keys": [
+            "AllCure"
+          ],
+          "gear": {
+            "id": "e6c38525-0b40-5eb4-938e-0908603f09fb",
+            "kind": "named_gearset",
+            "name": "cure",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1640
+        },
+        {
+          "id": "75dcf64e-d5c6-5c64-9a50-388f1e0f6a06",
+          "phase": "weapon_skill",
+          "keys": [],
+          "gear": {
+            "id": "db820c92-6e50-5e53-8491-eb6daaa6ffd2",
+            "kind": "named_gearset",
+            "name": "weapon_skill",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1640
+        },
+        {
+          "id": "0a4d1712-5b23-53fb-91ad-aa1bc674022d",
+          "phase": "util",
+          "keys": [
+            "warp"
+          ],
+          "gear": {
+            "id": "1afcc8d5-49f1-5d01-bcec-073e824c7bbe",
+            "kind": "named_gearset",
+            "name": "warp",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1840
+        },
+        {
+          "id": "a276a5aa-12f1-5a2f-914e-befb52a65d87",
+          "phase": "util",
+          "keys": [
+            "nexus"
+          ],
+          "gear": {
+            "id": "bd012c3f-9c2a-52d9-a24a-6a9faaf3cc39",
+            "kind": "named_gearset",
+            "name": "nexus",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1840
+        },
+        {
+          "id": "1918304c-d392-55bd-879f-2df2ba9001df",
+          "phase": "util",
+          "keys": [
+            "speed"
+          ],
+          "gear": {
+            "id": "e33e21c3-f821-542d-9e01-2244959a04c8",
+            "kind": "named_gearset",
+            "name": "speed",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 2040
+        }
+      ]
+    },
+    "modes": [
+      {
+        "name": "style",
+        "description": "Playstyle",
+        "kind": "cycle",
+        "values": [
+          "song",
+          "dw",
+          "dd"
+        ],
+        "initial_value": "song",
+        "shortcut": null,
+        "gearset_mappings": {}
+      },
+      {
+        "name": "instrument",
+        "description": "Instrument",
+        "kind": "cycle",
+        "values": [
+          "relic",
+          "aeonic",
+          "dummy"
+        ],
+        "initial_value": "relic",
+        "shortcut": null,
+        "gearset_mappings": {
+          "relic": "instrument_relic",
+          "aeonic": "instrument_aeonic",
+          "dummy": "instrument_dummy"
+        }
+      }
+    ],
+    "gearsets": [
+      {
+        "name": "weapons_song",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "a3ff7a2b-a063-5f3f-86ff-797b6e328e0a",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapons_dw",
+        "description": "Dual wield.",
+        "tags": [],
+        "gear": {
+          "id": "cf5bad0e-d62d-5b88-9194-ce8e231bba5f",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapons_dd",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "d0f67f12-0d3a-5765-8f33-394c97f3e16b",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "instrument_relic",
+        "description": "e.g. Gjallarhorn: potency.",
+        "tags": [],
+        "gear": {
+          "id": "babaee07-29e5-56a7-96e5-a9a1793a9962",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "instrument_aeonic",
+        "description": "e.g. Marsyas.",
+        "tags": [],
+        "gear": {
+          "id": "68db5883-bd98-5be5-9839-7c3b7f905530",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "instrument_dummy",
+        "description": "e.g. Daurdabla: extra song slots.",
+        "tags": [],
+        "gear": {
+          "id": "08966534-c183-5715-9926-bb40ef6af39f",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "idle",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "beb0b779-f96c-5cb7-b1f1-d1b23c4865ff",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "engaged",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "98dc3684-507a-54cc-8e04-0870dd32131a",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "2c2c1730-24b9-5f51-b275-db2b20c771aa",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "precast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "81000577-0fa5-5845-bfef-90fe95ccec2e",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "song",
+        "description": "The gear every song shares.",
+        "tags": [],
+        "gear": {
+          "id": "a57b7d5d-9257-5bf7-a922-c4e4f1a193bf",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "song_precast",
+        "description": "Song cast time.",
+        "tags": [],
+        "gear": {
+          "id": "466f7018-54cd-5e09-80ca-4765a2257030",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "song_accuracy",
+        "description": "Magic accuracy, for songs that have to land on an enemy.",
+        "tags": [],
+        "gear": {
+          "id": "580778ed-614f-55f7-ab01-6b351c58fdd3",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "midcast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "a467f669-a530-5543-a49e-bf47081f6d9b",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "march",
+        "description": "Laid over the song set for march.",
+        "tags": [],
+        "gear": {
+          "id": "2b9a3862-96ab-52bd-921b-56a32f2990d2",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "minuet",
+        "description": "Laid over the song set for minuet.",
+        "tags": [],
+        "gear": {
+          "id": "fc151889-f177-5156-950a-cb3e3b78da44",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "ballad",
+        "description": "Laid over the song set for ballad.",
+        "tags": [],
+        "gear": {
+          "id": "14a676f2-d880-5070-9aac-f315d1e11c2b",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "minne",
+        "description": "Laid over the song set for minne.",
+        "tags": [],
+        "gear": {
+          "id": "8717de42-838f-5355-8093-35d1668765dc",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "madrigal",
+        "description": "Laid over the song set for madrigal.",
+        "tags": [],
+        "gear": {
+          "id": "e57c9a5f-25ca-57cc-9349-e568626e79f2",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "elegy",
+        "description": "Laid over the song set for elegy.",
+        "tags": [],
+        "gear": {
+          "id": "1d4c9e31-e805-5afd-97de-b9cc2509ad4a",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "scherzo",
+        "description": "Laid over the song set for scherzo.",
+        "tags": [],
+        "gear": {
+          "id": "842bc565-bddb-547c-93cf-9a30bbc0e160",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "mambo",
+        "description": "Laid over the song set for mambo.",
+        "tags": [],
+        "gear": {
+          "id": "fc463b1d-f437-5412-98ab-4fc619fe0215",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "cure",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "67ce405a-c81d-50fc-a2a4-a9329b76efb0",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapon_skill",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "02220c85-b6c0-5d45-afa6-6c3201056db3",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "warp",
+        "description": "Warp ring and nothing else. gs c util warp",
+        "tags": [],
+        "gear": {
+          "id": "10598090-cef2-5d9a-9351-0718d843c2b4",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "nexus",
+        "description": "Nexus cape. gs c util nexus",
+        "tags": [],
+        "gear": {
+          "id": "9c32cb9a-ab80-5638-85f3-3c2478cf004b",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "speed",
+        "description": "Movement speed. gs c util speed",
+        "tags": [],
+        "gear": {
+          "id": "32b93eae-0b78-5c7f-be1b-ad6c4d86b7ff",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ]
+  }
+}

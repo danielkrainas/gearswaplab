@@ -1,0 +1,462 @@
+{
+  "format": "gearswaplab.project",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "project": {
+    "name": "Ninja starter",
+    "description": "Dual wielder that casts. SnugSwap groups the Ichi, Ni and San tiers, so one registration covers each kind of ninjutsu.",
+    "job": "NIN",
+    "tags": [
+      "starter"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "lua_file_name": null,
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "21c1c239-2b98-5242-b3d7-b615c7d32ed5",
+          "phase": "weapon_set",
+          "keys": [],
+          "gear": {
+            "id": "abfcacaa-469b-53a2-9a7f-b031c65616a8",
+            "kind": "named_gearset",
+            "name": "weapons",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "91cfc2fa-9930-582f-8ccf-22bf15224381",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "44084b7c-7eb2-5616-bb3e-720af3f36194",
+            "kind": "named_gearset",
+            "name": "tank",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 40
+        },
+        {
+          "id": "fdbf0c23-39e7-5a0a-aaff-ee3250529c55",
+          "phase": "engaged",
+          "keys": [],
+          "gear": {
+            "id": "ad07cb9a-a4b0-5ff7-b998-20338c4a52d3",
+            "kind": "mode_switch",
+            "mode": "style",
+            "branches": [
+              {
+                "id": "4c9e149e-454d-503f-b955-875eed4989c7",
+                "value": "dd",
+                "gear": {
+                  "id": "68f2af37-3138-5e34-adfd-a91ff72fa591",
+                  "kind": "named_gearset",
+                  "name": "dd",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "427166e0-67a0-5101-a45b-b2dcbdb28db1",
+                "value": "acc",
+                "gear": {
+                  "id": "520cc35f-8001-5ff4-b839-0f1417b6e9b6",
+                  "kind": "named_gearset",
+                  "name": "acc",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "8fe655ab-82cb-51c9-932e-db56a2e3d98c",
+                "value": "tank",
+                "gear": {
+                  "id": "28ec1fbd-9100-5b08-9323-6dbd786e04e0",
+                  "kind": "named_gearset",
+                  "name": "tank",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "16c50287-4114-58bc-9b03-3f37a325462b",
+          "phase": "fast_cast",
+          "keys": [],
+          "gear": {
+            "id": "ff55f950-70ab-5f08-9f24-9bf1ce866c7d",
+            "kind": "named_gearset",
+            "name": "fast_cast",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 240
+        },
+        {
+          "id": "c5cca0ac-fdcf-5a0a-baf4-90c8d5c0ff11",
+          "phase": "fast_cast",
+          "keys": [
+            "Ninjutsu"
+          ],
+          "gear": {
+            "id": "189ab7de-7e85-52da-8166-6a6617a52631",
+            "kind": "named_gearset",
+            "name": "fast_cast_ninjutsu",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "a3dcc954-858d-505a-81ff-05aeffdad42f",
+          "phase": "midcast",
+          "keys": [
+            "AllUtsusemi"
+          ],
+          "description": "Shadows: every tier.",
+          "gear": {
+            "id": "cd636f5b-f5ca-5117-ac9c-1f2d65962ac0",
+            "kind": "named_gearset",
+            "name": "utsusemi",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 440
+        },
+        {
+          "id": "17563d8f-a2d7-57b9-aaf9-b46e61ab39a7",
+          "phase": "midcast",
+          "keys": [
+            "ElementalNinjutsu"
+          ],
+          "gear": {
+            "id": "322c74d8-02b3-593b-9dbd-91756a8ebdbf",
+            "kind": "named_gearset",
+            "name": "ninjutsu_elemental",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 640
+        },
+        {
+          "id": "966898d5-796e-5c99-8437-670f45a22983",
+          "phase": "midcast",
+          "keys": [
+            "DebuffNinjutsu"
+          ],
+          "gear": {
+            "id": "5991b2d4-a179-5933-a8d9-da8ab284c3d6",
+            "kind": "named_gearset",
+            "name": "ninjutsu_debuff",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 640
+        },
+        {
+          "id": "00fe6d7c-efdd-5a75-9b62-f3a7e7a480e2",
+          "phase": "midcast",
+          "keys": [
+            "UtilityNinjutsu"
+          ],
+          "gear": {
+            "id": "e7a2724f-5b8b-5406-b219-3d5e0a621316",
+            "kind": "named_gearset",
+            "name": "ninjutsu_utility",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 840
+        },
+        {
+          "id": "fa9101dd-3bd9-5e27-acf5-34b62f2e92af",
+          "phase": "midcast",
+          "keys": [
+            "Ninjutsu"
+          ],
+          "gear": {
+            "id": "d2da46ca-d267-58a1-a45b-0e52e8918f25",
+            "kind": "named_gearset",
+            "name": "ninjutsu",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 840
+        },
+        {
+          "id": "5cf8c6d4-2206-5c0f-bb15-46ee982e1f88",
+          "phase": "weapon_skill",
+          "keys": [],
+          "gear": {
+            "id": "55ceb355-d381-50a3-aebe-8b33f89bd55f",
+            "kind": "named_gearset",
+            "name": "weapon_skill",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1040
+        },
+        {
+          "id": "61791d82-c9f3-5314-a7de-ad4111b4fa3f",
+          "phase": "weapon_skill",
+          "keys": [
+            "Blade: Yu",
+            "Blade: Chi"
+          ],
+          "description": "Magic damage.",
+          "gear": {
+            "id": "127cf688-51cf-5b80-8e0d-d05542cdb36b",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "f50a0cbb-c06b-5654-a191-23c1d8f2b985",
+                "kind": "named_gearset",
+                "name": "weapon_skill",
+                "scope": "project"
+              },
+              {
+                "id": "b991c24a-5d06-5ad9-9b7d-353987273101",
+                "kind": "named_gearset",
+                "name": "magic_ws",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 560,
+          "y": 1040
+        },
+        {
+          "id": "58b4da8c-7a1b-582f-801f-77a95c5d04cb",
+          "phase": "util",
+          "keys": [
+            "warp"
+          ],
+          "gear": {
+            "id": "52672f50-f1f6-5c84-8597-a74f682a0750",
+            "kind": "named_gearset",
+            "name": "warp",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1240
+        },
+        {
+          "id": "73680e07-2d5e-57e4-a477-8de851e287f5",
+          "phase": "util",
+          "keys": [
+            "nexus"
+          ],
+          "gear": {
+            "id": "c44753fb-9e0d-57c1-a384-6e86055e0b05",
+            "kind": "named_gearset",
+            "name": "nexus",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1240
+        },
+        {
+          "id": "d0fbc102-2cae-59cc-bc80-a00978860b03",
+          "phase": "util",
+          "keys": [
+            "speed"
+          ],
+          "gear": {
+            "id": "521f68f5-df7d-5779-8252-225f6464f0f5",
+            "kind": "named_gearset",
+            "name": "speed",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1440
+        }
+      ]
+    },
+    "modes": [
+      {
+        "name": "style",
+        "description": "Playstyle",
+        "kind": "cycle",
+        "values": [
+          "dd",
+          "acc",
+          "tank"
+        ],
+        "initial_value": "dd",
+        "shortcut": null,
+        "gearset_mappings": {}
+      }
+    ],
+    "gearsets": [
+      {
+        "name": "weapons",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "5c825c92-8b36-5a29-9ea8-79cf6362f5ad",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dd",
+        "description": "Damage: the set you fight in most.",
+        "tags": [],
+        "gear": {
+          "id": "7bca8ced-0a93-59a4-b401-56e5d9604ce5",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "acc",
+        "description": "Accuracy, for things that are hard to hit.",
+        "tags": [],
+        "gear": {
+          "id": "0fa54f13-5dce-5418-8bbc-05c6a4a2626d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "tank",
+        "description": "Maximum survivability.",
+        "tags": [],
+        "gear": {
+          "id": "c530fb4a-43df-5647-9ac4-ead4161ddeb5",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "2320d30a-bcbd-52eb-8a37-6c3116f2c74a",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast_ninjutsu",
+        "description": "Shadows are worth recasting quickly.",
+        "tags": [],
+        "gear": {
+          "id": "fc747eb3-20f0-5e58-b995-1718a3f81453",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "utsusemi",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "8dfdf70e-32db-53d9-a0f4-244d9e8f0b86",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "ninjutsu_elemental",
+        "description": "Magic attack and magic accuracy.",
+        "tags": [],
+        "gear": {
+          "id": "9761809c-cb22-535b-b94f-0edcc5a9418f",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "ninjutsu_debuff",
+        "description": "Magic accuracy only.",
+        "tags": [],
+        "gear": {
+          "id": "938ef8e5-390a-54f3-aae5-7c20e3d7ef20",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "ninjutsu_utility",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "f00e1408-286c-520a-8126-dc20f187c8b8",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "ninjutsu",
+        "description": "Anything not covered above.",
+        "tags": [],
+        "gear": {
+          "id": "1e75a27f-8c55-5590-8359-1d3e4f133011",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapon_skill",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "b9eb1656-9099-5980-83d2-ce07036c9293",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "magic_ws",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "db9d7a55-6f42-5227-9018-9208377608c8",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "warp",
+        "description": "Warp ring and nothing else. gs c util warp",
+        "tags": [],
+        "gear": {
+          "id": "b4b3d728-ee9e-598d-a3dc-0cb90256875d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "nexus",
+        "description": "Nexus cape. gs c util nexus",
+        "tags": [],
+        "gear": {
+          "id": "5a0320e8-ec03-52db-b87d-6fccf3c6e714",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "speed",
+        "description": "Movement speed. gs c util speed",
+        "tags": [],
+        "gear": {
+          "id": "bf825eb9-38ab-50ef-9474-fc7b7df4e1cd",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ]
+  }
+}

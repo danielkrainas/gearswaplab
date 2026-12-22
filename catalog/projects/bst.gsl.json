@@ -1,0 +1,689 @@
+{
+  "format": "gearswaplab.project",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "project": {
+    "name": "Beastmaster starter",
+    "description": "Pet job: the jug pet is a mode that picks the broth in your ammo slot, and Ready moves layer their gear onto idle.",
+    "job": "BST",
+    "tags": [
+      "starter"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "lua_file_name": null,
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "e306149b-5032-580d-8279-0eb19af4192b",
+          "phase": "weapon_set",
+          "keys": [],
+          "gear": {
+            "id": "b78c9732-812f-501d-b6d2-80f296d4f92e",
+            "kind": "mode_switch",
+            "mode": "style",
+            "branches": [
+              {
+                "id": "a9151a99-4e7b-55c3-8c7e-0dbd08ce105c",
+                "value": "dd",
+                "gear": {
+                  "id": "71a4fd3a-3caa-504a-b71e-e6bd214ae713",
+                  "kind": "named_gearset",
+                  "name": "weapons_dd",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "3d6aed71-c565-59c3-9417-aa2da842509e",
+                "value": "petdmg",
+                "gear": {
+                  "id": "bb9c2663-4937-519e-a6ae-4190ccc3f817",
+                  "kind": "named_gearset",
+                  "name": "weapons_petdmg",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "687e3f65-88c8-5ece-8212-4e31a8f51a2c",
+                "value": "petdt",
+                "gear": {
+                  "id": "dd9e9457-4bd1-5cca-836c-09d91968ac1e",
+                  "kind": "named_gearset",
+                  "name": "weapons_petdt",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "e46c1e22-ed9b-5886-b920-27ea66e9c10c",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "9006208b-ffc1-5b55-9015-4f32667298ab",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "57f8cf46-37eb-5836-a0af-36166c316a06",
+                "kind": "mode_switch",
+                "mode": "style",
+                "branches": [
+                  {
+                    "id": "0b003029-7fb0-58ba-93bc-9f31bb9d9262",
+                    "value": "dd",
+                    "gear": {
+                      "id": "2a02206f-0a59-5d42-bae2-0b4a26d4c78a",
+                      "kind": "named_gearset",
+                      "name": "dt",
+                      "scope": "project"
+                    }
+                  },
+                  {
+                    "id": "c2359a66-143f-5e42-b963-69789c0b37d2",
+                    "value": "petdmg",
+                    "gear": {
+                      "id": "71a2d87e-9263-53bc-bfaf-2c62becbd7ee",
+                      "kind": "when",
+                      "predicate": {
+                        "id": "f4c352ad-1231-51a6-b22a-efb9b54d741c",
+                        "kind": "has_pet",
+                        "value": true
+                      },
+                      "then": {
+                        "id": "fd8c8bba-ed49-54a8-9da9-14a97b0c8461",
+                        "kind": "named_gearset",
+                        "name": "pet_dd",
+                        "scope": "project"
+                      },
+                      "otherwise": {
+                        "id": "a018d9fe-9ea0-5bd7-b369-16a63f34a08d",
+                        "kind": "named_gearset",
+                        "name": "dt",
+                        "scope": "project"
+                      }
+                    }
+                  },
+                  {
+                    "id": "6f66d5f5-3ea9-5a97-82f0-97a23ee10c5b",
+                    "value": "petdt",
+                    "gear": {
+                      "id": "523c5b9f-6575-59d4-ab54-894478c732a0",
+                      "kind": "when",
+                      "predicate": {
+                        "id": "f8989638-4b16-55c1-b9e9-9bd95899a82c",
+                        "kind": "has_pet",
+                        "value": true
+                      },
+                      "then": {
+                        "id": "760c8ba0-8fb5-5e40-8d37-bc7f8ae636db",
+                        "kind": "named_gearset",
+                        "name": "pet_dt",
+                        "scope": "project"
+                      },
+                      "otherwise": {
+                        "id": "bc8b17b2-3c3a-58fa-be40-c1a257e13280",
+                        "kind": "named_gearset",
+                        "name": "dt",
+                        "scope": "project"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "a47f0e09-ed53-568f-bf04-3a9b79019bd2",
+                "kind": "when",
+                "predicate": {
+                  "id": "92553e61-c84d-5325-96a5-26b2db4b94ce",
+                  "kind": "spell_type",
+                  "value": "Monster"
+                },
+                "then": {
+                  "id": "4c762765-2add-50c3-b9ee-cf0f9b838e01",
+                  "kind": "named_gearset",
+                  "name": "ready_move",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 40
+        },
+        {
+          "id": "e5865823-872f-58cd-96ab-6e861547b6d4",
+          "phase": "engaged",
+          "keys": [],
+          "gear": {
+            "id": "7b6a4084-5766-586f-bc33-4c241ce72789",
+            "kind": "mode_switch",
+            "mode": "style",
+            "branches": [
+              {
+                "id": "7e8e63a6-716e-5fed-a63f-214ce93a5924",
+                "value": "dd",
+                "gear": {
+                  "id": "76a28103-0f00-5061-bf08-a2ef0ff7e0a5",
+                  "kind": "named_gearset",
+                  "name": "dd",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "2466e6ed-3778-586a-9745-8a4cef1ad931",
+                "value": "petdmg",
+                "gear": {
+                  "id": "5953fa60-ce72-5071-bf6a-0ecaa1132874",
+                  "kind": "when",
+                  "predicate": {
+                    "id": "c0101994-980a-5318-a715-75304b506d4f",
+                    "kind": "has_pet",
+                    "value": true
+                  },
+                  "then": {
+                    "id": "20cf1fee-274c-5939-842d-d2f93300dd22",
+                    "kind": "named_gearset",
+                    "name": "pet_dd",
+                    "scope": "project"
+                  },
+                  "otherwise": {
+                    "id": "346032cc-f048-573a-ae45-782c5a2c5673",
+                    "kind": "named_gearset",
+                    "name": "dd",
+                    "scope": "project"
+                  }
+                }
+              },
+              {
+                "id": "b3861ba8-1ea2-5963-b08b-b37c494dbf5e",
+                "value": "petdt",
+                "gear": {
+                  "id": "cbba1405-aab7-56a6-9163-f6345048f9e5",
+                  "kind": "when",
+                  "predicate": {
+                    "id": "83adde31-4b4e-57ba-a619-b335b3ef4d13",
+                    "kind": "has_pet",
+                    "value": true
+                  },
+                  "then": {
+                    "id": "ef66edbe-100b-573b-b69e-6ce4fd544d42",
+                    "kind": "named_gearset",
+                    "name": "pet_dt",
+                    "scope": "project"
+                  },
+                  "otherwise": {
+                    "id": "b932233d-7a62-5378-8136-b07242d9210a",
+                    "kind": "named_gearset",
+                    "name": "dd",
+                    "scope": "project"
+                  }
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "7684cf7b-91a2-55fa-88da-aa4e9bb099f0",
+          "phase": "pre_midcast",
+          "keys": [
+            "Call Beast",
+            "Bestial Loyalty"
+          ],
+          "description": "The right broth has to be on before and during the call.",
+          "gear": {
+            "id": "705ff9fa-6c38-5d8e-b79c-ad3d983d653d",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "2d541cf8-4cd4-5fc6-bf3f-2c660f3157e5",
+                "kind": "named_gearset",
+                "name": "call_beast",
+                "scope": "project"
+              },
+              {
+                "id": "c94e3877-9669-5df5-b652-d346a319af49",
+                "kind": "mode_switch",
+                "mode": "jug",
+                "branches": [
+                  {
+                    "id": "d0079777-6326-56c6-bb21-35b66392e880",
+                    "value": "sheep",
+                    "gear": {
+                      "id": "7e0e0289-655c-5bb5-ad0d-7b35fa4e8b9f",
+                      "kind": "named_gearset",
+                      "name": "jug_sheep",
+                      "scope": "project"
+                    }
+                  },
+                  {
+                    "id": "c12285cf-cb7c-52e0-b632-a4b8034d6474",
+                    "value": "crab",
+                    "gear": {
+                      "id": "b9caa3d3-ddfb-5f22-b410-8250742b8ff9",
+                      "kind": "named_gearset",
+                      "name": "jug_crab",
+                      "scope": "project"
+                    }
+                  },
+                  {
+                    "id": "2402b28d-3783-5349-a5d2-ac771757b768",
+                    "value": "diremite",
+                    "gear": {
+                      "id": "fee41d21-b476-5e1c-9f3f-b951fd45fa8b",
+                      "kind": "named_gearset",
+                      "name": "jug_diremite",
+                      "scope": "project"
+                    }
+                  },
+                  {
+                    "id": "5584168a-7364-563a-83c5-637d7420c9de",
+                    "value": "tiger",
+                    "gear": {
+                      "id": "323c3511-1487-5a1f-99c6-5a24c6b9e08a",
+                      "kind": "named_gearset",
+                      "name": "jug_tiger",
+                      "scope": "project"
+                    }
+                  },
+                  {
+                    "id": "30b19bce-f90c-5ea5-8fa7-80fa9f4af9af",
+                    "value": "chapuli",
+                    "gear": {
+                      "id": "fe5dcd3e-ec39-5543-bf00-e1a06396dff7",
+                      "kind": "named_gearset",
+                      "name": "jug_chapuli",
+                      "scope": "project"
+                    }
+                  },
+                  {
+                    "id": "bd43fda9-9ce0-520f-857c-0218a27618ca",
+                    "value": "leech",
+                    "gear": {
+                      "id": "a078f472-524a-507c-8989-a694f2d5a280",
+                      "kind": "named_gearset",
+                      "name": "jug_leech",
+                      "scope": "project"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "x": 560,
+          "y": 240
+        },
+        {
+          "id": "37c68998-4b8f-5d67-bc82-b6c2bc92218d",
+          "phase": "precast",
+          "keys": [
+            "Reward"
+          ],
+          "description": "Reward needs pet food in the ammo slot.",
+          "gear": {
+            "id": "5781564d-1de5-5efb-a520-14f436c03337",
+            "kind": "named_gearset",
+            "name": "reward_precast",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "fac9c9ce-3af7-5f7b-893b-9acc907a4d70",
+          "phase": "midcast",
+          "keys": [
+            "Reward"
+          ],
+          "gear": {
+            "id": "93c0edd3-d068-5116-afa7-a394a0c3998a",
+            "kind": "named_gearset",
+            "name": "reward",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 440
+        },
+        {
+          "id": "62c7ac37-8914-5409-9f67-57097e983205",
+          "phase": "weapon_skill",
+          "keys": [],
+          "gear": {
+            "id": "9f2e4381-55ad-58c5-af00-85c75ffb535e",
+            "kind": "named_gearset",
+            "name": "weapon_skill",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 640
+        },
+        {
+          "id": "a72aff02-d957-56aa-8338-8c91fea7c9c6",
+          "phase": "fast_cast",
+          "keys": [],
+          "gear": {
+            "id": "239bcc77-4d2c-5859-84b7-4992f522ab6a",
+            "kind": "named_gearset",
+            "name": "fast_cast",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 640
+        },
+        {
+          "id": "f49c5f3a-3a24-55a7-b288-868d185d8699",
+          "phase": "util",
+          "keys": [
+            "warp"
+          ],
+          "gear": {
+            "id": "3020c631-7711-5376-85d4-8ebb10cdeb98",
+            "kind": "named_gearset",
+            "name": "warp",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 840
+        },
+        {
+          "id": "bdaf69b3-b145-5f9d-aa6f-66b9d8900ee0",
+          "phase": "util",
+          "keys": [
+            "nexus"
+          ],
+          "gear": {
+            "id": "d7e3be8c-198b-581d-9733-51b2325c2462",
+            "kind": "named_gearset",
+            "name": "nexus",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 840
+        },
+        {
+          "id": "f640f5f6-ac46-5a96-8b61-3c839d67f6e9",
+          "phase": "util",
+          "keys": [
+            "speed"
+          ],
+          "gear": {
+            "id": "10ee8767-b3ed-5740-be87-ce7532e4072b",
+            "kind": "named_gearset",
+            "name": "speed",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1040
+        }
+      ]
+    },
+    "modes": [
+      {
+        "name": "jug",
+        "description": "Current jug pet",
+        "kind": "cycle",
+        "values": [
+          "sheep",
+          "crab",
+          "diremite",
+          "tiger",
+          "chapuli",
+          "leech"
+        ],
+        "initial_value": "sheep",
+        "shortcut": null,
+        "gearset_mappings": {
+          "sheep": "jug_sheep",
+          "crab": "jug_crab",
+          "diremite": "jug_diremite",
+          "tiger": "jug_tiger",
+          "chapuli": "jug_chapuli",
+          "leech": "jug_leech"
+        }
+      },
+      {
+        "name": "style",
+        "description": "Playstyle",
+        "kind": "cycle",
+        "values": [
+          "dd",
+          "petdmg",
+          "petdt"
+        ],
+        "initial_value": "dd",
+        "shortcut": null,
+        "gearset_mappings": {}
+      }
+    ],
+    "gearsets": [
+      {
+        "name": "weapons_dd",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "a49c9300-5292-56de-8d28-87229d9b64af",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapons_petdmg",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "cd4a0a75-59e0-575a-9903-6c6694d1166b",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapons_petdt",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "f78c26ab-63ad-51fe-8485-edc70e634f6d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dd",
+        "description": "You are doing the damage.",
+        "tags": [],
+        "gear": {
+          "id": "7f78133b-67da-5144-80a1-dbc815d4aaad",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "pet_dd",
+        "description": "Your pet is doing the damage.",
+        "tags": [],
+        "gear": {
+          "id": "d462dcd3-dd24-5d4f-ba97-ecdbaf4f2827",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "pet_dt",
+        "description": "Keeping your pet alive.",
+        "tags": [],
+        "gear": {
+          "id": "d04918dc-ec3b-5450-a000-877c2b57c1c0",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dt",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "d942f632-ee5c-503e-98f2-ac562b4084e3",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "ready_move",
+        "description": "Worn for Ready moves, which fire while you stand still.",
+        "tags": [],
+        "gear": {
+          "id": "d993bab7-7fbf-5fb7-b2aa-fc75750dd70d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "call_beast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "f65c2961-b91f-566e-9463-a7f9c74008e7",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "jug_sheep",
+        "description": "The broth in your ammo slot.",
+        "tags": [],
+        "gear": {
+          "id": "9b1e2cf7-1be2-5aaf-864e-aa803f88df70",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "jug_crab",
+        "description": "The broth in your ammo slot.",
+        "tags": [],
+        "gear": {
+          "id": "a449ba47-08d2-512f-a743-65e12fb4812d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "jug_diremite",
+        "description": "The broth in your ammo slot.",
+        "tags": [],
+        "gear": {
+          "id": "a7589bab-7332-5db5-9776-7e91a28406de",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "jug_tiger",
+        "description": "The broth in your ammo slot.",
+        "tags": [],
+        "gear": {
+          "id": "7533588c-399b-5ae8-9fbf-ff2e5eaa8334",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "jug_chapuli",
+        "description": "The broth in your ammo slot.",
+        "tags": [],
+        "gear": {
+          "id": "7cab7787-96c7-5531-bb3a-0b8111f9b38a",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "jug_leech",
+        "description": "The broth in your ammo slot.",
+        "tags": [],
+        "gear": {
+          "id": "1b6697bf-da74-5d4b-b770-cf599350ac88",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "reward_precast",
+        "description": "Pet food in the ammo slot.",
+        "tags": [],
+        "gear": {
+          "id": "397e090f-391b-566b-8584-2f53d8ea07f2",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "reward",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "68edcc76-a5ab-58b4-b5dd-195a37fa9d93",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapon_skill",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "00c49daa-c99b-55dd-ab1e-60a22856ded8",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "25b6af9f-0040-5d5a-b94a-ecd519400316",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "warp",
+        "description": "Warp ring and nothing else. gs c util warp",
+        "tags": [],
+        "gear": {
+          "id": "64941f1c-40f0-54da-b97b-b8cb226c80d6",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "nexus",
+        "description": "Nexus cape. gs c util nexus",
+        "tags": [],
+        "gear": {
+          "id": "3e45a314-7e4b-5cd3-ae61-c96ee8f457d1",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "speed",
+        "description": "Movement speed. gs c util speed",
+        "tags": [],
+        "gear": {
+          "id": "b03cd683-df72-5f5f-8fa2-450941ef46fa",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ]
+  }
+}

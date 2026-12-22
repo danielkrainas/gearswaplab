@@ -1,0 +1,484 @@
+{
+  "format": "gearswaplab.project",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "project": {
+    "name": "Summoner starter",
+    "description": "Blood pacts are your avatar's actions: register BloodPactRage and BloodPactWard and every pact is covered.",
+    "job": "SMN",
+    "tags": [
+      "starter"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "lua_file_name": null,
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "385be95a-9e90-5cee-8f49-5163d3c7cb34",
+          "phase": "weapon_set",
+          "keys": [],
+          "gear": {
+            "id": "66382e0f-54eb-552d-9a9c-eeb4351a1568",
+            "kind": "named_gearset",
+            "name": "weapons",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "2c10e796-c7f0-5003-a2a6-d800a39d7529",
+          "phase": "idle",
+          "keys": [],
+          "description": "Avatar out wins, then low MP, then the plain idle set.",
+          "gear": {
+            "id": "ff883e2d-6b4b-5141-8bb4-56acddebaaa2",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "8ac43d9c-47c2-54b4-beec-52d731a9ca40",
+                "kind": "choose_first",
+                "options": [
+                  {
+                    "id": "1dd3e2d8-5795-5231-bd10-236e5ddedb4c",
+                    "priority": 30,
+                    "gear": {
+                      "id": "3cc6b370-47a2-56ac-b870-7ef14e8ab8ed",
+                      "kind": "named_gearset",
+                      "name": "avatar",
+                      "scope": "project"
+                    },
+                    "when": {
+                      "id": "2c76a78c-320c-51c2-87dc-aeaf0cd7f334",
+                      "kind": "has_pet",
+                      "value": true
+                    }
+                  },
+                  {
+                    "id": "f99bedf6-5444-5c98-96fd-95346461e525",
+                    "priority": 20,
+                    "gear": {
+                      "id": "65ab18ec-b255-51f5-93ee-c11b64d8211e",
+                      "kind": "named_gearset",
+                      "name": "idle_refresh",
+                      "scope": "project"
+                    },
+                    "when": {
+                      "id": "c025c914-d8c0-5ece-a290-53cc56c914e6",
+                      "kind": "mpp",
+                      "op": "<",
+                      "value": 75
+                    }
+                  },
+                  {
+                    "id": "3e9083d1-74ee-5add-9318-5196cb5c7698",
+                    "priority": 10,
+                    "gear": {
+                      "id": "c13e6576-826c-5b90-8fe3-9e53da04e7e1",
+                      "kind": "named_gearset",
+                      "name": "idle",
+                      "scope": "project"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "20f9f4f3-63ca-50ff-90cb-e03e94843e7f",
+                "kind": "when",
+                "predicate": {
+                  "id": "3e827e01-32e0-53eb-b04b-df219df7cbe4",
+                  "kind": "mode_is",
+                  "mode": "speed",
+                  "value": "on"
+                },
+                "then": {
+                  "id": "a748f579-75dc-51f7-80d2-9dcfc4d8d187",
+                  "kind": "named_gearset",
+                  "name": "movement",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 40
+        },
+        {
+          "id": "021de018-8557-54c8-b515-2054cf3c09d2",
+          "phase": "engaged",
+          "keys": [],
+          "gear": {
+            "id": "cb5aebc4-be90-5c59-abb4-bfa29335085b",
+            "kind": "named_gearset",
+            "name": "engaged",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "e5165600-a55f-5876-86f2-45833c78c97a",
+          "phase": "fast_cast",
+          "keys": [],
+          "gear": {
+            "id": "72f4134f-db5b-53a1-9521-43dbc28949f5",
+            "kind": "named_gearset",
+            "name": "fast_cast",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 240
+        },
+        {
+          "id": "082ae830-2959-59a5-a7db-93a7099e1d29",
+          "phase": "precast",
+          "keys": [],
+          "description": "Blood pact delay down, worn as the pact starts.",
+          "gear": {
+            "id": "e433e1ea-a959-5643-ae03-cad8459b147f",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "a36d4d3d-3219-5972-a1a3-690c40bb410c",
+                "kind": "named_gearset",
+                "name": "precast",
+                "scope": "project"
+              },
+              {
+                "id": "09c6a706-6a0c-5d75-a0da-7b65d197f7d4",
+                "kind": "when",
+                "predicate": {
+                  "id": "18b9a67b-61fd-5045-8c2e-a7122b3431f3",
+                  "kind": "spell_type_any",
+                  "values": [
+                    "BloodPactRage",
+                    "BloodPactWard"
+                  ]
+                },
+                "then": {
+                  "id": "94610004-2a9b-5716-b799-ae6eec0ea190",
+                  "kind": "named_gearset",
+                  "name": "pact_delay",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "55dc4e94-ef28-5846-9f02-c5eb7e2051d3",
+          "phase": "midcast",
+          "keys": [
+            "BloodPactRage"
+          ],
+          "description": "Every damage pact.",
+          "gear": {
+            "id": "8c33dc85-a91e-5507-b030-d56f888f5bf0",
+            "kind": "named_gearset",
+            "name": "pact_rage",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 440
+        },
+        {
+          "id": "6dc4f75e-3176-52b8-a8b9-8f1ca770ef9d",
+          "phase": "midcast",
+          "keys": [
+            "BloodPactWard"
+          ],
+          "description": "Every buff or debuff pact.",
+          "gear": {
+            "id": "5c9353a7-023d-544d-920b-128b40889969",
+            "kind": "named_gearset",
+            "name": "pact_ward",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 640
+        },
+        {
+          "id": "bea7e0e5-36cf-52ef-92b9-81635d08f36e",
+          "phase": "midcast",
+          "keys": [
+            "Summoning Magic"
+          ],
+          "gear": {
+            "id": "bad61439-cd7d-5c1a-8dd8-e6c0906cb2c2",
+            "kind": "named_gearset",
+            "name": "summoning",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 640
+        },
+        {
+          "id": "a79c77d5-bb79-5958-a6ef-01a7bf2a3be1",
+          "phase": "midcast",
+          "keys": [
+            "AllCure"
+          ],
+          "gear": {
+            "id": "74701aa1-c736-53ef-a653-5955a0041da9",
+            "kind": "named_gearset",
+            "name": "cure",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 840
+        },
+        {
+          "id": "94cae0ea-867e-5054-9986-7de481672eba",
+          "phase": "weapon_skill",
+          "keys": [],
+          "gear": {
+            "id": "f53453c1-50e0-505d-a3a7-cbbb6fbebf56",
+            "kind": "named_gearset",
+            "name": "weapon_skill",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 840
+        },
+        {
+          "id": "498c7d77-0cc4-5012-8a7a-afb7787f4a43",
+          "phase": "util",
+          "keys": [
+            "warp"
+          ],
+          "gear": {
+            "id": "6fb684a3-bda6-510a-b53f-1d33265d307c",
+            "kind": "named_gearset",
+            "name": "warp",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1040
+        },
+        {
+          "id": "6eb88d5b-25b3-54ab-895c-59c9d90f06eb",
+          "phase": "util",
+          "keys": [
+            "nexus"
+          ],
+          "gear": {
+            "id": "90ca61b9-b7e3-5896-ab16-c324a9ae084d",
+            "kind": "named_gearset",
+            "name": "nexus",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1040
+        },
+        {
+          "id": "b3155331-0886-57b8-860e-67b2f3564e2f",
+          "phase": "util",
+          "keys": [
+            "speed"
+          ],
+          "gear": {
+            "id": "7ef579d1-6694-5b2c-977e-9aaca67472b6",
+            "kind": "named_gearset",
+            "name": "speed",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1240
+        }
+      ]
+    },
+    "modes": [
+      {
+        "name": "speed",
+        "description": "Keep movement gear on while idle",
+        "kind": "cycle",
+        "values": [
+          "off",
+          "on"
+        ],
+        "initial_value": "off",
+        "shortcut": null,
+        "gearset_mappings": {}
+      }
+    ],
+    "gearsets": [
+      {
+        "name": "weapons",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "1ec8f42d-61d5-5dfe-9c9f-10820ef6a552",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "idle",
+        "description": "No avatar out.",
+        "tags": [],
+        "gear": {
+          "id": "c988f517-9cff-563a-b3d0-5e3f1b16b4c8",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "avatar",
+        "description": "Avatar out: perpetuation cost down.",
+        "tags": [],
+        "gear": {
+          "id": "7faaf285-ec6c-5306-a993-efa6af1eaffb",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "idle_refresh",
+        "description": "MP under 75%.",
+        "tags": [],
+        "gear": {
+          "id": "e47de9e4-139e-5b15-95b6-7c50558b2308",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "movement",
+        "description": "Movement speed, while the speed mode is on.",
+        "tags": [],
+        "gear": {
+          "id": "839c3018-a1e9-5492-9f02-bfb3fe605c8a",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "engaged",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "e41b934f-2f87-559a-b404-417a5c0b4028",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "5f599163-2f95-5107-9157-c599a85e2229",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "precast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "39080a92-67fd-5c83-b1be-1434663bb402",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "pact_delay",
+        "description": "Blood pact ability delay down.",
+        "tags": [],
+        "gear": {
+          "id": "85ba09e9-259b-5575-8fc9-373dcb6fc427",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "pact_rage",
+        "description": "Pet magic attack, pet accuracy and blood pact damage.",
+        "tags": [],
+        "gear": {
+          "id": "c45df941-396a-5be3-ad3e-2cd30463b4a9",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "pact_ward",
+        "description": "Summoning magic skill.",
+        "tags": [],
+        "gear": {
+          "id": "47e209ab-7703-5908-9bb0-4c978947d323",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "summoning",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "3fc3c52e-9691-5741-8bf6-fd2e59743749",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "cure",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "e2ce5a98-93cf-52c6-9559-49ee9b353e6f",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapon_skill",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "f7aa1b31-7775-5be3-813a-bd12eaef8815",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "warp",
+        "description": "Warp ring and nothing else. gs c util warp",
+        "tags": [],
+        "gear": {
+          "id": "2e2270c7-1e4e-5a72-8879-92dec2d10923",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "nexus",
+        "description": "Nexus cape. gs c util nexus",
+        "tags": [],
+        "gear": {
+          "id": "5e1f6b9a-e6b7-5195-af97-43e86dba2f12",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "speed",
+        "description": "Movement speed. gs c util speed",
+        "tags": [],
+        "gear": {
+          "id": "8ec95a1e-9725-500d-9440-0d644d67f5fc",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ]
+  }
+}

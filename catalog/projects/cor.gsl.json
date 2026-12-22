@@ -1,0 +1,599 @@
+{
+  "format": "gearswaplab.project",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "project": {
+    "name": "Corsair starter",
+    "description": "Part gunner, part support. Rolls and Quick Draw are told apart by spell type, not action type.",
+    "job": "COR",
+    "tags": [
+      "starter"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "lua_file_name": null,
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "511a0e58-42e3-51f1-a988-7044fdbfc776",
+          "phase": "weapon_set",
+          "keys": [],
+          "gear": {
+            "id": "da476acd-2cad-5fe4-8922-8e955c3bfe62",
+            "kind": "mode_switch",
+            "mode": "style",
+            "branches": [
+              {
+                "id": "717a1714-a0d4-520c-a85c-0a71f838d8cd",
+                "value": "ranged",
+                "gear": {
+                  "id": "583b1951-55dd-5f61-b449-c79cbf81b7bc",
+                  "kind": "named_gearset",
+                  "name": "weapons_ranged",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "2093a136-1efd-5d98-a61a-cfc346965cbd",
+                "value": "melee",
+                "gear": {
+                  "id": "339ff245-75d1-5390-b47b-ca4a7f7178dc",
+                  "kind": "named_gearset",
+                  "name": "weapons_melee",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "5711a7b4-5731-53e0-88ea-7bcf46d5f047",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "a7133100-ba4a-5c27-9dac-b89f00b50957",
+            "kind": "named_gearset",
+            "name": "idle",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 40
+        },
+        {
+          "id": "6a6b6a5b-8823-538e-91dc-cd064b8c6cc0",
+          "phase": "engaged",
+          "keys": [],
+          "gear": {
+            "id": "a650d120-c938-557a-b503-a4c43909af15",
+            "kind": "mode_switch",
+            "mode": "style",
+            "branches": [
+              {
+                "id": "7871646d-7202-5f61-a06a-ce6443c3b00d",
+                "value": "ranged",
+                "gear": {
+                  "id": "84c321c5-9102-548e-b0aa-ed6885dcea3e",
+                  "kind": "named_gearset",
+                  "name": "engaged_ranged",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "970b4102-50c9-59d9-b766-dfbe889b8625",
+                "value": "melee",
+                "gear": {
+                  "id": "5959d1b4-3e5a-5397-935e-881797c0f911",
+                  "kind": "named_gearset",
+                  "name": "engaged_melee",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "432b4da3-22a3-5ffb-81e4-4d2a0e2e3624",
+          "phase": "precast",
+          "keys": [],
+          "description": "Shots never reach fast cast; preshot is worn as the shot begins.",
+          "gear": {
+            "id": "92eec10a-d0c8-519b-8996-74b825514678",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "21ba7df4-9aa1-5777-95bf-b18978f78785",
+                "kind": "named_gearset",
+                "name": "precast",
+                "scope": "project"
+              },
+              {
+                "id": "0889041c-f055-56ef-9396-7a56d7ebdd5a",
+                "kind": "when",
+                "predicate": {
+                  "id": "8bab398b-51c8-5d7d-b65c-9ac88df89c17",
+                  "kind": "action_type",
+                  "value": "Ranged Attack"
+                },
+                "then": {
+                  "id": "9a8858d5-a8e7-56ed-885e-b232f5ff723b",
+                  "kind": "named_gearset",
+                  "name": "preshot",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 240
+        },
+        {
+          "id": "73bbaade-9c76-5265-989d-68f35f477f01",
+          "phase": "midcast",
+          "keys": [],
+          "gear": {
+            "id": "7a5dc66e-02d2-54fa-8588-150f7e006913",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "7e24f7a8-120f-5b47-9ff3-1dbb49cf4d6f",
+                "kind": "named_gearset",
+                "name": "midcast",
+                "scope": "project"
+              },
+              {
+                "id": "eed06d16-907a-5ab8-8981-4df9d6faf5ef",
+                "kind": "when",
+                "predicate": {
+                  "id": "092ddc7d-9278-5dc1-8c78-5ba11652b1e3",
+                  "kind": "action_type",
+                  "value": "Ranged Attack"
+                },
+                "then": {
+                  "id": "16984fc0-e184-5019-9b67-ee2b7301f667",
+                  "kind": "named_gearset",
+                  "name": "midshot",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "919ca0ef-bc9c-5134-91c4-a509d1a506c9",
+                "kind": "when",
+                "predicate": {
+                  "id": "44d78333-cdac-5ac8-84fe-532845eeaf4f",
+                  "kind": "spell_type",
+                  "value": "CorsairShot"
+                },
+                "then": {
+                  "id": "9e12bb67-16b5-51ab-8c90-56209d39c62c",
+                  "kind": "named_gearset",
+                  "name": "quick_draw",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "ac24af3b-cc4b-5b3d-b204-00281a8a760b",
+                "kind": "when",
+                "predicate": {
+                  "id": "9a69fd70-1bc6-5d74-841c-69badcf9b25c",
+                  "kind": "any",
+                  "tests": [
+                    {
+                      "id": "de3e7ce3-6a2d-53db-a453-5296d547a0d6",
+                      "kind": "spell_type",
+                      "value": "CorsairRoll"
+                    },
+                    {
+                      "id": "b159ee27-7213-58a3-8772-1fa8824242a8",
+                      "kind": "spell_name",
+                      "value": "Double-Up"
+                    }
+                  ]
+                },
+                "then": {
+                  "id": "16fd63d2-4df7-52b9-bd78-9361f429cc35",
+                  "kind": "named_gearset",
+                  "name": "roll",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "bb2b45ea-fdcc-5804-8668-77c1f584c710",
+          "phase": "weapon_skill",
+          "keys": [
+            "Leaden Salute"
+          ],
+          "description": "Magic damage: magic attack, and the obi on a Darksday or in Dark weather.",
+          "gear": {
+            "id": "66cc9c37-76de-5082-a862-edd538d00b00",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "f92a9a6c-b4bb-5470-9747-2fbce841e75a",
+                "kind": "named_gearset",
+                "name": "weapon_skill",
+                "scope": "project"
+              },
+              {
+                "id": "58be5901-238b-5521-834a-4eec7a101f66",
+                "kind": "named_gearset",
+                "name": "magic_ws",
+                "scope": "project"
+              },
+              {
+                "id": "2bd41a02-c247-5364-885f-fe5e506e6041",
+                "kind": "when",
+                "predicate": {
+                  "id": "31324a9f-0b16-5625-8fe9-08797572f22e",
+                  "kind": "any",
+                  "tests": [
+                    {
+                      "id": "2fa8373a-a225-5316-be1e-4b803f63ffa5",
+                      "kind": "weather",
+                      "value": "Dark"
+                    },
+                    {
+                      "id": "0e921a21-c9e8-5c79-bffa-a2abb6474be7",
+                      "kind": "day",
+                      "value": "Dark"
+                    },
+                    {
+                      "id": "5950e0a1-15d0-5a79-a4c2-836a64d00a37",
+                      "kind": "buff",
+                      "value": "Voidstorm"
+                    }
+                  ]
+                },
+                "then": {
+                  "id": "912e01a6-20f5-5412-a1d4-f49821dacef4",
+                  "kind": "named_gearset",
+                  "name": "obi",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 440
+        },
+        {
+          "id": "26ee0b3b-1f34-5086-bc1f-aa9c26d5dc8c",
+          "phase": "weapon_skill",
+          "keys": [
+            "Wildfire"
+          ],
+          "gear": {
+            "id": "8b550d4a-1b2b-5909-bc17-34bcfbf3cb81",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "511683bf-2c17-5549-9d72-15ab941810f8",
+                "kind": "named_gearset",
+                "name": "weapon_skill",
+                "scope": "project"
+              },
+              {
+                "id": "968f8fa7-77e0-5fe3-bcf7-d998bbebc36a",
+                "kind": "named_gearset",
+                "name": "magic_ws",
+                "scope": "project"
+              },
+              {
+                "id": "771bc298-d4fe-54f5-b0bd-77c24d6585cc",
+                "kind": "when",
+                "predicate": {
+                  "id": "1697aace-0657-51fb-b8b4-7d674ba128a1",
+                  "kind": "any",
+                  "tests": [
+                    {
+                      "id": "b8ce3db4-8d16-5197-9fd3-e683d6b5c79d",
+                      "kind": "weather",
+                      "value": "Fire"
+                    },
+                    {
+                      "id": "6ffe05d5-26f8-59a4-9915-363aba724050",
+                      "kind": "day",
+                      "value": "Fire"
+                    },
+                    {
+                      "id": "9e4b7b15-4649-5eba-93bb-06c3bb79cd62",
+                      "kind": "buff",
+                      "value": "Firestorm"
+                    }
+                  ]
+                },
+                "then": {
+                  "id": "f954f6ec-2415-562b-a41e-e95d107f9795",
+                  "kind": "named_gearset",
+                  "name": "obi",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 640
+        },
+        {
+          "id": "4ee14795-b6c1-5c75-80aa-61ea7a8eaa98",
+          "phase": "weapon_skill",
+          "keys": [],
+          "gear": {
+            "id": "4ae5cb1f-dd73-5edd-8ab3-30752b3c1b21",
+            "kind": "named_gearset",
+            "name": "weapon_skill",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 640
+        },
+        {
+          "id": "0a94c1b7-b862-54e0-ad88-da76ba432cd3",
+          "phase": "fast_cast",
+          "keys": [],
+          "gear": {
+            "id": "bb9526db-e23c-546d-bad0-8a2994a0aac6",
+            "kind": "named_gearset",
+            "name": "fast_cast",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 840
+        },
+        {
+          "id": "5b399cf6-196b-5eba-a0c2-0b31e51c4ba2",
+          "phase": "util",
+          "keys": [
+            "warp"
+          ],
+          "gear": {
+            "id": "a7c7e74b-9986-52a7-897a-ba90f8135762",
+            "kind": "named_gearset",
+            "name": "warp",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 840
+        },
+        {
+          "id": "4e7f21c1-bfb2-5728-8e9b-5a3d3429c6bb",
+          "phase": "util",
+          "keys": [
+            "nexus"
+          ],
+          "gear": {
+            "id": "f869253a-ae5b-5ebe-93ee-d3b567bbc3e0",
+            "kind": "named_gearset",
+            "name": "nexus",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1040
+        },
+        {
+          "id": "ffb6c6e4-efc9-5b05-b4be-8a6e08737657",
+          "phase": "util",
+          "keys": [
+            "speed"
+          ],
+          "gear": {
+            "id": "982632b7-b207-5f9d-84a3-4f4fec7fc2c0",
+            "kind": "named_gearset",
+            "name": "speed",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1040
+        }
+      ]
+    },
+    "modes": [
+      {
+        "name": "style",
+        "description": "Playstyle",
+        "kind": "cycle",
+        "values": [
+          "ranged",
+          "melee"
+        ],
+        "initial_value": "ranged",
+        "shortcut": null,
+        "gearset_mappings": {}
+      }
+    ],
+    "gearsets": [
+      {
+        "name": "weapons_ranged",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "f2339708-652d-5509-8fa7-2ac7216b1709",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapons_melee",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "e4281db7-ed24-52ed-974c-642a728a4e1d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "idle",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "67461e77-5c48-5236-8816-16d61ecdfce0",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "engaged_ranged",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "9e56bf72-e758-5a8a-810a-c262e059f80b",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "engaged_melee",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "a282d84f-f0a8-5f9a-a261-28a2b1fba759",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "precast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "dea5453f-311c-5241-82a9-bbd90f7db4de",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "preshot",
+        "description": "Snapshot and rapid shot.",
+        "tags": [],
+        "gear": {
+          "id": "c2da2cf4-11e8-57f3-9f78-ce919c8eab29",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "midcast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "1ec71771-0cc0-5576-8755-7369e34c6f62",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "midshot",
+        "description": "Ranged attack and ranged accuracy.",
+        "tags": [],
+        "gear": {
+          "id": "ded5389c-a279-5658-b591-b1c05563501d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "quick_draw",
+        "description": "Magic accuracy and magic attack.",
+        "tags": [],
+        "gear": {
+          "id": "fc7fac3e-fb69-5a59-8e04-e3554e83e4d9",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "roll",
+        "description": "Phantom Roll gear.",
+        "tags": [],
+        "gear": {
+          "id": "a52fe45e-7ec2-5855-a9e1-902efc52962f",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "magic_ws",
+        "description": "Magic attack.",
+        "tags": [],
+        "gear": {
+          "id": "f7c4cdc5-bb8a-572b-8ede-38c4c7e46047",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "obi",
+        "description": "Hachirin-no-Obi.",
+        "tags": [],
+        "gear": {
+          "id": "3df72851-8ca9-5976-ad63-e0eec26bb550",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapon_skill",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "adb9ebc0-1602-59c9-a0f7-ff9d44518269",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "2e33d452-4cbf-5545-a0df-8f8b77bbff52",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "warp",
+        "description": "Warp ring and nothing else. gs c util warp",
+        "tags": [],
+        "gear": {
+          "id": "a62b59a0-a70e-5658-9880-bcf7617f107e",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "nexus",
+        "description": "Nexus cape. gs c util nexus",
+        "tags": [],
+        "gear": {
+          "id": "657576a6-020f-562e-94ff-6b670202145d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "speed",
+        "description": "Movement speed. gs c util speed",
+        "tags": [],
+        "gear": {
+          "id": "a77e7e70-598c-53c2-8c87-4217197fb296",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ]
+  }
+}

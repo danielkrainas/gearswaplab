@@ -29,7 +29,8 @@ dedicated to the public domain under [CC0](#license).
 - **Recipes and catalogs.** Save any stack of blocks as a recipe, with the gear
   sets and modes it uses, and drop it into another project. Add an author's
   catalog, by web address or from a file, to browse their recipes and start new
-  projects from their templates.
+  projects from their templates. A [starter catalog](catalog/) with a project
+  for every job comes with the repository.
 
 ## Install
 

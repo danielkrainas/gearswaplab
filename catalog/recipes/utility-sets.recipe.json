@@ -1,0 +1,103 @@
+{
+  "format": "gearswaplab.recipe",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "recipe": {
+    "name": "Warp, Nexus and speed sets",
+    "description": "The three utility sets every job wants, equipped by hand with gs c util warp, nexus or speed.",
+    "author": "Gearswap Lab",
+    "job": null,
+    "tags": [
+      "utility"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "kind": "flow",
+    "gearsets": [
+      {
+        "name": "warp",
+        "description": "Warp ring and nothing else. gs c util warp",
+        "tags": [],
+        "gear": {
+          "id": "0d12426d-613d-5055-b48e-6883dfa9ea65",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "nexus",
+        "description": "Nexus cape. gs c util nexus",
+        "tags": [],
+        "gear": {
+          "id": "6f35e3f5-64f9-5d9b-8bc6-1dbc20134c4f",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "speed",
+        "description": "Movement speed. gs c util speed",
+        "tags": [],
+        "gear": {
+          "id": "90f0e92d-f03d-528f-8103-d204378b722d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ],
+    "modes": [],
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "492895c5-a2df-5f41-a288-4d761bf58ded",
+          "phase": "util",
+          "keys": [
+            "warp"
+          ],
+          "gear": {
+            "id": "2a5afd94-db78-5eac-a190-ac4d20886ef0",
+            "kind": "named_gearset",
+            "name": "warp",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "4047483d-89a9-5062-a00b-a3ef8eeb4175",
+          "phase": "util",
+          "keys": [
+            "nexus"
+          ],
+          "gear": {
+            "id": "fd7b265a-5933-57a7-9edc-1e71a7aef396",
+            "kind": "named_gearset",
+            "name": "nexus",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 40
+        },
+        {
+          "id": "09eb71f5-376f-5e80-b147-4b2069a8762a",
+          "phase": "util",
+          "keys": [
+            "speed"
+          ],
+          "gear": {
+            "id": "d2c33535-a3ca-5043-ab7d-70ae96a8d857",
+            "kind": "named_gearset",
+            "name": "speed",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 240
+        }
+      ]
+    }
+  }
+}

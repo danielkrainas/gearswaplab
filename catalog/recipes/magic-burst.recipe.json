@@ -1,0 +1,105 @@
+{
+  "format": "gearswaplab.recipe",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "recipe": {
+    "name": "Magic burst that turns itself off",
+    "description": "Elemental magic with burst gear laid on while a burst mode is on, and a line of Lua that turns the mode back off after one spell.",
+    "author": "Gearswap Lab",
+    "job": null,
+    "tags": [
+      "nuking",
+      "modes"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "kind": "flow",
+    "gearsets": [
+      {
+        "name": "elemental",
+        "description": "Magic attack and magic accuracy.",
+        "tags": [],
+        "gear": {
+          "id": "e176e773-d2e4-55fa-a984-cb1e8419f166",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "magic_burst",
+        "description": "Worn only while burst is on.",
+        "tags": [],
+        "gear": {
+          "id": "22b4cc99-c262-5174-ad76-349bc4951b5d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ],
+    "modes": [
+      {
+        "name": "burst",
+        "description": "Magic burst",
+        "kind": "cycle",
+        "values": [
+          "off",
+          "on"
+        ],
+        "initial_value": "off",
+        "shortcut": null,
+        "gearset_mappings": {}
+      }
+    ],
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "90fd7112-d079-5a00-80c4-70e6dfd98e3b",
+          "phase": "midcast",
+          "keys": [
+            "Elemental Magic"
+          ],
+          "gear": {
+            "id": "1b3b06a5-3bfd-5712-9ace-6aaf39220d4f",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "d58b26d2-b407-53aa-961f-42ce6d9d2e04",
+                "kind": "named_gearset",
+                "name": "elemental",
+                "scope": "project"
+              },
+              {
+                "id": "fb7caab6-05a3-51e1-8faf-3a870d16636e",
+                "kind": "when",
+                "predicate": {
+                  "id": "a64ace21-9fd2-598a-bd42-dfcdf4d92939",
+                  "kind": "mode_is",
+                  "mode": "burst",
+                  "value": "on"
+                },
+                "then": {
+                  "id": "1b1df182-3a12-5826-b97d-2eb35c62beff",
+                  "kind": "named_gearset",
+                  "name": "magic_burst",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "after": [
+            {
+              "id": "8fd2e76c-1bc2-5610-809f-b9a515bb9e97",
+              "source": "-- Magic burst lasts one spell: turn it back off once that spell is done.\nsnugs:register_middleware(\"aftercast\",\n  create_once_mode_transition(\"burst\", \"off\", when():mode_is(\"burst\", \"on\")))"
+            }
+          ],
+          "x": 40,
+          "y": 40
+        }
+      ]
+    }
+  }
+}

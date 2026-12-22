@@ -1,0 +1,288 @@
+{
+  "format": "gearswaplab.recipe",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "recipe": {
+    "name": "Elemental obi, all eight elements",
+    "description": "Plug into any nuke or cure: the obi goes on when the day, the weather or your own storm matches the element.",
+    "author": "Gearswap Lab",
+    "job": null,
+    "tags": [
+      "nuking",
+      "weather"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "kind": "gear",
+    "gearsets": [
+      {
+        "name": "obi",
+        "description": "Hachirin-no-Obi, or the element's own obi.",
+        "tags": [],
+        "gear": {
+          "id": "bc8defe0-532c-57d4-b5ba-e9e943606028",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ],
+    "modes": [],
+    "gear": {
+      "id": "6398355e-af0e-5e7f-922d-cbdcc75bcc12",
+      "kind": "combine",
+      "items": [
+        {
+          "id": "f38f8b42-9f41-50c8-b647-44238649aecf",
+          "kind": "when",
+          "predicate": {
+            "id": "0817456b-4b48-52c7-a2c5-b11456c68961",
+            "kind": "any",
+            "tests": [
+              {
+                "id": "f719d93f-3389-5aa9-97b1-af9159bf591f",
+                "kind": "weather",
+                "value": "Fire"
+              },
+              {
+                "id": "a4e86dfb-acef-53de-9c71-e011f1dc7b5f",
+                "kind": "day",
+                "value": "Fire"
+              },
+              {
+                "id": "b83e99ac-9c70-53bb-9fff-18d10ee7b605",
+                "kind": "buff",
+                "value": "Firestorm"
+              }
+            ]
+          },
+          "then": {
+            "id": "a6a61d31-9b08-5d0d-a332-3e7333944c49",
+            "kind": "named_gearset",
+            "name": "obi",
+            "scope": "project"
+          }
+        },
+        {
+          "id": "fd32f10d-2c67-5233-9b7a-9a5787014d5d",
+          "kind": "when",
+          "predicate": {
+            "id": "eda58938-d9ce-5e34-b0de-681dcbc3f702",
+            "kind": "any",
+            "tests": [
+              {
+                "id": "5977b68b-cf81-58f3-8e34-9f1a574a69cf",
+                "kind": "weather",
+                "value": "Ice"
+              },
+              {
+                "id": "a914b923-a447-50e9-ad09-291ade32f3f3",
+                "kind": "day",
+                "value": "Ice"
+              },
+              {
+                "id": "bf14f94b-8207-533a-aa46-2b37bf03e683",
+                "kind": "buff",
+                "value": "Hailstorm"
+              }
+            ]
+          },
+          "then": {
+            "id": "a244763f-5161-57c2-acff-8dff93cc635f",
+            "kind": "named_gearset",
+            "name": "obi",
+            "scope": "project"
+          }
+        },
+        {
+          "id": "8b411bfc-9e08-58b4-9ca3-b24b097db9fc",
+          "kind": "when",
+          "predicate": {
+            "id": "226b0e83-c5f9-559d-82c7-d214c3e05e48",
+            "kind": "any",
+            "tests": [
+              {
+                "id": "f0e62a16-a74e-5f35-8721-4860a1a2a02b",
+                "kind": "weather",
+                "value": "Wind"
+              },
+              {
+                "id": "c6258e12-3745-531e-8c97-357ff4c96b42",
+                "kind": "day",
+                "value": "Wind"
+              },
+              {
+                "id": "f64052a9-775f-5c7d-a21f-27180cbfecd4",
+                "kind": "buff",
+                "value": "Windstorm"
+              }
+            ]
+          },
+          "then": {
+            "id": "36d5b641-a372-5111-99cc-ccb785588b52",
+            "kind": "named_gearset",
+            "name": "obi",
+            "scope": "project"
+          }
+        },
+        {
+          "id": "accd7a33-bd0d-5cbf-9506-dc60281a4295",
+          "kind": "when",
+          "predicate": {
+            "id": "61089ba6-531e-5dfe-b41c-fca444082896",
+            "kind": "any",
+            "tests": [
+              {
+                "id": "ab9c7c87-a2e9-5eed-a089-5e3d5ae4f467",
+                "kind": "weather",
+                "value": "Earth"
+              },
+              {
+                "id": "8db1d2e0-46df-57fc-9e7d-af293743f749",
+                "kind": "day",
+                "value": "Earth"
+              },
+              {
+                "id": "9402cf77-fd62-59b9-a844-e4f86a144603",
+                "kind": "buff",
+                "value": "Sandstorm"
+              }
+            ]
+          },
+          "then": {
+            "id": "ccbbd774-92b9-5e76-a4f9-c6b750ea4897",
+            "kind": "named_gearset",
+            "name": "obi",
+            "scope": "project"
+          }
+        },
+        {
+          "id": "3fce11e2-fbc3-5af6-bc64-28295042a7ef",
+          "kind": "when",
+          "predicate": {
+            "id": "2c2b4f5c-6d79-58a4-9ebf-b29110394ec1",
+            "kind": "any",
+            "tests": [
+              {
+                "id": "252745d9-0bc9-59be-a9c8-dc32f6f7357f",
+                "kind": "weather",
+                "value": "Lightning"
+              },
+              {
+                "id": "7f6ea59d-9cbb-5ad6-baed-506bb81e23c9",
+                "kind": "day",
+                "value": "Lightning"
+              },
+              {
+                "id": "0bb42381-27ce-5d8b-bfc5-1efdf9fbb280",
+                "kind": "buff",
+                "value": "Thunderstorm"
+              }
+            ]
+          },
+          "then": {
+            "id": "99b249fe-a9bb-585d-8d47-3865e3f1f4fd",
+            "kind": "named_gearset",
+            "name": "obi",
+            "scope": "project"
+          }
+        },
+        {
+          "id": "1ab59171-8f0c-555e-ada6-2fcdc42aa912",
+          "kind": "when",
+          "predicate": {
+            "id": "4a030299-44e3-548e-b909-c5639b424b5c",
+            "kind": "any",
+            "tests": [
+              {
+                "id": "387724c4-9a4e-5793-a030-731ae986d0bd",
+                "kind": "weather",
+                "value": "Water"
+              },
+              {
+                "id": "3cb83d76-9e52-5625-840d-a5ee754316f6",
+                "kind": "day",
+                "value": "Water"
+              },
+              {
+                "id": "ce6534e2-d630-52b3-ab30-d64b2eb0770c",
+                "kind": "buff",
+                "value": "Rainstorm"
+              }
+            ]
+          },
+          "then": {
+            "id": "3c4ef375-1c7b-585c-9bcc-f22152255de8",
+            "kind": "named_gearset",
+            "name": "obi",
+            "scope": "project"
+          }
+        },
+        {
+          "id": "b1bbd88a-a7bf-50a6-8d5c-5f14960cfc43",
+          "kind": "when",
+          "predicate": {
+            "id": "b188e079-8e37-51e2-84e7-f1f5db4f7a53",
+            "kind": "any",
+            "tests": [
+              {
+                "id": "f85f8620-7a31-503a-9c79-71b421c8d457",
+                "kind": "weather",
+                "value": "Light"
+              },
+              {
+                "id": "22a54686-8795-592a-9029-83da579b6877",
+                "kind": "day",
+                "value": "Light"
+              },
+              {
+                "id": "cb6d0743-be41-53d4-9af2-55581d47da70",
+                "kind": "buff",
+                "value": "Aurorastorm"
+              }
+            ]
+          },
+          "then": {
+            "id": "c18e3497-b11c-5974-b1c5-55c7cc61e858",
+            "kind": "named_gearset",
+            "name": "obi",
+            "scope": "project"
+          }
+        },
+        {
+          "id": "26e460da-8b3e-5ec7-a04b-6275db0c22c0",
+          "kind": "when",
+          "predicate": {
+            "id": "b1fd9cc6-7ad3-503d-8776-b685e599b336",
+            "kind": "any",
+            "tests": [
+              {
+                "id": "9282d871-f831-532a-b1f0-424a8ba04486",
+                "kind": "weather",
+                "value": "Dark"
+              },
+              {
+                "id": "df245605-56d4-5142-8c64-5110e09c340f",
+                "kind": "day",
+                "value": "Dark"
+              },
+              {
+                "id": "765e783f-d78a-5277-89bc-54f86f3a2702",
+                "kind": "buff",
+                "value": "Voidstorm"
+              }
+            ]
+          },
+          "then": {
+            "id": "239c5b61-8a7e-5079-812f-753ce693f8b6",
+            "kind": "named_gearset",
+            "name": "obi",
+            "scope": "project"
+          }
+        }
+      ]
+    }
+  }
+}

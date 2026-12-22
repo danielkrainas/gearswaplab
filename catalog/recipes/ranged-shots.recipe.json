@@ -1,0 +1,136 @@
+{
+  "format": "gearswaplab.recipe",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "recipe": {
+    "name": "Ranged attacks: preshot and midshot",
+    "description": "Snapshot as a shot begins and ranged damage as it lands, on any job that shoots.",
+    "author": "Gearswap Lab",
+    "job": null,
+    "tags": [
+      "ranged"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "kind": "flow",
+    "gearsets": [
+      {
+        "name": "precast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "5970710d-2ed9-5711-9910-d9bbf4949bb0",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "preshot",
+        "description": "Snapshot and rapid shot.",
+        "tags": [],
+        "gear": {
+          "id": "22119254-6a90-5bbc-85db-4fc211976712",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "midcast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "29a0542f-647a-5b8a-8552-ffde4a3959be",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "midshot",
+        "description": "Ranged attack and accuracy.",
+        "tags": [],
+        "gear": {
+          "id": "c314397e-639f-5e3a-91e1-13112725fa71",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ],
+    "modes": [],
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "1ece6b27-b01e-536d-af61-5f391b095190",
+          "phase": "precast",
+          "keys": [],
+          "gear": {
+            "id": "2b9c96af-76ee-5319-ac35-c29fac325c0e",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "ecec581a-f25e-5a8b-a569-57c0bc3abffb",
+                "kind": "named_gearset",
+                "name": "precast",
+                "scope": "project"
+              },
+              {
+                "id": "5dc581ab-1cec-58d3-9f74-7ce28340d242",
+                "kind": "when",
+                "predicate": {
+                  "id": "c2f45a50-b389-548c-a2a9-102a80b30262",
+                  "kind": "action_type",
+                  "value": "Ranged Attack"
+                },
+                "then": {
+                  "id": "504fed59-3273-5b44-87af-ccd32a61be32",
+                  "kind": "named_gearset",
+                  "name": "preshot",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "433d870f-1c2d-530e-97bb-bc152d432270",
+          "phase": "midcast",
+          "keys": [],
+          "gear": {
+            "id": "11f557e0-2364-5440-a664-1c0649dd1a54",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "4b2fb532-4905-52c4-bd2c-c4b72e5f93b3",
+                "kind": "named_gearset",
+                "name": "midcast",
+                "scope": "project"
+              },
+              {
+                "id": "422093f3-7671-5558-a7fe-859d53e28126",
+                "kind": "when",
+                "predicate": {
+                  "id": "32ecbbba-790d-5d88-ac68-bdc12f184bdc",
+                  "kind": "action_type",
+                  "value": "Ranged Attack"
+                },
+                "then": {
+                  "id": "a26597cb-ab0a-569c-b5f5-48d1d4397e4c",
+                  "kind": "named_gearset",
+                  "name": "midshot",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 40
+        }
+      ]
+    }
+  }
+}

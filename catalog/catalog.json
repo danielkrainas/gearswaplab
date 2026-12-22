@@ -1,0 +1,346 @@
+{
+  "format": "gearswaplab.catalog",
+  "format_version": 1,
+  "name": "Gearswap Lab starters",
+  "description": "A starting project for every job, after SnugSwap's own job templates, and recipes for the patterns they share. Every gear set is empty: fill in your own gear.",
+  "author": "Gearswap Lab",
+  "homepage": "https://github.com/danielkrainas/gearswaplab/tree/main/catalog",
+  "items": [
+    {
+      "kind": "project",
+      "name": "Warrior starter",
+      "description": "Straightforward melee: a fighting set per playstyle, weapon skills, and your weapons put back after every action.",
+      "job": "WAR",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/war.gsl.json"
+    },
+    {
+      "kind": "project",
+      "name": "Monk starter",
+      "description": "Hand-to-hand damage. Impetus makes one body piece worth wearing only while it is up, so it layers onto fighting.",
+      "job": "MNK",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/mnk.gsl.json"
+    },
+    {
+      "kind": "project",
+      "name": "White Mage starter",
+      "description": "Healing: cures fast and for as much as they can, with a light obi and spell interruption gear layered on when they help.",
+      "job": "WHM",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/whm.gsl.json"
+    },
+    {
+      "kind": "project",
+      "name": "Black Mage starter",
+      "description": "Nuking: an elemental obi that helps only when the day or weather matches, and a magic burst mode that turns itself off after one spell.",
+      "job": "BLM",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/blm.gsl.json"
+    },
+    {
+      "kind": "project",
+      "name": "Red Mage starter",
+      "description": "Enhancing magic is the interesting part: duration gear on yourself, potency gear on everyone else, told apart by target.",
+      "job": "RDM",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/rdm.gsl.json"
+    },
+    {
+      "kind": "project",
+      "name": "Thief starter",
+      "description": "Melee with one extra concern: Treasure Hunter, on its own weapon set you swap to on purpose. gs c set weapon th to tag, then back.",
+      "job": "THF",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/thf.gsl.json"
+    },
+    {
+      "kind": "project",
+      "name": "Paladin starter",
+      "description": "Tank: enmity gear on everything that grabs attention, and spell interruption gear while you are being hit.",
+      "job": "PLD",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/pld.gsl.json"
+    },
+    {
+      "kind": "project",
+      "name": "Dark Knight starter",
+      "description": "Heavy damage that also casts: Drain, Aspir and Absorbs want dark magic gear rather than melee gear.",
+      "job": "DRK",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/drk.gsl.json"
+    },
+    {
+      "kind": "project",
+      "name": "Beastmaster starter",
+      "description": "Pet job: the jug pet is a mode that picks the broth in your ammo slot, and Ready moves layer their gear onto idle.",
+      "job": "BST",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/bst.gsl.json"
+    },
+    {
+      "kind": "project",
+      "name": "Bard starter",
+      "description": "Songs by family, each one piece on top of a shared song set. Songs skip fast cast: their cast time gear goes in precast.",
+      "job": "BRD",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/brd.gsl.json"
+    },
+    {
+      "kind": "project",
+      "name": "Ranger starter",
+      "description": "Shooting in two stages, like casting: preshot for how fast the shot goes off, midshot for how hard it lands.",
+      "job": "RNG",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/rng.gsl.json"
+    },
+    {
+      "kind": "project",
+      "name": "Samurai starter",
+      "description": "Great katana damage: build TP quickly and spend it well, so the fighting and weapon skill sets are where the tuning is.",
+      "job": "SAM",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/sam.gsl.json"
+    },
+    {
+      "kind": "project",
+      "name": "Ninja starter",
+      "description": "Dual wielder that casts. SnugSwap groups the Ichi, Ni and San tiers, so one registration covers each kind of ninjutsu.",
+      "job": "NIN",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/nin.gsl.json"
+    },
+    {
+      "kind": "project",
+      "name": "Dragoon starter",
+      "description": "Polearm damage with a wyvern. Jumps are abilities, so they go through midcast, and some pieces help only while the wyvern is out.",
+      "job": "DRG",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/drg.gsl.json"
+    },
+    {
+      "kind": "project",
+      "name": "Summoner starter",
+      "description": "Blood pacts are your avatar's actions: register BloodPactRage and BloodPactWard and every pact is covered.",
+      "job": "SMN",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/smn.gsl.json"
+    },
+    {
+      "kind": "project",
+      "name": "Blue Mage starter",
+      "description": "Hundreds of spells, a handful of kinds: one set per kind, and adding a spell later is adding its name to a list.",
+      "job": "BLU",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/blu.gsl.json"
+    },
+    {
+      "kind": "project",
+      "name": "Corsair starter",
+      "description": "Part gunner, part support. Rolls and Quick Draw are told apart by spell type, not action type.",
+      "job": "COR",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/cor.gsl.json"
+    },
+    {
+      "kind": "project",
+      "name": "Puppetmaster starter",
+      "description": "Pet job whose styles are named for what the automaton is doing. Every weapon set needs the animator and oil.",
+      "job": "PUP",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/pup.gsl.json"
+    },
+    {
+      "kind": "project",
+      "name": "Dancer starter",
+      "description": "Melee that heals and debuffs with TP: waltzes want cure potency, steps want accuracy.",
+      "job": "DNC",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/dnc.gsl.json"
+    },
+    {
+      "kind": "project",
+      "name": "Scholar starter",
+      "description": "Gear that depends on which abilities are up: Immanence and Sublimation are buff conditions, magic burst a mode that resets itself.",
+      "job": "SCH",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/sch.gsl.json"
+    },
+    {
+      "kind": "project",
+      "name": "Geomancer starter",
+      "description": "Caster with a luopan. Indi- and Geo- spells share the Geomancy skill set; luopan gear helps only while it is out.",
+      "job": "GEO",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/geo.gsl.json"
+    },
+    {
+      "kind": "project",
+      "name": "Rune Fencer starter",
+      "description": "Tank that leans on magic defence and enhancing magic. Runes and Vallation are abilities, so they go through midcast.",
+      "job": "RUN",
+      "tags": [
+        "starter"
+      ],
+      "url": "projects/run.gsl.json"
+    },
+    {
+      "kind": "recipe",
+      "name": "Magic burst that turns itself off",
+      "description": "Elemental magic with burst gear laid on while a burst mode is on, and a line of Lua that turns the mode back off after one spell.",
+      "tags": [
+        "nuking",
+        "modes"
+      ],
+      "url": "recipes/magic-burst.recipe.json"
+    },
+    {
+      "kind": "recipe",
+      "name": "Elemental obi, all eight elements",
+      "description": "Plug into any nuke or cure: the obi goes on when the day, the weather or your own storm matches the element.",
+      "tags": [
+        "nuking",
+        "weather"
+      ],
+      "url": "recipes/elemental-obi.recipe.json"
+    },
+    {
+      "kind": "recipe",
+      "name": "Idle with refresh when MP is low",
+      "description": "Your idle set, with refresh gear laid on once MP drops under 80%.",
+      "tags": [
+        "idle",
+        "mages"
+      ],
+      "url": "recipes/idle-refresh.recipe.json"
+    },
+    {
+      "kind": "recipe",
+      "name": "Playstyle mode: damage, accuracy, defence",
+      "description": "A style mode you cycle with gs c toggle style, choosing the engaged set. Idle wears the defensive one.",
+      "tags": [
+        "melee",
+        "modes"
+      ],
+      "url": "recipes/playstyle-mode.recipe.json"
+    },
+    {
+      "kind": "recipe",
+      "name": "Warp, Nexus and speed sets",
+      "description": "The three utility sets every job wants, equipped by hand with gs c util warp, nexus or speed.",
+      "tags": [
+        "utility"
+      ],
+      "url": "recipes/utility-sets.recipe.json"
+    },
+    {
+      "kind": "recipe",
+      "name": "Enhancing: duration on yourself, potency on others",
+      "description": "One enhancing stack that tells buffs on you from buffs on someone else by target.",
+      "tags": [
+        "enhancing",
+        "mages"
+      ],
+      "url": "recipes/enhancing-self-and-others.recipe.json"
+    },
+    {
+      "kind": "recipe",
+      "name": "Cures with a light obi and interruption gear",
+      "description": "Cure potency, a light obi on Lightsday, in Light weather or under Aurorastorm, and spell interruption down while engaged.",
+      "tags": [
+        "healing"
+      ],
+      "url": "recipes/cure-light-obi.recipe.json"
+    },
+    {
+      "kind": "recipe",
+      "name": "Spell interruption while engaged",
+      "description": "Plug in beside any spell's gear: interruption rate down, only while something is hitting you.",
+      "tags": [
+        "tanking",
+        "casting"
+      ],
+      "url": "recipes/spell-interruption.recipe.json"
+    },
+    {
+      "kind": "recipe",
+      "name": "Enmity on every hate tool",
+      "description": "Provoke, Flash and the other attention grabbers sharing one enmity set. Trim the list to your job.",
+      "tags": [
+        "tanking"
+      ],
+      "url": "recipes/enmity-tools.recipe.json"
+    },
+    {
+      "kind": "recipe",
+      "name": "Ranged attacks: preshot and midshot",
+      "description": "Snapshot as a shot begins and ranged damage as it lands, on any job that shoots.",
+      "tags": [
+        "ranged"
+      ],
+      "url": "recipes/ranged-shots.recipe.json"
+    },
+    {
+      "kind": "recipe",
+      "name": "Idle that knows when your pet is out",
+      "description": "Pet gear while a pet is out, refresh when MP is low, otherwise plain idle: the first that applies wins.",
+      "tags": [
+        "pets",
+        "idle"
+      ],
+      "url": "recipes/pet-aware-idle.recipe.json"
+    },
+    {
+      "kind": "recipe",
+      "name": "Treasure Hunter weapon set",
+      "description": "Your weapons, plus a TH set to swap to on purpose: gs c set weapon th to tag, gs c set weapon $default to go back.",
+      "tags": [
+        "treasure hunter"
+      ],
+      "url": "recipes/treasure-hunter.recipe.json",
+      "job": "THF"
+    }
+  ]
+}

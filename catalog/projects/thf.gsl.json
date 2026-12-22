@@ -1,0 +1,335 @@
+{
+  "format": "gearswaplab.project",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "project": {
+    "name": "Thief starter",
+    "description": "Melee with one extra concern: Treasure Hunter, on its own weapon set you swap to on purpose. gs c set weapon th to tag, then back.",
+    "job": "THF",
+    "tags": [
+      "starter"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "lua_file_name": null,
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "729be233-c95d-5ee9-83d9-fa74dce93dd6",
+          "phase": "weapon_set",
+          "keys": [],
+          "gear": {
+            "id": "b1d3d080-b894-541c-90a8-89274ff6be17",
+            "kind": "named_gearset",
+            "name": "weapons",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "4458fa5e-8335-5c34-a753-e73226765b5e",
+          "phase": "weapon_set",
+          "keys": [
+            "th"
+          ],
+          "gear": {
+            "id": "31684e31-d05e-56e7-87c7-c27acf6ef642",
+            "kind": "named_gearset",
+            "name": "weapons_th",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 40
+        },
+        {
+          "id": "6b53409f-4071-5293-b59a-b276d8a177c2",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "57080711-482b-56e5-a9df-9ab3bd9de51b",
+            "kind": "named_gearset",
+            "name": "dt",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "3406502a-51fe-5880-9e72-be7c1aa86b31",
+          "phase": "engaged",
+          "keys": [],
+          "gear": {
+            "id": "cba90fde-d763-5931-893e-40f0b13c586f",
+            "kind": "mode_switch",
+            "mode": "style",
+            "branches": [
+              {
+                "id": "9c157b9f-ec73-5136-b298-41d103473578",
+                "value": "dd",
+                "gear": {
+                  "id": "3d40603b-3cdf-5ba8-9545-fb80bdc86efa",
+                  "kind": "named_gearset",
+                  "name": "dd",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "0b925b13-92b1-5cce-b790-f5c78aac81be",
+                "value": "acc",
+                "gear": {
+                  "id": "0baf861b-42b0-5c09-ad95-49643f673799",
+                  "kind": "named_gearset",
+                  "name": "acc",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "b01fe0e6-da9b-5d09-8ebe-f52a608169ac",
+                "value": "dt",
+                "gear": {
+                  "id": "7c26b5fa-ec6a-51e1-8f9a-036472661312",
+                  "kind": "named_gearset",
+                  "name": "dt",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 240
+        },
+        {
+          "id": "b0b3038e-a96b-5c1e-8e39-485c7cfcf12d",
+          "phase": "weapon_skill",
+          "keys": [],
+          "gear": {
+            "id": "fbf311e4-cece-54e6-b264-8d79e06db285",
+            "kind": "named_gearset",
+            "name": "weapon_skill",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "ae3105b3-81ea-57a4-be23-a0173b426a98",
+          "phase": "weapon_skill",
+          "keys": [
+            "Aeolian Edge"
+          ],
+          "description": "Aeolian Edge is magic damage, so it wants magic attack.",
+          "gear": {
+            "id": "dbf428e0-adf8-5eb6-a1d5-b138a5f6f58e",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "866994ea-1f04-5652-988c-80ca591e6699",
+                "kind": "named_gearset",
+                "name": "weapon_skill",
+                "scope": "project"
+              },
+              {
+                "id": "be57740d-1fed-5c48-8b18-d8212a74d886",
+                "kind": "named_gearset",
+                "name": "magic_ws",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 560,
+          "y": 440
+        },
+        {
+          "id": "cd13036f-98df-55eb-9892-7c2fa3c66a49",
+          "phase": "fast_cast",
+          "keys": [],
+          "gear": {
+            "id": "6871dd46-3b41-5073-846a-af23a3ddf2ca",
+            "kind": "named_gearset",
+            "name": "fast_cast",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 640
+        },
+        {
+          "id": "9172db2f-b785-585c-8bfc-2cf08f870db8",
+          "phase": "util",
+          "keys": [
+            "warp"
+          ],
+          "gear": {
+            "id": "3d6d53bc-4665-5e3c-a923-2c295a9e9382",
+            "kind": "named_gearset",
+            "name": "warp",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 640
+        },
+        {
+          "id": "543df317-b4a5-53ae-a558-70996ed4b4d7",
+          "phase": "util",
+          "keys": [
+            "nexus"
+          ],
+          "gear": {
+            "id": "04d9f363-5832-5db4-bc63-e3cc5f50facd",
+            "kind": "named_gearset",
+            "name": "nexus",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 840
+        },
+        {
+          "id": "34d3e5f1-fde8-550e-af81-4e39611f05db",
+          "phase": "util",
+          "keys": [
+            "speed"
+          ],
+          "gear": {
+            "id": "deb0f0f6-6b15-5db9-a2c0-da3cc037e49f",
+            "kind": "named_gearset",
+            "name": "speed",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 840
+        }
+      ]
+    },
+    "modes": [
+      {
+        "name": "style",
+        "description": "Playstyle",
+        "kind": "cycle",
+        "values": [
+          "dd",
+          "acc",
+          "dt"
+        ],
+        "initial_value": "dd",
+        "shortcut": null,
+        "gearset_mappings": {}
+      }
+    ],
+    "gearsets": [
+      {
+        "name": "weapons",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "bb8b08ab-93df-5abe-8f70-6603fe9a3b8d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapons_th",
+        "description": "Treasure Hunter weapons.",
+        "tags": [],
+        "gear": {
+          "id": "12de14c4-0ee4-5ee4-8f57-d60dc209349e",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dd",
+        "description": "Damage: the set you fight in most.",
+        "tags": [],
+        "gear": {
+          "id": "2a70ce90-0772-5cbe-8206-0239904ccfb4",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "acc",
+        "description": "Accuracy, for things that are hard to hit.",
+        "tags": [],
+        "gear": {
+          "id": "ab01d87d-47a4-5a0b-b68d-ef4e733cb8e6",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dt",
+        "description": "Damage taken down. Also worn while idle.",
+        "tags": [],
+        "gear": {
+          "id": "914f851d-4536-5c84-81e0-32da80df0355",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapon_skill",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "da8b4af2-49ea-5a94-81e0-41e3c70dc762",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "magic_ws",
+        "description": "Magic attack, for Aeolian Edge.",
+        "tags": [],
+        "gear": {
+          "id": "7288fd24-0a7b-5626-93fa-5f913451e6bf",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "a6fc57ad-29c2-511e-a774-524719421b73",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "warp",
+        "description": "Warp ring and nothing else. gs c util warp",
+        "tags": [],
+        "gear": {
+          "id": "6318f73b-4a49-5054-82ca-6aea11097f1c",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "nexus",
+        "description": "Nexus cape. gs c util nexus",
+        "tags": [],
+        "gear": {
+          "id": "5954882e-a263-56b1-bc92-3b68ebe67e69",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "speed",
+        "description": "Movement speed. gs c util speed",
+        "tags": [],
+        "gear": {
+          "id": "7df59451-eb6a-5195-ab32-2b9107f53cfc",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ]
+  }
+}

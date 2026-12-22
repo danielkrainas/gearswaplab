@@ -1,0 +1,566 @@
+{
+  "format": "gearswaplab.project",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "project": {
+    "name": "Scholar starter",
+    "description": "Gear that depends on which abilities are up: Immanence and Sublimation are buff conditions, magic burst a mode that resets itself.",
+    "job": "SCH",
+    "tags": [
+      "starter"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "lua_file_name": null,
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "9826605e-ed53-53f6-975d-cd5c7d0fc8aa",
+          "phase": "weapon_set",
+          "keys": [],
+          "gear": {
+            "id": "ed52384d-a254-5248-9a7e-487c256f4faa",
+            "kind": "named_gearset",
+            "name": "weapons",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "29e6b0a2-1bd2-51d4-b1a9-c47009f67ba4",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "db9afe84-fe66-5392-bb0c-67f04bcfcc46",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "9915304d-5bde-5f18-a038-478408f8a0c8",
+                "kind": "named_gearset",
+                "name": "idle",
+                "scope": "project"
+              },
+              {
+                "id": "8d64f5fa-8777-5d3a-8c8f-291a5c2f46f9",
+                "kind": "when",
+                "predicate": {
+                  "id": "7548e7b3-a3de-5b10-8aeb-e36a3a66c619",
+                  "kind": "mpp",
+                  "op": "<",
+                  "value": 80
+                },
+                "then": {
+                  "id": "4115129e-1a3d-5e4e-b94c-380be423376b",
+                  "kind": "named_gearset",
+                  "name": "idle_refresh",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "afa27768-c6b0-57e9-9ecd-382276f3c032",
+                "kind": "when",
+                "predicate": {
+                  "id": "bed42885-5ba3-58d0-bbf3-4c9f4a57c858",
+                  "kind": "buff",
+                  "value": "Sublimation: Activated"
+                },
+                "then": {
+                  "id": "b8e3a797-4607-5df3-bddb-fef745cd09c8",
+                  "kind": "named_gearset",
+                  "name": "sublimation",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 40
+        },
+        {
+          "id": "9785f0ff-9a40-503d-9710-59a7cc7edf6a",
+          "phase": "engaged",
+          "keys": [],
+          "gear": {
+            "id": "34ed3745-6157-59c8-b7e0-c576cc10b8d7",
+            "kind": "named_gearset",
+            "name": "engaged",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "4c347a92-2276-5785-ae25-cff85306ad18",
+          "phase": "fast_cast",
+          "keys": [],
+          "gear": {
+            "id": "04e40f63-21b1-5106-879f-a1a4661c1ff7",
+            "kind": "named_gearset",
+            "name": "fast_cast",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 240
+        },
+        {
+          "id": "89465cf8-ce02-5459-9b42-bbe8ff5bc302",
+          "phase": "midcast",
+          "keys": [
+            "Elemental Magic"
+          ],
+          "gear": {
+            "id": "6d9bcf14-11ba-5295-bd30-3bebdbbd933b",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "a13ee1cb-7ea4-51ac-a967-c970e696f7a8",
+                "kind": "named_gearset",
+                "name": "elemental",
+                "scope": "project"
+              },
+              {
+                "id": "4a2a3e07-2fa0-511b-a65a-20189d108f7d",
+                "kind": "when",
+                "predicate": {
+                  "id": "75416088-1e70-5b89-a59d-4e0ebfd1dcf1",
+                  "kind": "buff",
+                  "value": "Immanence"
+                },
+                "then": {
+                  "id": "03cdc9ac-cb7b-5dde-91d2-709da3f0b484",
+                  "kind": "named_gearset",
+                  "name": "immanence",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "be90940e-1013-5bcb-84c5-dfe4f5cbb603",
+                "kind": "when",
+                "predicate": {
+                  "id": "c5b8b6d8-8d19-56f5-b8e9-5b814293e214",
+                  "kind": "mode_is",
+                  "mode": "burst",
+                  "value": "on"
+                },
+                "then": {
+                  "id": "2a395acf-d61d-52cc-b9e7-6325ee51be4a",
+                  "kind": "named_gearset",
+                  "name": "magic_burst",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "after": [
+            {
+              "id": "bf049ef6-bdd7-5411-8349-6f3a293dc609",
+              "source": "-- Magic burst lasts one spell: turn it back off once that spell is done.\nsnugs:register_middleware(\"aftercast\",\n  create_once_mode_transition(\"burst\", \"off\", when():mode_is(\"burst\", \"on\")))"
+            }
+          ],
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "e514eb81-8880-5d56-bdb2-d15fb7f98b6b",
+          "phase": "midcast",
+          "keys": [
+            "Enhancing Magic"
+          ],
+          "gear": {
+            "id": "6bc0fed7-0e37-5e2b-bf22-df111d14e5ac",
+            "kind": "named_gearset",
+            "name": "enhancing",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 440
+        },
+        {
+          "id": "3ae58af9-e865-50ab-a94c-e18d1e0b77c9",
+          "phase": "midcast",
+          "keys": [
+            "AllRegen"
+          ],
+          "description": "Every tier of Regen.",
+          "gear": {
+            "id": "69d501d9-d672-54f9-ab02-5e4d53a83beb",
+            "kind": "named_gearset",
+            "name": "regen",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 640
+        },
+        {
+          "id": "ed5a6105-9ea2-501e-a1af-4876daf66139",
+          "phase": "midcast",
+          "keys": [
+            "AllCure"
+          ],
+          "gear": {
+            "id": "0069b4d2-cf51-52eb-a942-4443873c9566",
+            "kind": "named_gearset",
+            "name": "cure",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 640
+        },
+        {
+          "id": "db8d5f0c-28c7-5b39-92e4-a0b8d22b3178",
+          "phase": "midcast",
+          "keys": [
+            "AllCuraga"
+          ],
+          "gear": {
+            "id": "a5e4ffcb-45c5-5a12-8efa-a1dab8e75fd9",
+            "kind": "named_gearset",
+            "name": "cure",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 840
+        },
+        {
+          "id": "b61df1cf-3829-5f20-bfab-4dc4281fbd9d",
+          "phase": "midcast",
+          "keys": [
+            "Enfeebling Magic"
+          ],
+          "gear": {
+            "id": "bf9d247c-c69b-5348-8c17-a2bdae41725e",
+            "kind": "named_gearset",
+            "name": "enfeebling",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 840
+        },
+        {
+          "id": "497769b6-68da-5a7e-beea-6b3b205725a2",
+          "phase": "midcast",
+          "keys": [
+            "Dark Magic"
+          ],
+          "gear": {
+            "id": "7a43b778-757f-5f1c-8119-c93446e82723",
+            "kind": "named_gearset",
+            "name": "dark",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1040
+        },
+        {
+          "id": "347f1b58-ea13-5011-a3d1-26137f9d97dd",
+          "phase": "midcast",
+          "keys": [
+            "Cursna"
+          ],
+          "gear": {
+            "id": "3754a256-8193-5797-910f-8852bc272f12",
+            "kind": "named_gearset",
+            "name": "cursna",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1040
+        },
+        {
+          "id": "512f3d0f-8db8-583d-b772-450e4797206a",
+          "phase": "midcast",
+          "keys": [
+            "Stoneskin"
+          ],
+          "gear": {
+            "id": "828d292d-640e-52af-b255-79c7c6e43bdc",
+            "kind": "named_gearset",
+            "name": "stoneskin",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1240
+        },
+        {
+          "id": "ab9ff496-33ad-5041-beed-8b063319b1ef",
+          "phase": "weapon_skill",
+          "keys": [],
+          "gear": {
+            "id": "0e5c37aa-44ca-5bb9-9ab5-9a10ef58d5f5",
+            "kind": "named_gearset",
+            "name": "weapon_skill",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1240
+        },
+        {
+          "id": "d4df527a-7566-5fa5-8892-db0da197759c",
+          "phase": "util",
+          "keys": [
+            "warp"
+          ],
+          "gear": {
+            "id": "35a8fb9a-bd62-5cd9-b602-c85dc83857d8",
+            "kind": "named_gearset",
+            "name": "warp",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1440
+        },
+        {
+          "id": "1393ddb0-121c-5c20-a545-43bf85c9a48b",
+          "phase": "util",
+          "keys": [
+            "nexus"
+          ],
+          "gear": {
+            "id": "2ce3415d-f3b2-5e78-b716-03b9d6646e00",
+            "kind": "named_gearset",
+            "name": "nexus",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1440
+        },
+        {
+          "id": "a72d5b85-f9f1-53e3-b5d5-81afca485566",
+          "phase": "util",
+          "keys": [
+            "speed"
+          ],
+          "gear": {
+            "id": "c593953e-375a-504a-a59a-9db0064c86d3",
+            "kind": "named_gearset",
+            "name": "speed",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1640
+        }
+      ]
+    },
+    "modes": [
+      {
+        "name": "burst",
+        "description": "Magic burst",
+        "kind": "cycle",
+        "values": [
+          "off",
+          "on"
+        ],
+        "initial_value": "off",
+        "shortcut": null,
+        "gearset_mappings": {}
+      }
+    ],
+    "gearsets": [
+      {
+        "name": "weapons",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "3763abe9-3861-5917-af57-81a5986cc281",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "idle",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "70950b19-714d-5efa-bccf-cdd4b41b5416",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "idle_refresh",
+        "description": "Extra refresh once MP is under 80%.",
+        "tags": [],
+        "gear": {
+          "id": "d17843b7-f3e9-5410-b835-5a8489b90588",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "sublimation",
+        "description": "Worn while Sublimation charges.",
+        "tags": [],
+        "gear": {
+          "id": "59282a2e-9c41-5c05-ae0a-ccad0ba1571d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "engaged",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "94144e53-ff05-5de8-a219-ea777e69b359",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "e2f743cf-e9e6-5656-89ec-89dd19614fb6",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "elemental",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "0bff677f-9e43-589a-840b-2c5889d9e341",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "immanence",
+        "description": "Skillchain opener: magic accuracy over damage.",
+        "tags": [],
+        "gear": {
+          "id": "24c27fbe-9cd3-5ab5-a0c0-402647361893",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "magic_burst",
+        "description": "Worn only while burst is on.",
+        "tags": [],
+        "gear": {
+          "id": "db8104ff-94ef-51a7-8dfd-dc423dda0426",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "enhancing",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "add1cd2e-9e7c-51f8-8e9c-83ecb9557129",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "regen",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "2ce9b5aa-4b9c-5699-abcb-ea4aabb01dfd",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "cure",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "4bb9fea9-cf0c-5231-893e-f645357b05a4",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "enfeebling",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "ce8c21e2-5712-5977-83ec-5aa9a81bc9ec",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dark",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "d846f965-a361-5f4b-9683-ace6faf2282f",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "cursna",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "ccd7230d-bec9-5ed6-ab7e-73fca85cb443",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "stoneskin",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "f6950d1a-f9e5-56fd-8995-80a1e4c20bfa",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapon_skill",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "0d4f606e-2bfb-58cb-9452-e9cfe5625071",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "warp",
+        "description": "Warp ring and nothing else. gs c util warp",
+        "tags": [],
+        "gear": {
+          "id": "fe9512ea-ec66-5812-b9d7-ff2f871d976a",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "nexus",
+        "description": "Nexus cape. gs c util nexus",
+        "tags": [],
+        "gear": {
+          "id": "2be5df03-e7a7-54fd-a239-b13680d013eb",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "speed",
+        "description": "Movement speed. gs c util speed",
+        "tags": [],
+        "gear": {
+          "id": "0a471189-3c11-542d-847f-6a8e9844e836",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ]
+  }
+}

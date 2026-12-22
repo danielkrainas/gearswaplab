@@ -1,0 +1,113 @@
+{
+  "format": "gearswaplab.recipe",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "recipe": {
+    "name": "Idle that knows when your pet is out",
+    "description": "Pet gear while a pet is out, refresh when MP is low, otherwise plain idle: the first that applies wins.",
+    "author": "Gearswap Lab",
+    "job": null,
+    "tags": [
+      "pets",
+      "idle"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "kind": "flow",
+    "gearsets": [
+      {
+        "name": "idle",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "0d2fbcf7-9715-5e2c-b27c-cb9d548628a9",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "idle_pet",
+        "description": "Pet out.",
+        "tags": [],
+        "gear": {
+          "id": "03997146-321a-5952-8160-a928935855a0",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "idle_refresh",
+        "description": "MP under 75%.",
+        "tags": [],
+        "gear": {
+          "id": "0fddb8da-6db0-5f36-b9d0-1d329e3260cc",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ],
+    "modes": [],
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "492295cc-3861-520b-b17d-1e2711b50910",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "8b400c28-b9d7-5dbb-9f00-193728e42ade",
+            "kind": "choose_first",
+            "options": [
+              {
+                "id": "f3fe9489-dcfe-5195-94f6-1eef42d7fbc3",
+                "priority": 30,
+                "gear": {
+                  "id": "ca0df74b-6bb1-5a23-9802-5a33f022a045",
+                  "kind": "named_gearset",
+                  "name": "idle_pet",
+                  "scope": "project"
+                },
+                "when": {
+                  "id": "8804cfc8-d92f-55dc-a054-ea09df28f6d7",
+                  "kind": "has_pet",
+                  "value": true
+                }
+              },
+              {
+                "id": "26e3eff6-63b7-5087-86d4-61086e213560",
+                "priority": 20,
+                "gear": {
+                  "id": "f09f478b-be09-5640-99bb-95c752ad7e69",
+                  "kind": "named_gearset",
+                  "name": "idle_refresh",
+                  "scope": "project"
+                },
+                "when": {
+                  "id": "14e4d2cd-74cb-5944-b766-e3555cd30808",
+                  "kind": "mpp",
+                  "op": "<",
+                  "value": 75
+                }
+              },
+              {
+                "id": "4bac38e5-9d24-58d3-9a87-04a1373479d1",
+                "priority": 10,
+                "gear": {
+                  "id": "ffc68f94-c230-5f17-8f08-401d5f3691b7",
+                  "kind": "named_gearset",
+                  "name": "idle",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 40
+        }
+      ]
+    }
+  }
+}

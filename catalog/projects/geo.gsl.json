@@ -1,0 +1,626 @@
+{
+  "format": "gearswaplab.project",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "project": {
+    "name": "Geomancer starter",
+    "description": "Caster with a luopan. Indi- and Geo- spells share the Geomancy skill set; luopan gear helps only while it is out.",
+    "job": "GEO",
+    "tags": [
+      "starter"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "lua_file_name": null,
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "7b05e2f6-70d8-5559-8130-f63c6678fb9e",
+          "phase": "weapon_set",
+          "keys": [],
+          "gear": {
+            "id": "200dba43-d6a2-5a96-bb53-fe6055ffaaf0",
+            "kind": "mode_switch",
+            "mode": "style",
+            "branches": [
+              {
+                "id": "fd192cf8-7ad9-5d62-a566-284b0c1d22f5",
+                "value": "support",
+                "gear": {
+                  "id": "cbb08cae-17e1-510a-b4b3-86ba29b61877",
+                  "kind": "named_gearset",
+                  "name": "weapons_support",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "ad14828d-a509-5f01-aeb5-617f75231af5",
+                "value": "dd",
+                "gear": {
+                  "id": "376b911e-11d3-5ae1-9046-3bdfac0128a2",
+                  "kind": "named_gearset",
+                  "name": "weapons_dd",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "5e7bf0c2-138b-5db3-a664-b0bbb90e7fac",
+                "value": "hybrid",
+                "gear": {
+                  "id": "ec8e8c11-bb68-56be-9aa0-eda4438c6995",
+                  "kind": "named_gearset",
+                  "name": "weapons_hybrid",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "d1cf5e97-00af-50fe-9508-2e4999d7d42e",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "856708c3-de22-5938-99a0-2e77caa1d5c2",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "a6077579-5451-5b61-a5aa-0f1064ef7212",
+                "kind": "named_gearset",
+                "name": "idle",
+                "scope": "project"
+              },
+              {
+                "id": "d4acc4ed-c194-5fbb-8401-fff237eb91b4",
+                "kind": "when",
+                "predicate": {
+                  "id": "0add74cc-18cd-5846-86d2-86aa5c922d61",
+                  "kind": "mpp",
+                  "op": "<",
+                  "value": 80
+                },
+                "then": {
+                  "id": "1e64be1f-d53a-5e25-b6cb-a73369418aa1",
+                  "kind": "named_gearset",
+                  "name": "idle_refresh",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "25f8c433-4dde-56d6-afcc-c50c8f97df7d",
+                "kind": "when",
+                "predicate": {
+                  "id": "2a38e865-2cb4-50d6-be46-64190b16c3f7",
+                  "kind": "has_pet",
+                  "value": true
+                },
+                "then": {
+                  "id": "7fdbcfcf-e00b-511e-9d27-5e9ebc40598c",
+                  "kind": "named_gearset",
+                  "name": "luopan",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 40
+        },
+        {
+          "id": "c3bd10d2-f820-500f-848a-4e59fcd4dd49",
+          "phase": "engaged",
+          "keys": [],
+          "gear": {
+            "id": "1d35e59f-002f-588a-9ad6-d857bffc958f",
+            "kind": "mode_switch",
+            "mode": "style",
+            "branches": [
+              {
+                "id": "b83e4251-74e8-53b6-92ca-f24c4b7253ff",
+                "value": "support",
+                "gear": {
+                  "id": "334c3961-30e2-5f5b-949b-ba204fbc37c2",
+                  "kind": "named_gearset",
+                  "name": "idle",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "df8969a7-c914-52be-bbce-7e90b46fbe25",
+                "value": "dd",
+                "gear": {
+                  "id": "e6884002-b5f6-5601-bf4d-f70623f3f56a",
+                  "kind": "named_gearset",
+                  "name": "engaged",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "f8b22dd1-e0c2-51d2-b2b5-3c94256ee753",
+                "value": "hybrid",
+                "gear": {
+                  "id": "8363fab2-635b-5a9c-a9d5-bebbcb4e31bb",
+                  "kind": "combine",
+                  "items": [
+                    {
+                      "id": "388fe0e7-ae25-5238-9544-59f862224311",
+                      "kind": "named_gearset",
+                      "name": "idle",
+                      "scope": "project"
+                    },
+                    {
+                      "id": "fee7c3b3-c80f-5c6f-bf53-58f967efe43f",
+                      "kind": "named_gearset",
+                      "name": "engaged",
+                      "scope": "project"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "f323b84a-858a-5835-a048-75f4eca39c1c",
+          "phase": "fast_cast",
+          "keys": [],
+          "gear": {
+            "id": "cb3a25ca-016f-5628-be8a-983ee424c1b7",
+            "kind": "named_gearset",
+            "name": "fast_cast",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 240
+        },
+        {
+          "id": "bb0bf714-9c96-5e95-8c66-5d3d03e208e1",
+          "phase": "midcast",
+          "keys": [
+            "Geomancy"
+          ],
+          "description": "Indi- and Geo- spells.",
+          "gear": {
+            "id": "00e5b8da-b1a0-5d1f-a5d9-30a98f37d196",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "63c1d115-1f48-53b9-b63d-d65524d567c6",
+                "kind": "named_gearset",
+                "name": "geomancy",
+                "scope": "project"
+              },
+              {
+                "id": "286c45f0-a740-5d89-956c-956824460191",
+                "kind": "when",
+                "predicate": {
+                  "id": "d47b71b3-03b5-5d91-a4c4-97dd501bd017",
+                  "kind": "buff",
+                  "value": "Entrust"
+                },
+                "then": {
+                  "id": "0d9c2c94-f9f2-56fe-8761-70d01abcf653",
+                  "kind": "named_gearset",
+                  "name": "entrust",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "478ae976-9d29-55b8-846d-f39cc8d0435c",
+          "phase": "midcast",
+          "keys": [
+            "Elemental Magic"
+          ],
+          "gear": {
+            "id": "09004a09-51b2-59b5-9924-b2c5f86c3314",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "bc9e08bb-565b-546d-80e3-39ca370792b7",
+                "kind": "named_gearset",
+                "name": "elemental",
+                "scope": "project"
+              },
+              {
+                "id": "b90e0e2a-723a-59c5-8c37-5aebcff9c5e7",
+                "kind": "when",
+                "predicate": {
+                  "id": "49176507-ff81-509c-97a7-b8dda7f587f7",
+                  "kind": "mode_is",
+                  "mode": "burst",
+                  "value": "on"
+                },
+                "then": {
+                  "id": "1d13e215-7c1e-5553-9f5a-8e582705a2eb",
+                  "kind": "named_gearset",
+                  "name": "magic_burst",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "after": [
+            {
+              "id": "78ec8833-b1be-5775-a4c7-4cd8ace92bd4",
+              "source": "-- Magic burst lasts one spell: turn it back off once that spell is done.\nsnugs:register_middleware(\"aftercast\",\n  create_once_mode_transition(\"burst\", \"off\", when():mode_is(\"burst\", \"on\")))"
+            }
+          ],
+          "x": 560,
+          "y": 440
+        },
+        {
+          "id": "a18b6709-9005-5cb5-93d9-17528b620626",
+          "phase": "midcast",
+          "keys": [
+            "Enfeebling Magic"
+          ],
+          "gear": {
+            "id": "0c6f6d2c-658d-527a-a02c-11a562328129",
+            "kind": "named_gearset",
+            "name": "enfeebling",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 640
+        },
+        {
+          "id": "7f4cd0c3-0ef1-51d0-af20-bdeecd906cda",
+          "phase": "midcast",
+          "keys": [
+            "Enhancing Magic"
+          ],
+          "gear": {
+            "id": "1717a6a8-0023-572d-b7fe-ec3d6e400a91",
+            "kind": "named_gearset",
+            "name": "enhancing",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 640
+        },
+        {
+          "id": "0e06c65c-3952-5e0b-8c11-22fe17e338f7",
+          "phase": "midcast",
+          "keys": [
+            "Dark Magic"
+          ],
+          "gear": {
+            "id": "d8bc8d52-0245-5d63-96ea-9147ec0de58e",
+            "kind": "named_gearset",
+            "name": "dark",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 840
+        },
+        {
+          "id": "fe04f7f2-d1ec-5303-8f30-5f88153ffcb3",
+          "phase": "midcast",
+          "keys": [
+            "AllCure"
+          ],
+          "gear": {
+            "id": "36e91f76-09a1-564b-a62d-e96dbe9bff87",
+            "kind": "named_gearset",
+            "name": "cure",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 840
+        },
+        {
+          "id": "7aec65b8-fd03-56ba-bd3e-b1b17cefac9a",
+          "phase": "weapon_skill",
+          "keys": [],
+          "gear": {
+            "id": "00b66388-6d27-5412-98e2-03b8d4d1bdab",
+            "kind": "named_gearset",
+            "name": "weapon_skill",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1040
+        },
+        {
+          "id": "a2f1bdf7-e80e-52c9-b7bd-4869e6cd2ad0",
+          "phase": "util",
+          "keys": [
+            "warp"
+          ],
+          "gear": {
+            "id": "9349a618-ee83-5b14-b34d-c6709f23c398",
+            "kind": "named_gearset",
+            "name": "warp",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1040
+        },
+        {
+          "id": "aafe2d47-dc82-5738-a462-980abbffb2ef",
+          "phase": "util",
+          "keys": [
+            "nexus"
+          ],
+          "gear": {
+            "id": "b7606b2a-dd56-5c0a-9678-b17ce9e75a29",
+            "kind": "named_gearset",
+            "name": "nexus",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1240
+        },
+        {
+          "id": "bbca7080-3f10-5542-a10a-2f795ce48d5b",
+          "phase": "util",
+          "keys": [
+            "speed"
+          ],
+          "gear": {
+            "id": "9a8faf4b-5ad1-5593-8a74-bbe57fc5d57d",
+            "kind": "named_gearset",
+            "name": "speed",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1240
+        }
+      ]
+    },
+    "modes": [
+      {
+        "name": "lockweapons",
+        "description": "Lock weapons",
+        "kind": "cycle",
+        "values": [
+          "off",
+          "on"
+        ],
+        "initial_value": "off",
+        "shortcut": null,
+        "gearset_mappings": {}
+      },
+      {
+        "name": "style",
+        "description": "Playstyle",
+        "kind": "cycle",
+        "values": [
+          "support",
+          "dd",
+          "hybrid"
+        ],
+        "initial_value": "support",
+        "shortcut": null,
+        "gearset_mappings": {}
+      },
+      {
+        "name": "burst",
+        "description": "Magic burst",
+        "kind": "cycle",
+        "values": [
+          "off",
+          "on"
+        ],
+        "initial_value": "off",
+        "shortcut": null,
+        "gearset_mappings": {}
+      }
+    ],
+    "gearsets": [
+      {
+        "name": "weapons_support",
+        "description": "The bell in your ranged slot drives geomancy potency.",
+        "tags": [],
+        "gear": {
+          "id": "6e88dc11-5a0e-5a83-97ee-e489e977ce85",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapons_dd",
+        "description": "The bell in your ranged slot drives geomancy potency.",
+        "tags": [],
+        "gear": {
+          "id": "0f4d831c-6560-5ba5-8fe6-2e230c90e96f",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapons_hybrid",
+        "description": "The bell in your ranged slot drives geomancy potency.",
+        "tags": [],
+        "gear": {
+          "id": "7a969680-9048-57a0-99ae-e39343934526",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "idle",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "3c1e8d33-c7e0-50ea-884e-0d1673cd5fc4",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "idle_refresh",
+        "description": "Extra refresh once MP is under 80%.",
+        "tags": [],
+        "gear": {
+          "id": "f8791382-2c27-5588-af9c-e9c9ab07716d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "luopan",
+        "description": "Pet regen and pet damage taken down, while the luopan is out.",
+        "tags": [],
+        "gear": {
+          "id": "eac4f251-9794-570d-9046-076e497e5b96",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "engaged",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "b78b7f54-5dfd-5cbf-9e04-324d9aaa0ebf",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "375284d9-75ef-550b-9d03-a7c48e5089be",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "geomancy",
+        "description": "Geomancy skill and handbell.",
+        "tags": [],
+        "gear": {
+          "id": "d1fc9b81-4193-5163-aef8-9db95a1a90e2",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "entrust",
+        "description": "Entrust puts an Indi- spell on someone else and wants its own weapon.",
+        "tags": [],
+        "gear": {
+          "id": "61497b8d-acdd-5608-a3fe-d0026ee214fd",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "elemental",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "07440a9d-dda7-56f7-a922-6b2ab6c2f984",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "magic_burst",
+        "description": "Worn only while burst is on.",
+        "tags": [],
+        "gear": {
+          "id": "653f5dd8-5492-50be-832a-519fba7615ec",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "enfeebling",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "b4e55f9f-133e-54e0-bcd4-6c0d959e3d7c",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "enhancing",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "56887144-75d6-5cb4-b108-0a07cab645e9",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dark",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "3da0d07b-5dd6-53d2-9217-e6c2d69cafc4",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "cure",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "2b196397-f080-5fd5-8773-150e50f15a0f",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapon_skill",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "93596b50-fec1-5e03-9ecf-36304b8df0a1",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "warp",
+        "description": "Warp ring and nothing else. gs c util warp",
+        "tags": [],
+        "gear": {
+          "id": "080fd9d6-ed0a-5adb-978f-b2f36e53d47e",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "nexus",
+        "description": "Nexus cape. gs c util nexus",
+        "tags": [],
+        "gear": {
+          "id": "96438452-ac1c-5ea8-abd6-e8281c268451",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "speed",
+        "description": "Movement speed. gs c util speed",
+        "tags": [],
+        "gear": {
+          "id": "7f3906fa-51cc-5fa7-8943-fb3e9ee518d3",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ]
+  }
+}

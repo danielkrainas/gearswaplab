@@ -1,0 +1,358 @@
+{
+  "format": "gearswaplab.project",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "project": {
+    "name": "Dancer starter",
+    "description": "Melee that heals and debuffs with TP: waltzes want cure potency, steps want accuracy.",
+    "job": "DNC",
+    "tags": [
+      "starter"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "lua_file_name": null,
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "321fd8c7-0355-56c2-bee4-7d6b29162366",
+          "phase": "weapon_set",
+          "keys": [],
+          "gear": {
+            "id": "634a82da-da1f-5028-b0e6-9dc87c0b6af5",
+            "kind": "named_gearset",
+            "name": "weapons",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "54dee31b-c6c8-5585-b9e6-9218b07c1b49",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "1de4cd23-5394-53e1-a4ff-8681aa3a3840",
+            "kind": "named_gearset",
+            "name": "dt",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 40
+        },
+        {
+          "id": "48d32701-311b-5f35-82a5-4cbaa54a2ba3",
+          "phase": "engaged",
+          "keys": [],
+          "gear": {
+            "id": "6c80a452-e70a-5e8a-ad2e-67981f227493",
+            "kind": "mode_switch",
+            "mode": "style",
+            "branches": [
+              {
+                "id": "47e303ad-58ef-5c8d-b8b2-ebcb7212a5fa",
+                "value": "dd",
+                "gear": {
+                  "id": "91ec4e6d-512e-5f3d-bfbc-3f05858abf6b",
+                  "kind": "named_gearset",
+                  "name": "dd",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "ca40e488-f817-5b01-8907-b4cc23a37986",
+                "value": "acc",
+                "gear": {
+                  "id": "4ca672f6-3b77-5442-96d1-43fbad8b56f0",
+                  "kind": "named_gearset",
+                  "name": "acc",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "ee3a0a00-753f-5cec-9b0c-5205b36301a7",
+                "value": "dt",
+                "gear": {
+                  "id": "a651d2a3-abeb-5a21-b84d-f8150b382893",
+                  "kind": "named_gearset",
+                  "name": "dt",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "96fe35a4-6988-582c-8680-3708300842dd",
+          "phase": "midcast",
+          "keys": [
+            "Curing Waltz",
+            "Curing Waltz II",
+            "Curing Waltz III",
+            "Curing Waltz IV",
+            "Curing Waltz V",
+            "Divine Waltz",
+            "Divine Waltz II"
+          ],
+          "gear": {
+            "id": "8cdf7ee3-66a7-5f1d-9953-20cc135ec386",
+            "kind": "named_gearset",
+            "name": "waltz",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 240
+        },
+        {
+          "id": "168232a6-0c8d-5678-8614-2231b4ece85c",
+          "phase": "midcast",
+          "keys": [
+            "Quickstep",
+            "Box Step",
+            "Stutter Step",
+            "Feather Step"
+          ],
+          "description": "Steps have to land.",
+          "gear": {
+            "id": "bece7e28-20d4-50fa-894b-358c78877751",
+            "kind": "named_gearset",
+            "name": "step",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "35453236-ab71-550c-9c10-acc110a067cd",
+          "phase": "midcast",
+          "keys": [
+            "Violent Flourish"
+          ],
+          "description": "Needs magic accuracy to land.",
+          "gear": {
+            "id": "f9bf3e38-f013-5a8d-8d3d-fed9ab013f80",
+            "kind": "named_gearset",
+            "name": "violent_flourish",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 440
+        },
+        {
+          "id": "fd332fbc-9bd8-5fbf-8ab4-5dc81bb212ca",
+          "phase": "weapon_skill",
+          "keys": [],
+          "gear": {
+            "id": "90393154-748c-5da1-a66d-a3268d3eb063",
+            "kind": "named_gearset",
+            "name": "weapon_skill",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 640
+        },
+        {
+          "id": "243c7f16-2e86-5e3f-8316-85c94aed7cff",
+          "phase": "fast_cast",
+          "keys": [],
+          "gear": {
+            "id": "18175487-1f1d-5f99-b70a-0dd77ebdc994",
+            "kind": "named_gearset",
+            "name": "fast_cast",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 640
+        },
+        {
+          "id": "79974fd8-5b3a-5da8-86fd-a249d23c57f6",
+          "phase": "util",
+          "keys": [
+            "warp"
+          ],
+          "gear": {
+            "id": "965990c5-b140-5b2c-83a8-e080ea101f94",
+            "kind": "named_gearset",
+            "name": "warp",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 840
+        },
+        {
+          "id": "4d9e4a4e-54d0-5e88-91e3-8046585ed7dd",
+          "phase": "util",
+          "keys": [
+            "nexus"
+          ],
+          "gear": {
+            "id": "1c07a8a9-c498-5f03-8f64-ef51b3478f17",
+            "kind": "named_gearset",
+            "name": "nexus",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 840
+        },
+        {
+          "id": "152b296b-e88c-51c7-a0f2-ae5a8771f020",
+          "phase": "util",
+          "keys": [
+            "speed"
+          ],
+          "gear": {
+            "id": "eaf5227c-33ca-59b1-9e59-03bc64d0a31b",
+            "kind": "named_gearset",
+            "name": "speed",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1040
+        }
+      ]
+    },
+    "modes": [
+      {
+        "name": "style",
+        "description": "Playstyle",
+        "kind": "cycle",
+        "values": [
+          "dd",
+          "acc",
+          "dt"
+        ],
+        "initial_value": "dd",
+        "shortcut": null,
+        "gearset_mappings": {}
+      }
+    ],
+    "gearsets": [
+      {
+        "name": "weapons",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "29452411-721c-5a0a-a52c-52055a5055fb",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dd",
+        "description": "Damage: the set you fight in most.",
+        "tags": [],
+        "gear": {
+          "id": "1ca2c05e-806e-5c5a-bf1a-01e1e71e83d5",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "acc",
+        "description": "Accuracy, for things that are hard to hit.",
+        "tags": [],
+        "gear": {
+          "id": "0dcdb7c2-1866-510e-9133-6508447d1348",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dt",
+        "description": "Damage taken down. Also worn while idle.",
+        "tags": [],
+        "gear": {
+          "id": "44fed299-0045-5bb9-a160-9681b3a799d2",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "waltz",
+        "description": "Waltz potency and TP cost down.",
+        "tags": [],
+        "gear": {
+          "id": "0820065f-e684-59aa-8cdd-aa662e000396",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "step",
+        "description": "Accuracy.",
+        "tags": [],
+        "gear": {
+          "id": "9457f7e7-b7f7-551c-a5ab-fc8e7565b6d0",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "violent_flourish",
+        "description": "Magic accuracy.",
+        "tags": [],
+        "gear": {
+          "id": "aeed575b-1a06-56e1-b7f3-852777966777",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapon_skill",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "5665ea7c-0570-5d95-b34b-930c158442a5",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "d2f6c47b-2928-5adb-b5dc-00cad62d9535",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "warp",
+        "description": "Warp ring and nothing else. gs c util warp",
+        "tags": [],
+        "gear": {
+          "id": "ba682eb4-d0e1-5ac3-8087-3dffdb30d8ac",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "nexus",
+        "description": "Nexus cape. gs c util nexus",
+        "tags": [],
+        "gear": {
+          "id": "2b369119-cd23-5da8-bd12-2b2e9813a2c4",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "speed",
+        "description": "Movement speed. gs c util speed",
+        "tags": [],
+        "gear": {
+          "id": "8b61679b-a554-52c9-830e-97a76c23b1f7",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,357 @@
+{
+  "format": "gearswaplab.project",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "project": {
+    "name": "Dragoon starter",
+    "description": "Polearm damage with a wyvern. Jumps are abilities, so they go through midcast, and some pieces help only while the wyvern is out.",
+    "job": "DRG",
+    "tags": [
+      "starter"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "lua_file_name": null,
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "51cc105f-af62-5a73-b15d-e19ce3541abc",
+          "phase": "weapon_set",
+          "keys": [],
+          "gear": {
+            "id": "acaa0c2d-f96a-54d9-8f51-e3914983589e",
+            "kind": "named_gearset",
+            "name": "weapons",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "7eb44584-d170-5d42-9cc7-9f97c9ebe8a0",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "ac1d5ca6-050e-5ca4-adee-83a93b5fe5f9",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "080bba27-f978-5180-814d-48a9987a5ed5",
+                "kind": "named_gearset",
+                "name": "dt",
+                "scope": "project"
+              },
+              {
+                "id": "7d34a33b-0a78-513d-a2a7-eccca4f0881c",
+                "kind": "when",
+                "predicate": {
+                  "id": "6fede850-fa1a-5548-a808-075146eca81e",
+                  "kind": "has_pet",
+                  "value": true
+                },
+                "then": {
+                  "id": "d57d4862-87f3-5d6e-bc28-bfc57312f704",
+                  "kind": "named_gearset",
+                  "name": "wyvern",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 40
+        },
+        {
+          "id": "ffde9a42-037f-57d2-b7a1-1b8ad0b45b94",
+          "phase": "engaged",
+          "keys": [],
+          "gear": {
+            "id": "a29f5769-fcb0-51a7-80d5-89983ccbdaa8",
+            "kind": "mode_switch",
+            "mode": "style",
+            "branches": [
+              {
+                "id": "ea6f49c1-af4d-5290-b544-91cf9646d1ef",
+                "value": "dd",
+                "gear": {
+                  "id": "2d251b22-792d-557f-89d6-be8e0c57e8b6",
+                  "kind": "named_gearset",
+                  "name": "dd",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "862f442a-5952-5498-9c04-923b2ef121d3",
+                "value": "acc",
+                "gear": {
+                  "id": "fab5136b-b1b0-5fe4-aecf-f3e1adc8a2c5",
+                  "kind": "named_gearset",
+                  "name": "acc",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "9aec56ff-33ad-5352-bbed-c9c2c0ff36bc",
+                "value": "dt",
+                "gear": {
+                  "id": "cd571cac-25c4-5df6-8efe-405b8816da62",
+                  "kind": "named_gearset",
+                  "name": "dt",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "651db4ac-ca1d-5430-9657-e0629cc66702",
+          "phase": "weapon_skill",
+          "keys": [],
+          "gear": {
+            "id": "7a37572b-0154-5740-b078-063c5b2f1a15",
+            "kind": "named_gearset",
+            "name": "weapon_skill",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 240
+        },
+        {
+          "id": "c2cf8a3c-2fcc-5d9b-accf-eac76ae0fa17",
+          "phase": "midcast",
+          "keys": [
+            "Jump",
+            "High Jump",
+            "Spirit Jump",
+            "Soul Jump"
+          ],
+          "gear": {
+            "id": "381ed93a-928f-5e8a-8c36-1567422323e3",
+            "kind": "named_gearset",
+            "name": "jump",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "41cb3203-06a1-5673-a08f-e5a826e0a10c",
+          "phase": "precast",
+          "keys": [
+            "Angon"
+          ],
+          "description": "Angon throws its ammo, so the ammo has to be on first.",
+          "gear": {
+            "id": "8ce1966b-d31f-5222-97d1-a17060b341ca",
+            "kind": "named_gearset",
+            "name": "angon",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 440
+        },
+        {
+          "id": "49494386-8109-534d-8d59-f5794223ca4a",
+          "phase": "fast_cast",
+          "keys": [],
+          "gear": {
+            "id": "67833bff-6815-5420-ab14-1c66acc10986",
+            "kind": "named_gearset",
+            "name": "fast_cast",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 640
+        },
+        {
+          "id": "0180ac65-58b5-5a0b-862b-aa60280ee2cc",
+          "phase": "util",
+          "keys": [
+            "warp"
+          ],
+          "gear": {
+            "id": "4a4935f9-012b-5008-bff0-87dae52b603f",
+            "kind": "named_gearset",
+            "name": "warp",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 640
+        },
+        {
+          "id": "d0279534-937e-52e8-9a80-d8aee1770f47",
+          "phase": "util",
+          "keys": [
+            "nexus"
+          ],
+          "gear": {
+            "id": "d6c2ece4-5380-512a-93b9-3b6df63ec212",
+            "kind": "named_gearset",
+            "name": "nexus",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 840
+        },
+        {
+          "id": "83b43762-7468-579f-8deb-5cadcd5c2ebd",
+          "phase": "util",
+          "keys": [
+            "speed"
+          ],
+          "gear": {
+            "id": "13966792-56e2-5fef-bc19-64753130c205",
+            "kind": "named_gearset",
+            "name": "speed",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 840
+        }
+      ]
+    },
+    "modes": [
+      {
+        "name": "style",
+        "description": "Playstyle",
+        "kind": "cycle",
+        "values": [
+          "dd",
+          "acc",
+          "dt"
+        ],
+        "initial_value": "dd",
+        "shortcut": null,
+        "gearset_mappings": {}
+      }
+    ],
+    "gearsets": [
+      {
+        "name": "weapons",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "c0e197b6-d72d-52e7-a031-1c9e2ca1fe8f",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dd",
+        "description": "Damage: the set you fight in most.",
+        "tags": [],
+        "gear": {
+          "id": "e6142f18-eb8b-52fa-b614-43f9ad4453eb",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "acc",
+        "description": "Accuracy, for things that are hard to hit.",
+        "tags": [],
+        "gear": {
+          "id": "9c097a87-27ae-5a13-b003-1787eb0e1ae8",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dt",
+        "description": "Damage taken down. Also worn while idle.",
+        "tags": [],
+        "gear": {
+          "id": "2d53094f-701d-5b1b-b6c2-829dac03b237",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "wyvern",
+        "description": "Worn only while the wyvern is out.",
+        "tags": [],
+        "gear": {
+          "id": "5582ac23-c160-50ae-8769-f0cffdb7c775",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapon_skill",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "df5da6b1-b4cb-5ead-831b-50708b22e66d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "jump",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "4064f3bf-dd56-58c1-b556-20e7090c60ba",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "angon",
+        "description": "The Angon in your ammo slot.",
+        "tags": [],
+        "gear": {
+          "id": "40c6d22e-7aa4-539a-b746-87649ac32cfc",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "4d1330c4-5209-56ab-b03b-92cf5175b980",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "warp",
+        "description": "Warp ring and nothing else. gs c util warp",
+        "tags": [],
+        "gear": {
+          "id": "e09ca69f-837b-5734-8b18-bbc490cab2e9",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "nexus",
+        "description": "Nexus cape. gs c util nexus",
+        "tags": [],
+        "gear": {
+          "id": "ecffeb7d-95d5-5621-b19d-e6c4a98f4cc8",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "speed",
+        "description": "Movement speed. gs c util speed",
+        "tags": [],
+        "gear": {
+          "id": "d388c124-4522-535d-940b-a56c666174f7",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ]
+  }
+}

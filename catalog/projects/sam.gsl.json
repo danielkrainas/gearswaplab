@@ -1,0 +1,297 @@
+{
+  "format": "gearswaplab.project",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "project": {
+    "name": "Samurai starter",
+    "description": "Great katana damage: build TP quickly and spend it well, so the fighting and weapon skill sets are where the tuning is.",
+    "job": "SAM",
+    "tags": [
+      "starter"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "lua_file_name": null,
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "227539c2-f57d-5d7e-b4b0-b391e68b6ecc",
+          "phase": "weapon_set",
+          "keys": [],
+          "gear": {
+            "id": "df1ef56a-68ac-5ec2-ab84-f24d1e8b7fa0",
+            "kind": "named_gearset",
+            "name": "weapons",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "fe23b1a5-d365-5f17-ab9f-b2746926582c",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "5abeed82-db16-5f57-a13b-6e0d5ed680f6",
+            "kind": "named_gearset",
+            "name": "dt",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 40
+        },
+        {
+          "id": "780e0cf0-8f49-5a39-9f6a-a7d3c8e39a92",
+          "phase": "engaged",
+          "keys": [],
+          "gear": {
+            "id": "8924cdfb-7705-5259-80df-8a97c92d0f06",
+            "kind": "mode_switch",
+            "mode": "style",
+            "branches": [
+              {
+                "id": "8a8edf4b-b705-5a77-8bd1-b79e75a1b792",
+                "value": "dd",
+                "gear": {
+                  "id": "e9249bf5-48ec-5b2d-b80f-aa9f566554d9",
+                  "kind": "named_gearset",
+                  "name": "dd",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "e367780a-dde7-5788-924c-d10bc7a8f129",
+                "value": "acc",
+                "gear": {
+                  "id": "195f0e95-ad11-51fb-9223-a08cfbd51c04",
+                  "kind": "named_gearset",
+                  "name": "acc",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "eb775373-b638-58d1-9bad-6ca624127241",
+                "value": "dt",
+                "gear": {
+                  "id": "135cbfb4-4a56-587e-9529-37d75cc07161",
+                  "kind": "named_gearset",
+                  "name": "dt",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "bd7ea771-3e77-51fe-9148-45b778adb761",
+          "phase": "weapon_skill",
+          "keys": [],
+          "gear": {
+            "id": "456bf810-9304-5240-b219-bce38bbf7aef",
+            "kind": "named_gearset",
+            "name": "weapon_skill",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 240
+        },
+        {
+          "id": "2d0df5e7-7dde-5e82-86dd-6df37ccfea84",
+          "phase": "midcast",
+          "keys": [
+            "Meditate"
+          ],
+          "gear": {
+            "id": "cbb52765-a054-5ad8-8268-09a3b7258b91",
+            "kind": "named_gearset",
+            "name": "meditate",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "e4f29cae-509e-5481-bd1f-eec571959fa3",
+          "phase": "fast_cast",
+          "keys": [],
+          "gear": {
+            "id": "5c22b31e-32e7-5f4c-9018-035efc43b0f3",
+            "kind": "named_gearset",
+            "name": "fast_cast",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 440
+        },
+        {
+          "id": "c73e05b1-2496-5991-90d8-a5abbfcb936e",
+          "phase": "util",
+          "keys": [
+            "warp"
+          ],
+          "gear": {
+            "id": "39d13455-5d77-5d46-b89b-f90828a7b5bf",
+            "kind": "named_gearset",
+            "name": "warp",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 640
+        },
+        {
+          "id": "fa6678f7-fe57-593e-9204-38ae88daa4a4",
+          "phase": "util",
+          "keys": [
+            "nexus"
+          ],
+          "gear": {
+            "id": "a437b5ae-d2aa-5765-99f9-c635b62d5459",
+            "kind": "named_gearset",
+            "name": "nexus",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 640
+        },
+        {
+          "id": "09295703-370a-55e3-bd03-209345a11438",
+          "phase": "util",
+          "keys": [
+            "speed"
+          ],
+          "gear": {
+            "id": "3636dbd5-9d37-501e-b04a-4bb332bea474",
+            "kind": "named_gearset",
+            "name": "speed",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 840
+        }
+      ]
+    },
+    "modes": [
+      {
+        "name": "style",
+        "description": "Playstyle",
+        "kind": "cycle",
+        "values": [
+          "dd",
+          "acc",
+          "dt"
+        ],
+        "initial_value": "dd",
+        "shortcut": null,
+        "gearset_mappings": {}
+      }
+    ],
+    "gearsets": [
+      {
+        "name": "weapons",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "7ddf8c0c-51a1-52bd-959d-97d29e5fe3b4",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dd",
+        "description": "Damage: the set you fight in most.",
+        "tags": [],
+        "gear": {
+          "id": "ae100f10-2474-5e6b-a205-05461969b231",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "acc",
+        "description": "Accuracy, for things that are hard to hit.",
+        "tags": [],
+        "gear": {
+          "id": "3600a0cf-40f9-59a0-af3d-fb271199e627",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dt",
+        "description": "Damage taken down. Also worn while idle.",
+        "tags": [],
+        "gear": {
+          "id": "1f6d38d8-3721-59b7-8b01-e0921d35870d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapon_skill",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "c1bd13b6-11f0-51fa-8b9f-f0cf3296688e",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "meditate",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "a7def0f1-38c6-5787-8e12-c01f125cb88c",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "23255b1a-d982-5fe9-a941-eee2e9791dfa",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "warp",
+        "description": "Warp ring and nothing else. gs c util warp",
+        "tags": [],
+        "gear": {
+          "id": "c4d16df0-3bfb-5683-a8f3-e16a3615ab9e",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "nexus",
+        "description": "Nexus cape. gs c util nexus",
+        "tags": [],
+        "gear": {
+          "id": "8f010418-ede7-577a-91c9-d2b75bd31804",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "speed",
+        "description": "Movement speed. gs c util speed",
+        "tags": [],
+        "gear": {
+          "id": "7d9ee097-64bc-56d2-8746-9c284633cb58",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ]
+  }
+}

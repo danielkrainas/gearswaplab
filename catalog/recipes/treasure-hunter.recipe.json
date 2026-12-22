@@ -1,0 +1,76 @@
+{
+  "format": "gearswaplab.recipe",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "recipe": {
+    "name": "Treasure Hunter weapon set",
+    "description": "Your weapons, plus a TH set to swap to on purpose: gs c set weapon th to tag, gs c set weapon $default to go back.",
+    "author": "Gearswap Lab",
+    "job": "THF",
+    "tags": [
+      "treasure hunter"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "kind": "flow",
+    "gearsets": [
+      {
+        "name": "weapons",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "5979d33e-5d9b-5f3f-b6f6-c38fc573a6d4",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapons_th",
+        "description": "Treasure Hunter weapons.",
+        "tags": [],
+        "gear": {
+          "id": "475fab1f-f919-5ebd-9eb6-1b0726b3ddad",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ],
+    "modes": [],
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "e8042591-536d-5eec-97eb-9cc5744a8364",
+          "phase": "weapon_set",
+          "keys": [],
+          "gear": {
+            "id": "bae81834-069c-536c-b14d-a22e55f3e774",
+            "kind": "named_gearset",
+            "name": "weapons",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "d17e9729-a656-5c93-ab8f-8e017c2ad7a9",
+          "phase": "weapon_set",
+          "keys": [
+            "th"
+          ],
+          "gear": {
+            "id": "af45cf36-9761-581c-925d-61c45d5c1ea4",
+            "kind": "named_gearset",
+            "name": "weapons_th",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 40
+        }
+      ]
+    }
+  }
+}

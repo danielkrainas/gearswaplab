@@ -1,0 +1,679 @@
+{
+  "format": "gearswaplab.project",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "project": {
+    "name": "White Mage starter",
+    "description": "Healing: cures fast and for as much as they can, with a light obi and spell interruption gear layered on when they help.",
+    "job": "WHM",
+    "tags": [
+      "starter"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "lua_file_name": null,
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "f7c2555f-1146-5ea4-a2bc-e81ec040d94d",
+          "phase": "weapon_set",
+          "keys": [],
+          "gear": {
+            "id": "35775ee9-c0c7-5861-aebf-ca4523e66f5c",
+            "kind": "named_gearset",
+            "name": "weapons",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "f3e60fda-406f-5c49-85ca-91ce05a7eaee",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "b0919a2b-839b-55d0-9bc7-59643a201b1e",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "ca169eef-c321-5216-9089-35c6bfdb7bfa",
+                "kind": "named_gearset",
+                "name": "idle",
+                "scope": "project"
+              },
+              {
+                "id": "ae017c55-f166-55e4-9ecd-6b0e39b3d813",
+                "kind": "when",
+                "predicate": {
+                  "id": "5d595b62-7930-5c85-a730-f8027a6a23db",
+                  "kind": "mpp",
+                  "op": "<",
+                  "value": 80
+                },
+                "then": {
+                  "id": "f7106800-bf07-52c4-8bb3-ee1f55ba33d9",
+                  "kind": "named_gearset",
+                  "name": "idle_refresh",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 40
+        },
+        {
+          "id": "a0a285f2-c994-5eb9-bef1-3ff0e64e5b25",
+          "phase": "engaged",
+          "keys": [],
+          "gear": {
+            "id": "c8bae615-b189-5c2c-ab3a-64efb903a379",
+            "kind": "named_gearset",
+            "name": "engaged",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "495885e2-8fb3-566b-af82-a2ed8c93394f",
+          "phase": "fast_cast",
+          "keys": [],
+          "description": "AllCuraga covers every tier of Curaga.",
+          "gear": {
+            "id": "c9d336d9-5b5b-5b21-b37f-356b97ee2275",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "08ee29b5-0fd2-5a5d-a4ff-1f2939977a27",
+                "kind": "named_gearset",
+                "name": "fast_cast",
+                "scope": "project"
+              },
+              {
+                "id": "61d98ccd-35dd-53ef-bdcc-f03d6d8a6380",
+                "kind": "when",
+                "predicate": {
+                  "id": "6790f591-2219-586d-86fe-e0bdd8c3bf24",
+                  "kind": "key",
+                  "value": "AllCuraga"
+                },
+                "then": {
+                  "id": "fe6187bc-ae9f-5a33-b320-ef2b29758893",
+                  "kind": "named_gearset",
+                  "name": "fast_cast_curaga",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 240
+        },
+        {
+          "id": "417f3e97-c9e5-54cd-aefd-5d8992d3d54b",
+          "phase": "midcast",
+          "keys": [
+            "AllCure"
+          ],
+          "gear": {
+            "id": "ca8936b3-f0a9-51b2-9658-f4d4d22e5674",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "35144c4d-eab7-5739-b895-0b80305423e0",
+                "kind": "named_gearset",
+                "name": "cure",
+                "scope": "project"
+              },
+              {
+                "id": "1dbacfca-0da9-5638-93c7-330f0aed1f8a",
+                "kind": "when",
+                "predicate": {
+                  "id": "553e08f1-96e6-51e4-8a48-f1374e543066",
+                  "kind": "any",
+                  "tests": [
+                    {
+                      "id": "81e2cc3b-b751-5dec-a9c8-0f93b7ed7214",
+                      "kind": "weather",
+                      "value": "Light"
+                    },
+                    {
+                      "id": "0b26d0c7-9ec2-5759-bdf8-3eb52b7d020e",
+                      "kind": "day",
+                      "value": "Light"
+                    },
+                    {
+                      "id": "747c1cb8-70b8-5024-a38b-e6d10c527d76",
+                      "kind": "buff",
+                      "value": "Aurorastorm"
+                    }
+                  ]
+                },
+                "then": {
+                  "id": "c2930676-00ea-5225-bbd0-2c9c808c40a9",
+                  "kind": "named_gearset",
+                  "name": "obi",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "16128985-bbce-59ee-95a9-46c524252dc5",
+                "kind": "when",
+                "predicate": {
+                  "id": "69130d09-de98-511e-a9e9-b734845018b1",
+                  "kind": "status",
+                  "value": "Engaged"
+                },
+                "then": {
+                  "id": "5bae92ed-12c5-5118-974b-de657fae06b1",
+                  "kind": "named_gearset",
+                  "name": "sird",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "eba54b8f-ac88-5c38-b2e7-2f6c4f09e631",
+          "phase": "midcast",
+          "keys": [
+            "AllCuraga"
+          ],
+          "gear": {
+            "id": "86833bc2-d7c8-5250-8429-c39891e09e38",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "eb4f3bce-281f-51f9-a4c7-a8721c99f0d1",
+                "kind": "named_gearset",
+                "name": "cure",
+                "scope": "project"
+              },
+              {
+                "id": "e6493fac-b54b-56f4-baf5-9be8d96c6c16",
+                "kind": "named_gearset",
+                "name": "curaga",
+                "scope": "project"
+              },
+              {
+                "id": "dbab6946-fe9f-51e7-bc8a-125e4a1f2d55",
+                "kind": "when",
+                "predicate": {
+                  "id": "a3e7878e-b3ab-53f0-ba49-89afa6cd0391",
+                  "kind": "any",
+                  "tests": [
+                    {
+                      "id": "7dde4556-dd1b-5e77-b666-17d8b6d0b5d4",
+                      "kind": "weather",
+                      "value": "Light"
+                    },
+                    {
+                      "id": "5e0247b3-199c-5ea9-8be0-86a0755522a3",
+                      "kind": "day",
+                      "value": "Light"
+                    },
+                    {
+                      "id": "dbc0def0-989b-556b-acc4-4b5b4e73c88f",
+                      "kind": "buff",
+                      "value": "Aurorastorm"
+                    }
+                  ]
+                },
+                "then": {
+                  "id": "ec3cc465-de4f-51fc-921b-d32499625550",
+                  "kind": "named_gearset",
+                  "name": "obi",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "bd825583-fc38-54db-85cf-97081f6e931f",
+                "kind": "when",
+                "predicate": {
+                  "id": "9584e8fe-7eb1-56e9-bb62-4ae466dc3bf6",
+                  "kind": "status",
+                  "value": "Engaged"
+                },
+                "then": {
+                  "id": "862e5859-6a9f-5bba-bc24-7cb62d293967",
+                  "kind": "named_gearset",
+                  "name": "sird",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 440
+        },
+        {
+          "id": "d7bdc219-9a4f-5eaa-a63d-60f74c8a69ae",
+          "phase": "midcast",
+          "keys": [
+            "Healing Magic"
+          ],
+          "gear": {
+            "id": "d64a874d-3751-5800-91ba-88e1c030b0fe",
+            "kind": "named_gearset",
+            "name": "healing",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 640
+        },
+        {
+          "id": "e9645271-04ec-584a-b148-b1522a5138d5",
+          "phase": "midcast",
+          "keys": [
+            "Enhancing Magic"
+          ],
+          "gear": {
+            "id": "f5f960af-4ec5-5226-ae1b-2d045aac78bd",
+            "kind": "named_gearset",
+            "name": "enhancing",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 640
+        },
+        {
+          "id": "4a4ba74c-1195-5d41-ba28-cf3639425352",
+          "phase": "midcast",
+          "keys": [
+            "Enfeebling Magic"
+          ],
+          "gear": {
+            "id": "bba5872b-011d-5c7e-86c7-6c608129c81f",
+            "kind": "named_gearset",
+            "name": "enfeebling",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 840
+        },
+        {
+          "id": "c8fb1fe6-2410-5025-b94e-26e62a9d505b",
+          "phase": "midcast",
+          "keys": [
+            "Divine Magic"
+          ],
+          "gear": {
+            "id": "1b48f944-a8bc-509d-ba75-4992c0391e2c",
+            "kind": "named_gearset",
+            "name": "divine",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 840
+        },
+        {
+          "id": "5ce98096-e6fb-539a-a255-9339dabf8365",
+          "phase": "midcast",
+          "keys": [
+            "Cursna"
+          ],
+          "gear": {
+            "id": "fb7588a9-929c-51cf-a425-278573170be2",
+            "kind": "named_gearset",
+            "name": "cursna",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1040
+        },
+        {
+          "id": "522ad347-3ca0-5b64-ab09-73256522565a",
+          "phase": "midcast",
+          "keys": [
+            "Stoneskin"
+          ],
+          "gear": {
+            "id": "0249ebdb-ea3b-5da7-9635-88cb8148cd8b",
+            "kind": "named_gearset",
+            "name": "stoneskin",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1040
+        },
+        {
+          "id": "98343d27-486a-5d38-be55-c36866ec711c",
+          "phase": "midcast",
+          "keys": [
+            "Devotion"
+          ],
+          "gear": {
+            "id": "10ada505-952c-57bf-8d36-0af7992f4c9b",
+            "kind": "named_gearset",
+            "name": "devotion",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1240
+        },
+        {
+          "id": "6fdc9a6d-60a2-5c6a-8980-8919fa025b15",
+          "phase": "midcast",
+          "keys": [
+            "Barfira",
+            "Barblizzara",
+            "Baraera",
+            "Barstonra",
+            "Barthundera",
+            "Barwatera"
+          ],
+          "gear": {
+            "id": "0792bbe7-e205-5bcf-bc07-f0fba59d1dec",
+            "kind": "named_gearset",
+            "name": "barspell",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1240
+        },
+        {
+          "id": "63f0af04-ddd7-5d44-8aff-4c8be31aa129",
+          "phase": "weapon_skill",
+          "keys": [],
+          "gear": {
+            "id": "2c06dc64-b36c-5110-95fe-dc4fc6664c38",
+            "kind": "named_gearset",
+            "name": "weapon_skill",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1440
+        },
+        {
+          "id": "e612c41b-0856-5c4b-a210-0cd81cdfa03d",
+          "phase": "util",
+          "keys": [
+            "warp"
+          ],
+          "gear": {
+            "id": "564fe778-2e41-53db-9f28-73a1396f62c1",
+            "kind": "named_gearset",
+            "name": "warp",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1440
+        },
+        {
+          "id": "2766b043-75d4-5f95-99a7-22000984c66e",
+          "phase": "util",
+          "keys": [
+            "nexus"
+          ],
+          "gear": {
+            "id": "7e79b603-846b-54fe-872f-5b8832f7aff3",
+            "kind": "named_gearset",
+            "name": "nexus",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1640
+        },
+        {
+          "id": "34a72bae-90bf-598b-a615-9734ba702bce",
+          "phase": "util",
+          "keys": [
+            "speed"
+          ],
+          "gear": {
+            "id": "caa1d915-c334-5d1e-a19f-9337953c6534",
+            "kind": "named_gearset",
+            "name": "speed",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1640
+        }
+      ]
+    },
+    "modes": [
+      {
+        "name": "lockweapons",
+        "description": "Lock weapons",
+        "kind": "cycle",
+        "values": [
+          "off",
+          "on"
+        ],
+        "initial_value": "off",
+        "shortcut": null,
+        "gearset_mappings": {}
+      }
+    ],
+    "gearsets": [
+      {
+        "name": "weapons",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "2a7bdfbb-096d-5108-9a25-50a98449b489",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "idle",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "04e6907d-e056-5a15-986a-afa61aaeabee",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "idle_refresh",
+        "description": "Extra refresh once MP is under 80%.",
+        "tags": [],
+        "gear": {
+          "id": "6b4f0fda-efc2-5b6c-9e57-1e7b3b3d98fd",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "engaged",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "59186a01-ea80-5766-84ce-cf15a7f0da0e",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "fa06a577-fb03-58c1-a3dd-8575a676963f",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast_curaga",
+        "description": "Laid over fast cast for Curaga.",
+        "tags": [],
+        "gear": {
+          "id": "e1cf879d-6e1d-5c6b-a1e7-23116ea3524d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "cure",
+        "description": "Cure potency.",
+        "tags": [],
+        "gear": {
+          "id": "edf0b550-5834-5c81-b966-4d1fe3368168",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "curaga",
+        "description": "Laid over the cure set for Curaga.",
+        "tags": [],
+        "gear": {
+          "id": "4e330433-8969-5023-96ce-f842fba24510",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "obi",
+        "description": "Light obi: worn on Lightsday, in Light weather, or under Aurorastorm.",
+        "tags": [],
+        "gear": {
+          "id": "39930600-eb3b-58f1-a4ca-7f487032efe4",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "sird",
+        "description": "Spell interruption down, only while engaged.",
+        "tags": [],
+        "gear": {
+          "id": "c5ceae18-e14a-57cc-ac09-d74b087a91f1",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "healing",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "545346d8-0130-523c-a103-cde8b04863f7",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "enhancing",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "7019b743-fa46-560c-8696-6cfd8b7a08cf",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "enfeebling",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "dcb5c6ff-6928-5cbd-a662-bfed376a2164",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "divine",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "f0860a02-0728-57f8-a95e-0a5b01a94ab9",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "cursna",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "fea59d36-6a26-5a3c-abf7-301b8acb6f16",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "stoneskin",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "ce4bf3d5-021a-51a3-8c6e-ddd6b894419b",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "devotion",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "a1a0152d-9c20-5bcb-bdaa-b16362f6199a",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "barspell",
+        "description": "One set for every barspell.",
+        "tags": [],
+        "gear": {
+          "id": "4e1fb0e8-469a-56e0-bd84-ff98da92544a",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapon_skill",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "2dfb4944-f808-5443-ab70-74fb00916f36",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "warp",
+        "description": "Warp ring and nothing else. gs c util warp",
+        "tags": [],
+        "gear": {
+          "id": "0a9945a5-b807-537a-8fa4-5583757c7bcb",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "nexus",
+        "description": "Nexus cape. gs c util nexus",
+        "tags": [],
+        "gear": {
+          "id": "d97e12f7-7e64-5332-8e1c-85fa39b82abd",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "speed",
+        "description": "Movement speed. gs c util speed",
+        "tags": [],
+        "gear": {
+          "id": "89d1621e-cd6b-59e9-93d3-a7a788d30e41",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ]
+  }
+}

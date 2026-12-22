@@ -1,0 +1,423 @@
+{
+  "format": "gearswaplab.project",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "project": {
+    "name": "Dark Knight starter",
+    "description": "Heavy damage that also casts: Drain, Aspir and Absorbs want dark magic gear rather than melee gear.",
+    "job": "DRK",
+    "tags": [
+      "starter"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "lua_file_name": null,
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "1ee73d18-2a53-5ffb-93cc-981614425bcb",
+          "phase": "weapon_set",
+          "keys": [],
+          "gear": {
+            "id": "f271bd1a-a9b9-5dd9-b815-791b4750075d",
+            "kind": "named_gearset",
+            "name": "weapons",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "6714565b-8ef8-5077-8a74-20dcc9318183",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "cbd8010d-653e-5710-b3de-06eec93b3e27",
+            "kind": "named_gearset",
+            "name": "dt",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 40
+        },
+        {
+          "id": "8ef9ea0f-132f-514b-901d-d2fb62ea950a",
+          "phase": "engaged",
+          "keys": [],
+          "gear": {
+            "id": "be606fde-f253-5981-8ba1-1da02411adb6",
+            "kind": "mode_switch",
+            "mode": "style",
+            "branches": [
+              {
+                "id": "db4c80ab-64ec-5c60-990c-20999ff31b6e",
+                "value": "dd",
+                "gear": {
+                  "id": "3b85e1d7-2822-5971-9e7a-c233c221cfda",
+                  "kind": "named_gearset",
+                  "name": "dd",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "daaf8274-dcd4-5c2a-97ae-190018c537bd",
+                "value": "acc",
+                "gear": {
+                  "id": "7dbec834-1d57-5ea4-9953-6669711418f5",
+                  "kind": "named_gearset",
+                  "name": "acc",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "16eec597-b993-5e95-b775-2c502c354e17",
+                "value": "dt",
+                "gear": {
+                  "id": "a705ef7b-633a-58f6-8f0e-1fe630f3c9a9",
+                  "kind": "named_gearset",
+                  "name": "dt",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "c6b34e2f-972b-5acf-a3a9-ceb5503a0f5e",
+          "phase": "fast_cast",
+          "keys": [],
+          "gear": {
+            "id": "ac2ada39-100a-5ad3-a936-d01eabd27663",
+            "kind": "named_gearset",
+            "name": "fast_cast",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 240
+        },
+        {
+          "id": "7ebc0726-6d87-5fde-ae85-6768dafcd6ae",
+          "phase": "midcast",
+          "keys": [
+            "Dark Magic"
+          ],
+          "gear": {
+            "id": "8504185b-2c0b-5672-b43d-1e18c76967e0",
+            "kind": "named_gearset",
+            "name": "dark",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "7d5c0161-c52e-5fde-9295-f84a9488f441",
+          "phase": "midcast",
+          "keys": [
+            "Drain",
+            "Drain II",
+            "Drain III",
+            "Aspir",
+            "Aspir II",
+            "Aspir III"
+          ],
+          "gear": {
+            "id": "394285da-f2e3-5a07-ae9a-c0f45eb0b81f",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "61e48220-9f5d-5554-846c-fbf1f4543287",
+                "kind": "named_gearset",
+                "name": "dark",
+                "scope": "project"
+              },
+              {
+                "id": "96877a3b-c389-5ad2-97cd-89f1993f5d60",
+                "kind": "named_gearset",
+                "name": "drain_aspir",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 560,
+          "y": 440
+        },
+        {
+          "id": "b4bd9cc7-17db-5621-9dae-23fae6a0f276",
+          "phase": "midcast",
+          "keys": [
+            "Absorb-STR",
+            "Absorb-DEX",
+            "Absorb-VIT",
+            "Absorb-AGI",
+            "Absorb-INT",
+            "Absorb-MND",
+            "Absorb-CHR",
+            "Absorb-ACC",
+            "Absorb-TP",
+            "Absorb-Attri"
+          ],
+          "gear": {
+            "id": "dbbcdd4c-488c-5254-b8d0-d25ef9da4105",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "b7a62ca5-e6d5-5fa2-ab5f-3bccf707d143",
+                "kind": "named_gearset",
+                "name": "dark",
+                "scope": "project"
+              },
+              {
+                "id": "ee0450d7-3209-5670-bce1-095608c4bc76",
+                "kind": "named_gearset",
+                "name": "absorb",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 40,
+          "y": 640
+        },
+        {
+          "id": "3032a044-2a59-54f1-870e-4f9d426cdaa3",
+          "phase": "midcast",
+          "keys": [
+            "Stun"
+          ],
+          "description": "Stun wants fast cast and magic accuracy above all else.",
+          "gear": {
+            "id": "65dbbae0-cdf0-5187-afca-212a24fe7f5f",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "86d1550f-895d-5c48-983c-15addb155017",
+                "kind": "named_gearset",
+                "name": "dark",
+                "scope": "project"
+              },
+              {
+                "id": "49cba89f-c2c8-579b-b43f-bbe11299517f",
+                "kind": "named_gearset",
+                "name": "stun",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 560,
+          "y": 640
+        },
+        {
+          "id": "5f2ae516-525d-51a9-9529-c1c281e51996",
+          "phase": "weapon_skill",
+          "keys": [],
+          "gear": {
+            "id": "a1b12d4a-f114-54c7-bd5e-e7dc94217920",
+            "kind": "named_gearset",
+            "name": "weapon_skill",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 840
+        },
+        {
+          "id": "4eb21631-8ff5-59f5-8d16-4dceb60a6488",
+          "phase": "util",
+          "keys": [
+            "warp"
+          ],
+          "gear": {
+            "id": "d39ee59b-a0fa-5e63-928e-30b608262cf2",
+            "kind": "named_gearset",
+            "name": "warp",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 840
+        },
+        {
+          "id": "138400f4-a664-561c-aa0b-b5c1f3ca211e",
+          "phase": "util",
+          "keys": [
+            "nexus"
+          ],
+          "gear": {
+            "id": "66eb61c5-2f90-54cf-b03d-994d47a194d2",
+            "kind": "named_gearset",
+            "name": "nexus",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1040
+        },
+        {
+          "id": "eac5aa7b-d124-5f70-b095-e1e6c0ce5349",
+          "phase": "util",
+          "keys": [
+            "speed"
+          ],
+          "gear": {
+            "id": "c47bd354-6969-55b7-becd-f7e936923f96",
+            "kind": "named_gearset",
+            "name": "speed",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1040
+        }
+      ]
+    },
+    "modes": [
+      {
+        "name": "style",
+        "description": "Playstyle",
+        "kind": "cycle",
+        "values": [
+          "dd",
+          "acc",
+          "dt"
+        ],
+        "initial_value": "dd",
+        "shortcut": null,
+        "gearset_mappings": {}
+      }
+    ],
+    "gearsets": [
+      {
+        "name": "weapons",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "f0ff262b-7340-5794-8b82-6ffe80563653",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dd",
+        "description": "Damage: the set you fight in most.",
+        "tags": [],
+        "gear": {
+          "id": "8f29a565-551a-5e41-aa10-5f63d60af171",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "acc",
+        "description": "Accuracy, for things that are hard to hit.",
+        "tags": [],
+        "gear": {
+          "id": "4e78cff6-4ba4-5ef3-ac19-24aa39c66822",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dt",
+        "description": "Damage taken down. Also worn while idle.",
+        "tags": [],
+        "gear": {
+          "id": "422687bb-9914-5fe2-8666-e1c115b5fcb0",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "e3861758-b56e-5155-9875-04b359d108a8",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "dark",
+        "description": "Magic accuracy and dark magic skill.",
+        "tags": [],
+        "gear": {
+          "id": "f155f7c5-b790-5682-9068-48064134753f",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "drain_aspir",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "3e2e6557-9f44-595f-ac4a-aa4e29683544",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "absorb",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "c0942f92-2ff4-51ab-8ab6-ce4230a46242",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "stun",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "5cc3144c-e24d-545a-be1f-ed675d89d849",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapon_skill",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "1ceb2bed-3264-599b-8278-3747b35a6e22",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "warp",
+        "description": "Warp ring and nothing else. gs c util warp",
+        "tags": [],
+        "gear": {
+          "id": "170cc488-b8e5-510d-9b04-1f650d73c42c",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "nexus",
+        "description": "Nexus cape. gs c util nexus",
+        "tags": [],
+        "gear": {
+          "id": "b6b613e8-2a2b-51ee-a870-ee6ffcae7b8f",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "speed",
+        "description": "Movement speed. gs c util speed",
+        "tags": [],
+        "gear": {
+          "id": "75636b36-9419-56f5-bd69-e12089fec8b6",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ]
+  }
+}

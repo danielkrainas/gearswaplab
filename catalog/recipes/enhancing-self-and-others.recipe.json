@@ -1,0 +1,110 @@
+{
+  "format": "gearswaplab.recipe",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "recipe": {
+    "name": "Enhancing: duration on yourself, potency on others",
+    "description": "One enhancing stack that tells buffs on you from buffs on someone else by target.",
+    "author": "Gearswap Lab",
+    "job": null,
+    "tags": [
+      "enhancing",
+      "mages"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "kind": "flow",
+    "gearsets": [
+      {
+        "name": "enhancing",
+        "description": "What every enhancing spell shares.",
+        "tags": [],
+        "gear": {
+          "id": "3876dc0d-bf7f-57af-843c-f3cbce368f10",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "enhancing_others",
+        "description": "Buffs on other people: potency.",
+        "tags": [],
+        "gear": {
+          "id": "5f0f0e24-6bb3-5453-9049-944be48b95f9",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "enhancing_self",
+        "description": "Buffs on yourself: duration.",
+        "tags": [],
+        "gear": {
+          "id": "51427c60-f091-5fa8-8fe8-e66ae27ef5ff",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ],
+    "modes": [],
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "c0afa48b-d0ff-53ee-8d9e-630f15828349",
+          "phase": "midcast",
+          "keys": [
+            "Enhancing Magic"
+          ],
+          "gear": {
+            "id": "65058253-5e01-5d0a-b743-328c9499fdd3",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "be9611e5-0c17-5811-ad55-00c91337cb42",
+                "kind": "named_gearset",
+                "name": "enhancing",
+                "scope": "project"
+              },
+              {
+                "id": "d5d5e85d-d52e-5171-8aa2-97d1355c5efa",
+                "kind": "when",
+                "predicate": {
+                  "id": "9a2e1481-b53c-561d-bcff-0ddf0136a593",
+                  "kind": "target_self",
+                  "value": false
+                },
+                "then": {
+                  "id": "4368953c-0685-5c2a-b12a-96fc4d62ca4a",
+                  "kind": "named_gearset",
+                  "name": "enhancing_others",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "6340c48a-b328-55f5-bc9a-a9855ca97541",
+                "kind": "when",
+                "predicate": {
+                  "id": "bf07d88e-5cd4-550b-83c3-ac763fbbf51f",
+                  "kind": "target_self",
+                  "value": true
+                },
+                "then": {
+                  "id": "36291f2b-3aa0-5573-afd3-cca4c965bccd",
+                  "kind": "named_gearset",
+                  "name": "enhancing_self",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 40,
+          "y": 40
+        }
+      ]
+    }
+  }
+}

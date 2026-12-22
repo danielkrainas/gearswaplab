@@ -1,0 +1,1012 @@
+{
+  "format": "gearswaplab.project",
+  "format_version": 1,
+  "exported_at": 1798243200,
+  "app_version": "0.1.0",
+  "project": {
+    "name": "Blue Mage starter",
+    "description": "Hundreds of spells, a handful of kinds: one set per kind, and adding a spell later is adding its name to a list.",
+    "job": "BLU",
+    "tags": [
+      "starter"
+    ],
+    "framework": {
+      "id": "snugswap",
+      "version": "1.0.0"
+    },
+    "lua_file_name": null,
+    "tree": {
+      "version": 1,
+      "registrations": [
+        {
+          "id": "55e7cac2-9089-556b-a531-835a47b2a717",
+          "phase": "weapon_set",
+          "keys": [],
+          "gear": {
+            "id": "8d65a146-287f-5ecc-8ed4-ba660ed25b6e",
+            "kind": "named_gearset",
+            "name": "weapons",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "426eb3d4-387f-587e-b66a-a9b7d477aaa7",
+          "phase": "idle",
+          "keys": [],
+          "gear": {
+            "id": "46aa71ce-f344-5bcf-b56d-ec8e4b6c0ac1",
+            "kind": "named_gearset",
+            "name": "idle",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 40
+        },
+        {
+          "id": "d668ee6c-3fed-504b-8fda-2e9c5db8d1ae",
+          "phase": "engaged",
+          "keys": [],
+          "gear": {
+            "id": "7e6c3bea-4c77-5b73-bfcb-8fd7c5b4f871",
+            "kind": "named_gearset",
+            "name": "engaged",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "79e8ac24-a736-504c-9d83-5da2f735c353",
+          "phase": "fast_cast",
+          "keys": [],
+          "gear": {
+            "id": "4a0612b3-7514-5f7f-9931-4a09d4f27b12",
+            "kind": "named_gearset",
+            "name": "fast_cast",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 240
+        },
+        {
+          "id": "7a6aa0eb-7ec8-5990-b1a9-5b2d44521ab0",
+          "phase": "fast_cast",
+          "keys": [
+            "Blue Magic"
+          ],
+          "gear": {
+            "id": "0f01d40e-b14b-5eff-bf01-7348bb93d928",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "069389af-cd74-57c5-900b-008059faa98b",
+                "kind": "named_gearset",
+                "name": "fast_cast",
+                "scope": "project"
+              },
+              {
+                "id": "bf1b85f0-961c-5422-a1fb-6b5722adb25f",
+                "kind": "named_gearset",
+                "name": "fast_cast_blue",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "8b257631-6abc-5e68-959c-d329bc9a3a5e",
+          "phase": "midcast",
+          "keys": [
+            "Blue Magic"
+          ],
+          "description": "What every blue magic spell shares.",
+          "gear": {
+            "id": "c0319b8b-cb5b-5b02-98a1-445a7e131cdf",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "ca51157c-c0a2-5126-ba96-b0cc74a4e70b",
+                "kind": "named_gearset",
+                "name": "blue_magic",
+                "scope": "project"
+              },
+              {
+                "id": "cfeceb9d-463e-5e47-ab04-f46b8772a192",
+                "kind": "when",
+                "predicate": {
+                  "id": "6ed9b820-928e-5759-8ffa-9429d346c78c",
+                  "kind": "buff",
+                  "value": "Diffusion"
+                },
+                "then": {
+                  "id": "001d40aa-e8bb-57a9-b232-d99cb10bba9c",
+                  "kind": "named_gearset",
+                  "name": "diffusion",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "74ca6815-c3c7-5661-a8df-934613bd8973",
+                "kind": "when",
+                "predicate": {
+                  "id": "a1ded877-2c7f-57b2-ab17-ecc8c5454e34",
+                  "kind": "buff",
+                  "value": "Efflux"
+                },
+                "then": {
+                  "id": "4b2a435b-3ce8-5def-9f31-129c175af433",
+                  "kind": "named_gearset",
+                  "name": "efflux",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "1eb228b8-b6f2-5ab8-829b-e297f307a64f",
+                "kind": "when",
+                "predicate": {
+                  "id": "2e225710-90e8-5031-88b9-06fa6fc8dcc0",
+                  "kind": "status",
+                  "value": "Engaged"
+                },
+                "then": {
+                  "id": "8bfe1c28-b757-5d7f-b8d2-ba4909c26048",
+                  "kind": "named_gearset",
+                  "name": "sird",
+                  "scope": "project"
+                }
+              }
+            ]
+          },
+          "x": 560,
+          "y": 440
+        },
+        {
+          "id": "dcd59205-a182-5dde-8931-803537398672",
+          "phase": "midcast",
+          "keys": [
+            "Vertical Cleave",
+            "Sinker Drill"
+          ],
+          "description": "Add more physical spells to this list.",
+          "gear": {
+            "id": "ef7485dd-9a9d-5ddc-86f8-5165ce4dbb68",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "5d565064-6a2e-50b7-9788-258b5720ac51",
+                "kind": "named_gearset",
+                "name": "blue_magic",
+                "scope": "project"
+              },
+              {
+                "id": "62c032d3-e925-55af-9aac-1b91f7a3f8dc",
+                "kind": "when",
+                "predicate": {
+                  "id": "ddf24fb1-b0cc-59a1-8097-0328ddff3f3a",
+                  "kind": "buff",
+                  "value": "Diffusion"
+                },
+                "then": {
+                  "id": "1b79fa5a-c9ef-53a3-b952-29c506244e19",
+                  "kind": "named_gearset",
+                  "name": "diffusion",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "ac4bcc08-5a99-56ec-a1ab-9262881855b4",
+                "kind": "when",
+                "predicate": {
+                  "id": "0733abe4-deab-534b-8f34-0ad62f468af9",
+                  "kind": "buff",
+                  "value": "Efflux"
+                },
+                "then": {
+                  "id": "0690cbcd-a94f-5738-b8fa-0b46f91d57dd",
+                  "kind": "named_gearset",
+                  "name": "efflux",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "4434828d-35f5-5162-9f01-8bf214b5cb65",
+                "kind": "when",
+                "predicate": {
+                  "id": "870d91af-6cd0-5853-850e-ea76308f6fef",
+                  "kind": "status",
+                  "value": "Engaged"
+                },
+                "then": {
+                  "id": "4d897cfc-e22f-503a-9333-5392864ca88b",
+                  "kind": "named_gearset",
+                  "name": "sird",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "e3742ca4-14fa-557c-a83b-884349aa8ab2",
+                "kind": "named_gearset",
+                "name": "physical",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 40,
+          "y": 640
+        },
+        {
+          "id": "665c10d2-f1ee-5d3f-bec7-f55b7b6ea3d8",
+          "phase": "midcast",
+          "keys": [
+            "Subduction",
+            "Leafstorm"
+          ],
+          "description": "Add more magical spells to this list.",
+          "gear": {
+            "id": "bc939122-cb16-5a7c-bab4-b8768e1ec9f7",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "2754d7c6-b7b3-5a45-815f-f9c0fcfcd76f",
+                "kind": "named_gearset",
+                "name": "blue_magic",
+                "scope": "project"
+              },
+              {
+                "id": "4eb0fb1d-bd12-5393-91c0-ac32212d390e",
+                "kind": "when",
+                "predicate": {
+                  "id": "f80e459c-cb97-512e-b60b-642fb91bcfa6",
+                  "kind": "buff",
+                  "value": "Diffusion"
+                },
+                "then": {
+                  "id": "00b5d922-2d03-5f17-a117-c7d2de8603a7",
+                  "kind": "named_gearset",
+                  "name": "diffusion",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "8e79bedc-9ee4-5064-b81b-1c1c36c73df1",
+                "kind": "when",
+                "predicate": {
+                  "id": "b742f4da-4c1a-574c-8aae-9eac63df8415",
+                  "kind": "buff",
+                  "value": "Efflux"
+                },
+                "then": {
+                  "id": "f62cf721-b8b0-5abf-8fda-e456a27e3b55",
+                  "kind": "named_gearset",
+                  "name": "efflux",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "36d7336c-5915-5c31-ac13-ed0861566654",
+                "kind": "when",
+                "predicate": {
+                  "id": "a963dfad-abe1-5dfd-b7d4-cf465a0f4a67",
+                  "kind": "status",
+                  "value": "Engaged"
+                },
+                "then": {
+                  "id": "f3f117c2-bd41-51f5-8cf3-fec95fe982b6",
+                  "kind": "named_gearset",
+                  "name": "sird",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "8014e288-314e-5238-909e-27fedd5664f3",
+                "kind": "named_gearset",
+                "name": "magical",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 560,
+          "y": 640
+        },
+        {
+          "id": "f9da500c-3043-543b-bccd-f0e49204fcab",
+          "phase": "midcast",
+          "keys": [
+            "Blank Gaze",
+            "Sheep Song"
+          ],
+          "description": "Add more magical acc spells to this list.",
+          "gear": {
+            "id": "b9b3288f-862c-5131-b970-1babb43cf325",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "f4bdb228-7005-566c-b8f8-e6a57bc87f64",
+                "kind": "named_gearset",
+                "name": "blue_magic",
+                "scope": "project"
+              },
+              {
+                "id": "66d2ec97-e603-5238-9aab-ac48606c2a55",
+                "kind": "when",
+                "predicate": {
+                  "id": "034e388e-7547-559e-8291-9ffcf615ab1f",
+                  "kind": "buff",
+                  "value": "Diffusion"
+                },
+                "then": {
+                  "id": "1745cb4f-0d25-5883-977b-bc0f878c97bd",
+                  "kind": "named_gearset",
+                  "name": "diffusion",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "3dda7a6d-7db0-5ec6-880a-e8442b7e5405",
+                "kind": "when",
+                "predicate": {
+                  "id": "3097bf83-5061-54bf-91a4-c7bf79d08e88",
+                  "kind": "buff",
+                  "value": "Efflux"
+                },
+                "then": {
+                  "id": "85544749-8232-5f3c-a51e-5603cbb0bc12",
+                  "kind": "named_gearset",
+                  "name": "efflux",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "5278d5f4-5a9c-5737-9325-2a0e247260fc",
+                "kind": "when",
+                "predicate": {
+                  "id": "4a6c1b83-629e-527b-bb6e-1e6222fd8ca7",
+                  "kind": "status",
+                  "value": "Engaged"
+                },
+                "then": {
+                  "id": "82beadf4-b828-5c1c-a65a-51657ce8f922",
+                  "kind": "named_gearset",
+                  "name": "sird",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "5eda9af6-c5a3-510c-8787-7314a7fe750c",
+                "kind": "named_gearset",
+                "name": "magical_acc",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 40,
+          "y": 840
+        },
+        {
+          "id": "f4c66e35-391f-59ce-a539-dd201198201c",
+          "phase": "midcast",
+          "keys": [
+            "Bad Breath"
+          ],
+          "description": "Add more breath spells to this list.",
+          "gear": {
+            "id": "737688e6-5b8c-59ee-a390-c2b8b86cb51a",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "ba626954-c783-5d6c-9dc3-c3aab172a0d6",
+                "kind": "named_gearset",
+                "name": "blue_magic",
+                "scope": "project"
+              },
+              {
+                "id": "b762f2a0-741a-539e-b6c0-a09545a5bc3c",
+                "kind": "when",
+                "predicate": {
+                  "id": "3bf9cc65-1d8a-5ea3-9410-4887ecac41e3",
+                  "kind": "buff",
+                  "value": "Diffusion"
+                },
+                "then": {
+                  "id": "e4b21ae5-208e-5c23-9a0a-283d2a5fd982",
+                  "kind": "named_gearset",
+                  "name": "diffusion",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "cc69665a-2bc1-5ddd-9a8b-5cdd40ec34cb",
+                "kind": "when",
+                "predicate": {
+                  "id": "8d2a1b69-775a-528c-96a9-1989298a0bda",
+                  "kind": "buff",
+                  "value": "Efflux"
+                },
+                "then": {
+                  "id": "c09db1ce-9841-5c53-946b-5cb1bc85fb89",
+                  "kind": "named_gearset",
+                  "name": "efflux",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "96e23111-eec7-5c46-acd9-c5b71ac9b4b2",
+                "kind": "when",
+                "predicate": {
+                  "id": "a7045656-c891-5212-8b81-c27651d52cbc",
+                  "kind": "status",
+                  "value": "Engaged"
+                },
+                "then": {
+                  "id": "42fe4b4a-48a2-5290-94cd-bfe5346ee77f",
+                  "kind": "named_gearset",
+                  "name": "sird",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "4759fea8-2fe8-5bdf-8e2f-17fb8b7d6723",
+                "kind": "named_gearset",
+                "name": "breath",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 560,
+          "y": 840
+        },
+        {
+          "id": "5f3ad29f-bafa-5301-977f-30b8b03faffa",
+          "phase": "midcast",
+          "keys": [
+            "Magic Fruit",
+            "Wild Carrot"
+          ],
+          "description": "Add more healing spells to this list.",
+          "gear": {
+            "id": "266c6a64-51a9-5c71-8359-aae1b846a812",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "47eda968-1ddc-59ae-9112-3e4b19e0e21c",
+                "kind": "named_gearset",
+                "name": "blue_magic",
+                "scope": "project"
+              },
+              {
+                "id": "d9673ada-c4cb-5d7b-a466-006adcf69abb",
+                "kind": "when",
+                "predicate": {
+                  "id": "11684317-6e83-530c-9859-ca33127d7710",
+                  "kind": "buff",
+                  "value": "Diffusion"
+                },
+                "then": {
+                  "id": "b1483cfa-31da-5b11-8059-55a43eefecba",
+                  "kind": "named_gearset",
+                  "name": "diffusion",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "9106241c-1261-5f08-bf8a-3a225bce4738",
+                "kind": "when",
+                "predicate": {
+                  "id": "80c5da1b-b325-5a07-9c20-45e19a50d742",
+                  "kind": "buff",
+                  "value": "Efflux"
+                },
+                "then": {
+                  "id": "b73dacaf-c93b-5c6d-92bd-329e05f4823a",
+                  "kind": "named_gearset",
+                  "name": "efflux",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "a01aca14-d3d9-5b0b-8bbd-b22b2de10009",
+                "kind": "when",
+                "predicate": {
+                  "id": "212b8a51-8dc6-565e-ac9a-1842672f27e3",
+                  "kind": "status",
+                  "value": "Engaged"
+                },
+                "then": {
+                  "id": "eee12bec-e8e0-5ad4-9088-95672ab1c783",
+                  "kind": "named_gearset",
+                  "name": "sird",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "f335ecf8-c398-5f61-9a4c-3927f8f6894e",
+                "kind": "named_gearset",
+                "name": "healing",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 40,
+          "y": 1040
+        },
+        {
+          "id": "f9adfc7b-fdb3-5a6f-b8c2-beaf87b598f5",
+          "phase": "midcast",
+          "keys": [
+            "Cocoon",
+            "Occultation"
+          ],
+          "description": "Add more buff spells to this list.",
+          "gear": {
+            "id": "13327a55-41f5-5eee-a7fa-2c882f6a4ad4",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "8c46ab87-80c9-5f6b-abc2-2a2ddc995f7c",
+                "kind": "named_gearset",
+                "name": "blue_magic",
+                "scope": "project"
+              },
+              {
+                "id": "9d96671c-e9bb-56f3-9cc9-c79a20de079a",
+                "kind": "when",
+                "predicate": {
+                  "id": "018f149d-ba93-5427-9a13-e4de4dec98e4",
+                  "kind": "buff",
+                  "value": "Diffusion"
+                },
+                "then": {
+                  "id": "3836daa1-daa7-5d61-aaaa-29004124a73f",
+                  "kind": "named_gearset",
+                  "name": "diffusion",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "3fc2c9cb-b09e-5413-826d-1128bcd04db5",
+                "kind": "when",
+                "predicate": {
+                  "id": "428b5ad8-b1aa-5797-b1e2-eee538aaaa98",
+                  "kind": "buff",
+                  "value": "Efflux"
+                },
+                "then": {
+                  "id": "062af406-06f2-52b2-964b-d6496599f325",
+                  "kind": "named_gearset",
+                  "name": "efflux",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "4711d2eb-6c6f-53e8-bebd-df2f114e94bb",
+                "kind": "when",
+                "predicate": {
+                  "id": "cc03ee0c-997d-5a91-a9da-31f858986748",
+                  "kind": "status",
+                  "value": "Engaged"
+                },
+                "then": {
+                  "id": "b7fc9664-fc11-5f59-9e91-c953e0e545cf",
+                  "kind": "named_gearset",
+                  "name": "sird",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "b1e6edb7-f723-57a1-8693-e93f31ea396c",
+                "kind": "named_gearset",
+                "name": "buff",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 560,
+          "y": 1040
+        },
+        {
+          "id": "63b8e8ef-60c2-5994-818b-18ab52a1d656",
+          "phase": "midcast",
+          "keys": [
+            "Head Butt"
+          ],
+          "description": "Add more stun spells to this list.",
+          "gear": {
+            "id": "5fa5322e-fa56-59d4-882e-5baa51604ef7",
+            "kind": "combine",
+            "items": [
+              {
+                "id": "b547bdbc-0fc2-586a-aff9-d010b9e3c231",
+                "kind": "named_gearset",
+                "name": "blue_magic",
+                "scope": "project"
+              },
+              {
+                "id": "d46b5d80-afea-5935-b60a-66cb5a61a001",
+                "kind": "when",
+                "predicate": {
+                  "id": "0db7be17-cddc-5981-bfd5-6b7d2734c9ba",
+                  "kind": "buff",
+                  "value": "Diffusion"
+                },
+                "then": {
+                  "id": "6cdc0bde-e2bd-5b48-b313-cb794790cd11",
+                  "kind": "named_gearset",
+                  "name": "diffusion",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "588c702e-5ac6-5ed9-94ae-f9d081c18616",
+                "kind": "when",
+                "predicate": {
+                  "id": "3999e58a-33f0-5598-b108-2227a722333e",
+                  "kind": "buff",
+                  "value": "Efflux"
+                },
+                "then": {
+                  "id": "e3abb041-61df-5be6-8e17-ab9baee5635a",
+                  "kind": "named_gearset",
+                  "name": "efflux",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "950c1e71-edb7-51fa-9753-36961e027066",
+                "kind": "when",
+                "predicate": {
+                  "id": "612976e5-2554-5495-a5c1-71715b28d360",
+                  "kind": "status",
+                  "value": "Engaged"
+                },
+                "then": {
+                  "id": "0b496773-c616-5299-902a-498573cbc0a7",
+                  "kind": "named_gearset",
+                  "name": "sird",
+                  "scope": "project"
+                }
+              },
+              {
+                "id": "9be59d4f-ea54-5ec6-90b7-bdb65a162afe",
+                "kind": "named_gearset",
+                "name": "stun",
+                "scope": "project"
+              }
+            ]
+          },
+          "x": 40,
+          "y": 1240
+        },
+        {
+          "id": "338bfac2-ad9d-52ac-8fd7-5dc6ae2301d7",
+          "phase": "midcast",
+          "keys": [
+            "AllCure"
+          ],
+          "gear": {
+            "id": "e7d11ec2-7d23-5b05-9e34-954266df6c8d",
+            "kind": "named_gearset",
+            "name": "cure",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1240
+        },
+        {
+          "id": "15160a27-86e6-55e2-acee-5d6837e3dca6",
+          "phase": "weapon_skill",
+          "keys": [],
+          "gear": {
+            "id": "a7ca2117-11ce-5ca1-88fe-e395435e49ae",
+            "kind": "named_gearset",
+            "name": "weapon_skill",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1440
+        },
+        {
+          "id": "394ff635-2633-5e60-92db-793df554aea0",
+          "phase": "util",
+          "keys": [
+            "learning"
+          ],
+          "description": "Maximum blue magic skill, for learning spells. gs c util learning",
+          "gear": {
+            "id": "82d32113-4498-58b2-bae3-65cceb08dcfc",
+            "kind": "named_gearset",
+            "name": "learning",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1440
+        },
+        {
+          "id": "4a1e899e-0ff1-5154-9148-b801b5d23237",
+          "phase": "util",
+          "keys": [
+            "warp"
+          ],
+          "gear": {
+            "id": "f6164e45-7249-56d4-ad5b-1b960571967c",
+            "kind": "named_gearset",
+            "name": "warp",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1640
+        },
+        {
+          "id": "e50e3e20-efd1-52e8-b338-5774bf3b32ed",
+          "phase": "util",
+          "keys": [
+            "nexus"
+          ],
+          "gear": {
+            "id": "f49165fb-ff6c-50ff-a3dc-2b7f58b247fe",
+            "kind": "named_gearset",
+            "name": "nexus",
+            "scope": "project"
+          },
+          "x": 560,
+          "y": 1640
+        },
+        {
+          "id": "05b3c197-f15a-5591-8b1c-d416fc5b4e7f",
+          "phase": "util",
+          "keys": [
+            "speed"
+          ],
+          "gear": {
+            "id": "fc5eb427-aa3d-568d-aeeb-36d1f04ed185",
+            "kind": "named_gearset",
+            "name": "speed",
+            "scope": "project"
+          },
+          "x": 40,
+          "y": 1840
+        }
+      ]
+    },
+    "modes": [
+      {
+        "name": "style",
+        "description": "Playstyle",
+        "kind": "cycle",
+        "values": [
+          "dd",
+          "magic",
+          "tank"
+        ],
+        "initial_value": "dd",
+        "shortcut": null,
+        "gearset_mappings": {}
+      }
+    ],
+    "gearsets": [
+      {
+        "name": "weapons",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "e03a9f64-5929-523e-ab34-1892cf512174",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "idle",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "50308052-99aa-5b2d-912f-754a8b4cccb3",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "engaged",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "aed8c021-c820-5dba-a1c7-c1f1d5dc007e",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "cc44e4c4-64c5-5961-842e-bb50a4f7daf6",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "fast_cast_blue",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "f10ba4d5-2d0f-5821-b8b8-3fba4291251b",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "blue_magic",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "bd390ae0-8054-5814-9d02-dcd5324b5638",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "diffusion",
+        "description": "Worn only while Diffusion is up.",
+        "tags": [],
+        "gear": {
+          "id": "44089874-7817-587b-96d9-367619fecf1b",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "efflux",
+        "description": "Worn only while Efflux is up.",
+        "tags": [],
+        "gear": {
+          "id": "49347aba-5111-5a36-8d2c-442979976d81",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "sird",
+        "description": "Spell interruption down, only while engaged.",
+        "tags": [],
+        "gear": {
+          "id": "12f2ebb0-1ace-53e7-9c3f-233f829a7e74",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "physical",
+        "description": "Physical spells: STR, attack and accuracy.",
+        "tags": [],
+        "gear": {
+          "id": "66aab24e-b62c-5b41-9a0c-bf8b9159ea97",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "magical",
+        "description": "Nukes: magic attack.",
+        "tags": [],
+        "gear": {
+          "id": "0d427b4c-5037-530b-96c7-e5764f5dfe12",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "magical_acc",
+        "description": "Debuffs: magic accuracy over damage.",
+        "tags": [],
+        "gear": {
+          "id": "76d33fe6-6062-5ad5-8ea3-8267af4119bb",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "breath",
+        "description": "Breath spells scale with HP.",
+        "tags": [],
+        "gear": {
+          "id": "906ec873-3636-5a44-89ab-76ffd8d176e9",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "healing",
+        "description": "Cure potency.",
+        "tags": [],
+        "gear": {
+          "id": "081117ec-1348-5d53-9471-5c8416c46376",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "buff",
+        "description": "Self buffs: blue magic skill.",
+        "tags": [],
+        "gear": {
+          "id": "930f33e0-5b21-55da-9782-b9d1e054fdea",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "stun",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "0be868a3-e531-5e72-a828-20d8fd9b4cb2",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "cure",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "83cef40f-0848-57d9-9b33-14ad11150f31",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "weapon_skill",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "163c516c-03db-5c1f-b31c-a02c40d6c1ac",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "learning",
+        "description": "",
+        "tags": [],
+        "gear": {
+          "id": "7e59b523-712b-50ce-bdf5-553c0d0ce666",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "warp",
+        "description": "Warp ring and nothing else. gs c util warp",
+        "tags": [],
+        "gear": {
+          "id": "6525da07-88af-5f1a-912f-19aa27305544",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "nexus",
+        "description": "Nexus cape. gs c util nexus",
+        "tags": [],
+        "gear": {
+          "id": "5e60050a-38c7-59e1-8328-139f1ec13b3e",
+          "kind": "gearset",
+          "slots": {}
+        }
+      },
+      {
+        "name": "speed",
+        "description": "Movement speed. gs c util speed",
+        "tags": [],
+        "gear": {
+          "id": "70bee645-f62a-5541-95d6-ece22025d40d",
+          "kind": "gearset",
+          "slots": {}
+        }
+      }
+    ]
+  }
+}
