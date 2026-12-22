@@ -1,4 +1,4 @@
-import type { CompositionTree, GearExpression, Predicate } from '~/lib/tree'
+import { phaseDescriptor, type CompositionTree, type GearExpression, type Predicate, type Registration } from '~/lib/tree'
 
 /**
  * Names that point at nothing.
@@ -206,4 +206,50 @@ export function renameUses<T>(document: T, kind: NameKind, from: string, to: str
     count++
   })
   return { document: copy, count }
+}
+
+/** Where each phase files its gear, as both frameworks keep it. */
+const PHASE_TABLES: Partial<Record<Registration['phase'], string[]>> = {
+  // Pre-midcast is precast and midcast both, so it collides with either.
+  pre_midcast: ['precast', 'midcast'],
+}
+
+/** What a phase calls an event with nothing in its box. */
+function keyLabel(phase: Registration['phase'], key: string): string {
+  const label = phaseDescriptor(phase)?.label ?? phase
+  return key === '' ? label : `${label} for ${key}`
+}
+
+/**
+ * Events that dress for something an earlier event already does: the same
+ * phase and the same name in its box (or both left blank). Both frameworks
+ * keep the first gear given for a key and pass over the rest, so the later
+ * one does nothing for that key — usually a recipe added twice, or an event
+ * copied and not changed. Said on the block, the same way a missing name is.
+ */
+export function findDuplicateEvents(tree: CompositionTree): BrokenReference[] {
+  const claimed = new Map<string, Registration['phase']>()
+  const found: BrokenReference[] = []
+  for (const registration of tree.registrations) {
+    const keys = registration.keys.map((key) => key.trim()).filter((key) => key !== '')
+    const tables = PHASE_TABLES[registration.phase] ?? [registration.phase]
+    const repeated: string[] = []
+    for (const key of keys.length ? keys : ['']) {
+      let taken = false
+      for (const table of tables) {
+        const slot = `${table}\u0000${key}`
+        if (claimed.has(slot)) taken = true
+        else claimed.set(slot, registration.phase)
+      }
+      if (taken) repeated.push(key)
+    }
+    if (repeated.length > 0) {
+      const what = repeated.map((key) => keyLabel(registration.phase, key)).join(', ')
+      found.push({
+        id: registration.id,
+        message: `An earlier event already dresses ${what}, and only the first one counts, so this one does nothing there. Remove one, or give them different names.`,
+      })
+    }
+  }
+  return found
 }

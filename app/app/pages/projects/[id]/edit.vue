@@ -13,9 +13,18 @@ import {
   type Project,
   type ProjectDocument,
 } from '~/lib/backend'
+import { gearToWorkspace, treeToWorkspace, workspaceToGear, workspaceToTree } from '~/lib/blockly/convert'
 import { generateLua } from '~/lib/codegen'
 import { snugswapOnlyCode } from '~/lib/codegen-common'
-import { countUses, findBrokenReferences, flowGear, renameUses, type KnownMode, type NameKind } from '~/lib/references'
+import {
+  countUses,
+  findBrokenReferences,
+  findDuplicateEvents,
+  flowGear,
+  renameUses,
+  type KnownMode,
+  type NameKind,
+} from '~/lib/references'
 import { speakShortcut } from '~/lib/shortcut'
 import { addBelow, type GearTarget, type RecipePiece, type RecipePlan } from '~/lib/recipe'
 import {
@@ -109,6 +118,16 @@ const draftFramework = computed(() => {
   return id && version ? { id, version } : (project.value?.framework ?? { id: 'snugswap', version: '1.0.0' })
 })
 
+/**
+ * The in-game command that moves a mode on to its next value. SnugSwap's
+ * `toggle` steps through a list as well as flipping on and off; Mote's only
+ * flips an on/off mode, and refuses a list, which it calls `cycle`.
+ */
+function modeCommand(mode: { name: string; kind: ModeKind }): string {
+  const verb = draftFramework.value.id === 'mote' && mode.kind !== 'boolean' ? 'cycle' : 'toggle'
+  return `//gs c ${verb} ${mode.name.trim() || 'Name'}`
+}
+
 /** Lua blocks that call SnugSwap, which a Mote file doesn't load. */
 const snugswapCode = computed(() => (draftFramework.value.id === 'mote' ? snugswapOnlyCode(tree.value) : 0))
 
@@ -123,34 +142,57 @@ const frameworkChoices = computed(() => {
 
 const generalTags = computed(() => splitList(general.value.tags))
 
-const generalProblems = computed(() => {
-  const problems: string[] = []
+/**
+ * What is wrong with File info, by the field it is about. Each is said under
+ * its own field rather than in a box above the form, which pushed every field
+ * down as it appeared, under the pointer of someone still typing.
+ */
+const generalFieldProblems = computed(() => {
   const name = general.value.name.trim()
+  const problems = { name: [] as string[], file: [] as string[], tags: [] as string[] }
 
   if (name === '') {
-    problems.push('A project needs a name.')
+    problems.name.push('A project needs a name.')
   }
   if (name.length > LIMITS.name) {
-    problems.push(`A name is at most ${LIMITS.name} characters.`)
+    problems.name.push(`A name is at most ${LIMITS.name} characters.`)
   }
   if (generalTags.value.length > LIMITS.tags) {
-    problems.push(`A project carries at most ${LIMITS.tags} tags.`)
+    problems.tags.push(`A project carries at most ${LIMITS.tags} tags.`)
   }
   if (generalTags.value.some((tag) => tag.length > LIMITS.tag)) {
-    problems.push(`A tag is at most ${LIMITS.tag} characters.`)
+    problems.tags.push(`A tag is at most ${LIMITS.tag} characters.`)
   }
   if (/[/\\:*?"<>|]/.test(general.value.luaFileName)) {
-    problems.push('A file name cannot contain / \\ : * ? " < > or |.')
+    problems.file.push('A file name cannot contain / \\ : * ? " < > or |.')
   }
   return problems
 })
 
+const generalProblems = computed(() => Object.values(generalFieldProblems.value).flat())
+
 /* ----------------------------------------------------------------- flow -- */
 
 const tree = ref<CompositionTree>(emptyTree())
+/**
+ * A flow or set as the canvas would write it, for telling whether anything
+ * changed. The canvas has its own form of the same document (key order, ids
+ * it derives for stacks), so reading it back after an edit that was then
+ * undone gave a different string for the same flow and left the tab marked
+ * unsaved. Both sides go through the canvas's form, so only a real change
+ * counts.
+ */
+function flowKey(document: CompositionTree): string {
+  return JSON.stringify(workspaceToTree(treeToWorkspace(document)))
+}
+
+function gearsetsKey(drafts: GearsetDraft[]): string {
+  return JSON.stringify(drafts.map((draft) => ({ ...draft, gear: workspaceToGear(gearToWorkspace(draft.gear)) })))
+}
+
 /** The tree as it was last known to be stored, for change detection. */
-const storedTree = ref(JSON.stringify(emptyTree()))
-const flowDirty = computed(() => JSON.stringify(tree.value) !== storedTree.value)
+const storedTree = ref(flowKey(emptyTree()))
+const flowDirty = computed(() => flowKey(tree.value) !== storedTree.value)
 
 /* ---------------------------------------------------------------- modes -- */
 
@@ -190,6 +232,29 @@ const editingMode = ref('')
 const editingModeIndex = computed(() => modes.value.findIndex((mode) => mode.localId === editingMode.value))
 const editingModeDraft = computed(() => modes.value[editingModeIndex.value])
 
+/**
+ * A value a mode lists more than once, if any. Case doesn't tell two apart,
+ * as it doesn't in game, and saving refuses one listed twice.
+ */
+function repeatedValue(values: string): string | undefined {
+  const seen = new Set<string>()
+  for (const value of splitList(values)) {
+    if (seen.has(value.toLowerCase())) return value
+    seen.add(value.toLowerCase())
+  }
+  return undefined
+}
+
+/**
+ * Gear a mode maps one of its values to that no gear set is called. Not a
+ * reason to refuse a save, since a set is often named before it is made, but
+ * the mode wears nothing for that value until there is one.
+ */
+function missingMappings(mode: ModeDraft): string[] {
+  const known = new Set(gearsetNames.value.map((name) => name.toLowerCase()))
+  return Object.values(mappingsFor(mode)).filter((set) => !known.has(set.toLowerCase()))
+}
+
 const modeProblems = computed(() => {
   const problems: string[] = []
   const seen = new Set<string>()
@@ -213,6 +278,10 @@ const modeProblems = computed(() => {
 
     if (mode.kind === 'cycle' && splitList(mode.values).length === 0) {
       problems.push(`${name} cycles through nothing. Give it some values.`)
+    }
+    const repeated = mode.kind === 'cycle' ? repeatedValue(mode.values) : undefined
+    if (repeated) {
+      problems.push(`${name} lists ${repeated} more than once.`)
     }
 
     // A key binds to one command; a second mode claiming it would take the
@@ -256,6 +325,8 @@ const editingModeIssue = computed(() => {
     return `Another mode is already called ${name}.`
   }
   if (draft.kind === 'cycle' && splitList(draft.values).length === 0) return 'List at least one choice.'
+  const repeated = draft.kind === 'cycle' ? repeatedValue(draft.values) : undefined
+  if (repeated) return `List each choice once: ${repeated} is there more than once.`
   return ''
 })
 
@@ -322,7 +393,9 @@ function discardModeEdits() {
 
 /** What a mode can start at, and can wear gear for: its values, or true/false. */
 function startingValues(mode: ModeDraft): string[] {
-  return mode.kind === 'boolean' ? BOOLEAN_VALUES : splitList(mode.values)
+  // Each once: a value typed twice is one value (and is pointed out), not two
+  // rows for the same gear.
+  return mode.kind === 'boolean' ? BOOLEAN_VALUES : [...new Set(splitList(mode.values))]
 }
 
 /**
@@ -476,7 +549,7 @@ function withBaseSlots(gear: GearExpression | undefined, slots: SlotMap): GearEx
 
 const gearsets = ref<GearsetDraft[]>([])
 const storedGearsets = ref('[]')
-const gearsetsDirty = computed(() => JSON.stringify(gearsets.value) !== storedGearsets.value)
+const gearsetsDirty = computed(() => gearsetsKey(gearsets.value) !== storedGearsets.value)
 
 const gearsetFilter = ref('')
 const visibleGearsets = computed(() => {
@@ -512,6 +585,10 @@ const canvasNames = computed(() => ({ gearsets: gearsetNames.value, modes: known
  * counted on the tab.
  */
 const flowIssues = computed(() => findBrokenReferences(flowGear(tree.value), gearsetNames.value, knownModes.value))
+/** Events that repeat an earlier one's phase and names, so do nothing there. */
+const duplicateEvents = computed(() => findDuplicateEvents(tree.value))
+/** Everything the flow canvas marks with a warning sign. */
+const flowWarnings = computed(() => [...flowIssues.value, ...duplicateEvents.value])
 const gearsetIssues = computed(() =>
   findBrokenReferences(
     gearsets.value.map((gearset) => gearset.gear),
@@ -603,7 +680,21 @@ function editGearset(localId: string) {
   editingGearset.value = localId
 }
 
+const gearsetSlotEditor = ref<{ commit(): boolean } | null>(null)
+
+/** To the canvas, taking a table pasted on the slot list's Lua tab along. */
+function showGearsetCanvas() {
+  if (!gearsetSlotEditor.value || gearsetSlotEditor.value.commit()) {
+    gearsetTab.value = 'gear'
+  }
+}
+
 function keepGearsetEdits() {
+  // A table pasted on the slot editor's Lua tab is part of the edit too.
+  if (gearsetSlotEditor.value && !gearsetSlotEditor.value.commit()) {
+    gearsetTab.value = 'slots'
+    return
+  }
   if (editingGearsetIssue.value) {
     gearsetTouched.value = true
     return
@@ -755,11 +846,11 @@ function adopt(doc: ProjectDocument) {
   general.value = generalDraftFrom(doc.project)
   storedGeneral.value = JSON.stringify(general.value)
   tree.value = normalizeTree(doc.project.tree)
-  storedTree.value = JSON.stringify(tree.value)
+  storedTree.value = flowKey(tree.value)
   modes.value = modeDraftsFrom(doc.modes)
   storedModes.value = JSON.stringify(modes.value)
   gearsets.value = gearsetDraftsFrom(doc.gearsets)
-  storedGearsets.value = JSON.stringify(gearsets.value)
+  storedGearsets.value = gearsetsKey(gearsets.value)
 }
 
 async function load() {
@@ -793,8 +884,8 @@ const dirtyTabs = computed<Record<Tab, boolean>>(() => ({
 
 const warningsByTab = computed<Record<Tab, number>>(() => ({
   general: 0,
-  flow: flowIssues.value.length,
-  modes: 0,
+  flow: flowWarnings.value.length,
+  modes: modes.value.reduce((count, mode) => count + missingMappings(mode).length, 0),
   gearsets: gearsetIssues.value.length,
 }))
 
@@ -928,9 +1019,11 @@ async function save(): Promise<boolean> {
     savedAt.value = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     app.refreshProjects()
     const version = doc.project.version
-    app.toast(`Saved as version ${version}.`, 'success', 12000, {
+    // Named, since the toast and the note it offers can outlast this page.
+    const projectName = doc.project.name
+    app.toast(`Saved ${projectName} as version ${version}.`, 'success', 12000, {
       label: 'Add a note',
-      run: () => (app.noting = { projectId: doc.project.id, version }),
+      run: () => (app.noting = { projectId: doc.project.id, projectName, version }),
     })
     return true
   } catch (error) {
@@ -1154,7 +1247,10 @@ const preview = computed(() => {
 
 function onKeydown(event: KeyboardEvent) {
   const mod = event.ctrlKey || event.metaKey
-  if (!mod) {
+  // A dialog open over the page has the keyboard: saving or switching tabs
+  // from under it would save an edit that may yet be cancelled, or move the
+  // page out from behind it.
+  if (!mod || document.querySelector('.modal.is-active')) {
     return
   }
   const key = event.key.toLowerCase()
@@ -1274,7 +1370,7 @@ onUnmounted(() => {
             <span
               v-else-if="warningsByTab[entry.value]"
               class="segmented-badge is-warning"
-              :title="`${warningsByTab[entry.value]} ${warningsByTab[entry.value] === 1 ? 'block names' : 'blocks name'} something that doesn't exist`"
+              :title="`${warningsByTab[entry.value]} ${warningsByTab[entry.value] === 1 ? 'warning' : 'warnings'}: look for the warning signs`"
             >
               {{ warningsByTab[entry.value] }}
             </span>
@@ -1321,11 +1417,18 @@ onUnmounted(() => {
       <!-- ------------------------------------------------------ flow -- -->
       <div v-show="tab === 'flow'" class="editor-pane is-flow">
         <div class="flow-toolbar">
-          <p v-if="flowIssues.length" class="is-size-7 has-text-warning-dark">
+          <p v-if="flowWarnings.length" class="is-size-7 has-text-warning-dark">
             <AppIcon name="warning" :size="13" />
-            {{ flowIssues.length }} {{ flowIssues.length === 1 ? 'block names' : 'blocks name' }} a set, mode
-            or choice that doesn't exist, so {{ flowIssues.length === 1 ? 'it' : 'they' }} would do nothing in
-            game. Look for the warning sign on the block.
+            <template v-if="flowIssues.length">
+              {{ flowIssues.length }} {{ flowIssues.length === 1 ? 'block names' : 'blocks name' }} a set, mode
+              or choice that doesn't exist, so {{ flowIssues.length === 1 ? 'it' : 'they' }} would do nothing in
+              game.
+            </template>
+            <template v-if="duplicateEvents.length">
+              {{ duplicateEvents.length }} {{ duplicateEvents.length === 1 ? 'event repeats' : 'events repeat' }}
+              an earlier one, and only the first counts.
+            </template>
+            Look for the warning sign on the block.
           </p>
           <p v-else class="is-size-7 has-text-grey">
             Drag an event from <strong>When (events)</strong>, then put gear in its "wear" slot.
@@ -1355,7 +1458,7 @@ onUnmounted(() => {
               :model-value="tree"
               recipes
               :names="canvasNames"
-              :issues="flowIssues"
+              :issues="flowWarnings"
               @update:model-value="tree = $event as CompositionTree"
               @recipe="savingPiece = $event"
             />
@@ -1516,7 +1619,7 @@ onUnmounted(() => {
                 <a @click.prevent="gearsetTab = 'slots'">Slots</a>
               </li>
               <li :class="{ 'is-active': gearsetTab === 'gear' }">
-                <a @click.prevent="gearsetTab = 'gear'">Conditions and overlays</a>
+                <a @click.prevent="showGearsetCanvas">Conditions and overlays</a>
               </li>
             </ul>
           </div>
@@ -1524,6 +1627,7 @@ onUnmounted(() => {
           <div v-show="gearsetTab === 'slots'">
             <GearSlotEditor
               v-if="editingBaseSlots !== null"
+              ref="gearsetSlotEditor"
               :model-value="editingBaseSlots"
               @update:model-value="setEditingBaseSlots($event)"
             />
@@ -1585,7 +1689,10 @@ onUnmounted(() => {
                   <template v-if="mode.kind === 'boolean'">on / off</template>
                   <template v-else>{{ splitList(mode.values).join(', ') || 'no choices' }}</template>
                   <template v-if="mode.initialValue"> · starts at {{ mode.initialValue }}</template>
-                  <template v-if="mode.name.trim()"> · in game: <code>//gs c toggle {{ mode.name.trim() }}</code></template>
+                  <template v-if="mode.name.trim()"> · in game: <code>{{ modeCommand(mode) }}</code></template>
+                  <template v-if="missingMappings(mode).length">
+                    · <span class="has-text-warning-dark">wears {{ missingMappings(mode).join(', ') }}, which no gear set is called</span>
+                  </template>
                   <template v-if="usesByName.mode.get(mode.localId)">
                     · used by {{ usesByName.mode.get(mode.localId) }} {{ usesByName.mode.get(mode.localId) === 1 ? 'block' : 'blocks' }}
                   </template>
@@ -1713,7 +1820,7 @@ onUnmounted(() => {
                 />
                 <p class="help">
                   Optional. In game it switches to the next choice, as
-                  <code>//gs c toggle {{ editingModeDraft.name.trim() || 'Name' }}</code> does.
+                  <code>{{ modeCommand(editingModeDraft) }}</code> does.
                 </p>
               </div>
             </div>
@@ -1721,22 +1828,32 @@ onUnmounted(() => {
 
           <div class="field">
             <label class="label is-small">Gear per value</label>
-            <div v-for="value in startingValues(editingModeDraft)" :key="value" class="field has-addons mb-1">
-              <p class="control">
-                <span class="button is-small is-static gear-slot-label">{{ value }}</span>
+            <template v-for="value in startingValues(editingModeDraft)" :key="value">
+              <div class="field has-addons mb-1">
+                <p class="control">
+                  <span class="button is-small is-static gear-slot-label is-value" :title="value">{{ value }}</span>
+                </p>
+                <p class="control is-expanded">
+                  <input
+                    class="input is-small"
+                    :class="{ 'is-warning': missingMappings(editingModeDraft).includes(editingModeDraft.gearsetMappings[value]?.trim() ?? '') }"
+                    type="text"
+                    list="known-gearsets"
+                    placeholder="Gear set name, e.g. idle_dt"
+                    :aria-label="`Gear for ${value}`"
+                    :value="editingModeDraft.gearsetMappings[value] ?? ''"
+                    @input="setModeMapping(editingModeIndex, value, ($event.target as HTMLInputElement).value)"
+                  >
+                </p>
+              </div>
+              <p
+                v-if="missingMappings(editingModeDraft).includes(editingModeDraft.gearsetMappings[value]?.trim() ?? '')"
+                class="help is-warning mt-0 mb-2"
+              >
+                No gear set is called {{ editingModeDraft.gearsetMappings[value]?.trim() }} yet, so {{ value }} wears
+                nothing until there is one.
               </p>
-              <p class="control is-expanded">
-                <input
-                  class="input is-small"
-                  type="text"
-                  list="known-gearsets"
-                  placeholder="Gear set name, e.g. idle_dt"
-                  :aria-label="`Gear for ${value}`"
-                  :value="editingModeDraft.gearsetMappings[value] ?? ''"
-                  @input="setModeMapping(editingModeIndex, value, ($event.target as HTMLInputElement).value)"
-                >
-              </p>
-            </div>
+            </template>
             <p class="help">
               Optional. A mode that carries its own gear can be switched on without repeating the
               mapping at every block that reads it.
@@ -1769,15 +1886,19 @@ onUnmounted(() => {
         <div class="pane-inner is-narrow">
           <h2 class="title is-5 mb-4">File info</h2>
 
-          <div v-if="generalProblems.length" class="notification is-danger is-light">
-            <p v-for="problem in generalProblems" :key="problem">{{ problem }}</p>
-          </div>
-
           <div class="field">
             <label class="label is-small" for="project-name">Name</label>
             <div class="control">
-              <input id="project-name" v-model="general.name" class="input" type="text" :maxlength="LIMITS.name">
+              <input
+                id="project-name"
+                v-model="general.name"
+                class="input"
+                :class="{ 'is-danger': generalFieldProblems.name.length }"
+                type="text"
+                :maxlength="LIMITS.name"
+              >
             </div>
+            <p v-for="problem in generalFieldProblems.name" :key="problem" class="help is-danger">{{ problem }}</p>
           </div>
 
           <div class="field">
@@ -1821,11 +1942,13 @@ onUnmounted(() => {
                     id="project-file"
                     v-model="general.luaFileName"
                     class="input"
+                    :class="{ 'is-danger': generalFieldProblems.file.length }"
                     type="text"
                     :maxlength="LIMITS.fileName"
                     placeholder="e.g. Snugglez_WHM.lua"
                   >
                 </div>
+                <p v-for="problem in generalFieldProblems.file" :key="problem" class="help is-danger">{{ problem }}</p>
                 <p class="help">
                   GearSwap loads <code>{{ general.job.trim().toUpperCase() || 'JOB' }}.lua</code> or
                   <code>YourName_{{ general.job.trim().toUpperCase() || 'JOB' }}.lua</code> by itself.
@@ -1846,6 +1969,7 @@ onUnmounted(() => {
                 placeholder="endgame, cure, low buffer"
               >
             </div>
+            <p v-for="problem in generalFieldProblems.tags" :key="problem" class="help is-danger">{{ problem }}</p>
             <p class="help">For finding it again. Separated by commas; up to {{ LIMITS.tags }}.</p>
             <div v-if="generalTags.length" class="tags mt-2">
               <span v-for="tag in generalTags" :key="tag" class="tag is-light">{{ tag }}</span>
@@ -1893,6 +2017,8 @@ onUnmounted(() => {
         :file-name="general.luaFileName"
         :job="general.job"
         :framework="draftFramework"
+        :name="general.name"
+        :description="general.description"
         @exported="exported"
         @close="exporting = false"
         @gearsets="exporting = false; tab = 'gearsets'"

@@ -28,6 +28,9 @@ const props = defineProps<{
   job?: string
   /** The framework the page holds, when it has an unsaved choice. */
   framework?: { id: string; version: string }
+  /** The name and description the page holds, when it has unsaved ones. */
+  name?: string
+  description?: string
 }>()
 
 const emit = defineEmits<{
@@ -53,10 +56,24 @@ const frameworkName = computed(
 
 const job = computed(() => (props.job ?? props.project.job ?? '').trim().toUpperCase())
 
+/** The project's name and description as the page holds them, saved or not. */
+const projectName = computed(() => props.name?.trim() || props.project.name)
+const description = computed(() =>
+  props.description !== undefined ? props.description.trim() : (props.project.description ?? '').trim(),
+)
+
+/** A mode to show Mote's command with, and the command that suits it. */
+const moteExample = computed(() => {
+  const mode = props.modes.find((entry) => entry.kind === 'cycle') ?? props.modes[0]
+  return mode
+    ? `//gs c ${mode.kind === 'boolean' ? 'toggle' : 'cycle'} ${mode.name}`
+    : '//gs c cycle OffenseMode'
+})
+
 const name = computed(() => {
   const chosen = props.fileName?.trim() || props.project.lua_file_name
   if (!chosen) {
-    return luaFileName({ ...props.project, description: undefined, job: job.value || undefined })
+    return luaFileName({ ...props.project, name: projectName.value, description: undefined, job: job.value || undefined })
   }
   // The Rust side adds the extension too; this is so the dialog says it.
   return chosen.toLowerCase().endsWith('.lua') ? chosen : `${chosen}.lua`
@@ -84,9 +101,9 @@ const emptySets = computed(() => props.gearsets.filter((set) => isEmptyGear(set.
 const lua = computed(() =>
   generateLua({
     project: {
-      name: props.project.name,
-      description: props.project.description ?? undefined,
-      job: props.project.job ?? undefined,
+      name: projectName.value,
+      description: description.value || undefined,
+      job: job.value || undefined,
       version: props.project.version,
       framework: framework.value,
     },
@@ -160,7 +177,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
-  <EditorDialog :title="`Export ${project.name}`" roomy confirm-label="Close" @done="emit('close')" @cancel="emit('close')">
+  <EditorDialog :title="`Export ${projectName}`" roomy confirm-label="Close" @done="emit('close')" @cancel="emit('close')">
     <div class="export-layout">
       <div class="export-code">
         <div class="export-code-bar">
@@ -180,7 +197,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         <SnugswapStatus v-if="!isMote" compact />
         <div v-else class="notification is-info is-light is-size-7 p-3 mb-3" role="status">
           Written for Mote's include, which comes with GearSwap: nothing else to install. Your modes
-          work with Mote's commands, such as <code>//gs c cycle {{ modes[0]?.name || 'OffenseMode' }}</code>.
+          work with Mote's commands, such as <code>{{ moteExample }}</code>.
         </div>
 
         <div v-if="snugswapCode" class="notification is-warning is-light is-size-7 p-3 mb-3" role="status">

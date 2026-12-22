@@ -13,6 +13,19 @@ const NAV = [
   { to: '/settings', label: 'Settings', icon: 'settings', match: (path: string) => path === '/settings' },
 ]
 
+/**
+ * A new screen starts at its top. The page scrolls inside the frame rather
+ * than the window, so the router's own scrolling never reaches it, and a
+ * screen opened from halfway down Settings used to open halfway down too.
+ */
+const main = ref<HTMLElement | null>(null)
+watch(
+  () => route.path,
+  () => {
+    if (main.value) main.value.scrollTop = 0
+  },
+)
+
 const currentProject = computed(() => {
   const match = route.path.match(/^\/projects\/([^/]+)/)
   return match ? match[1] : ''
@@ -63,7 +76,7 @@ const currentProject = computed(() => {
       </div>
     </aside>
 
-    <main class="shell-main">
+    <main ref="main" class="shell-main">
       <slot />
     </main>
   </div>

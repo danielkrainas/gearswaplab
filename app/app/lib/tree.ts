@@ -133,7 +133,7 @@ export const REGISTRATION_PHASES: PhaseDescriptor[] = [
     label: 'Fast Cast',
     keys: 'many',
     keyLabel: 'Spells or abilities',
-    help: 'Worn the moment you start casting, to cut casting time. Name spells in the box (e.g. Cure IV, AllCure, WhiteMagic), or leave it blank for every spell.',
+    help: 'Worn the moment you start casting magic, to cut casting time. Name spells in the box (e.g. Cure IV, AllCure, WhiteMagic), or leave it blank for every magic spell: white, black, blue magic and the like. Ninjutsu, songs and geomancy never reach fast cast; give them a Precast event of their own.',
   },
   {
     value: 'precast',

@@ -55,8 +55,13 @@ export function tokenizeLua(source: string): LuaToken[] {
   const tokens: LuaToken[] = []
   let i = 0
   let text = ''
+  // The last few characters of code before this point, with comments left
+  // out, so a name can tell what it follows (`.`, `{`, `function`) even when a
+  // comment sits between them, as in `body = {…}, -- note` then `neck = …`.
+  let tail = ''
 
   const push = (kind: LuaTokenKind, value: string) => {
+    tail = (tail + (kind === 'comment' ? ' ' : value)).slice(-32)
     if (kind === 'text') {
       text += value
       return
@@ -117,7 +122,7 @@ export function tokenizeLua(source: string): LuaToken[] {
     // Names: keywords, constants, known globals, calls and fields.
     if (/[A-Za-z_]/.test(ch)) {
       const name = /^[A-Za-z_][A-Za-z0-9_]*/.exec(source.slice(i))![0]
-      const before = source.slice(0, i).trimEnd()
+      const before = tail.trimEnd()
       const after = source.slice(i + name.length).trimStart()
       const afterDot = before.endsWith('.') && !before.endsWith('..')
       const afterColon = before.endsWith(':') && !before.endsWith('::')

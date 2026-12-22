@@ -1,8 +1,10 @@
 import {
   codeLines,
+  comment,
   codeSection,
   header,
   indentBlock,
+  inlineComment,
   INDENT,
   quote,
   slotTable,
@@ -168,7 +170,7 @@ function gearsetSection(gearsets: CodegenGearset[], names: LocalNames): string[]
   const lines = ['-- Gear sets the flow refers to by name.']
   for (const gearset of gearsets) {
     if (gearset.description) {
-      lines.push(`-- ${gearset.description}`)
+      lines.push(...comment(gearset.description))
     }
     // A plain set is a table; one with logic is the expression that says when
     // and what it lays over — the same expression the flow would have held,
@@ -194,7 +196,7 @@ function registrationSection(tree: CompositionTree, names: LocalNames): string[]
     // it below: on the canvas that is what attaching one there looks like.
     lines.push(...codeLines(registration.before))
     if (registration.description) {
-      lines.push(`-- ${registration.description}`)
+      lines.push(...comment(registration.description))
     }
     lines.push(...registrationLines(registration, names))
     lines.push(...codeLines(registration.after))
@@ -389,6 +391,24 @@ function predicateCall(predicate: Exclude<Predicate, PredicateGroup>): string {
 /* ------------------------------------------------------------------ names -- */
 
 /**
+ * Names a set's local can't take. Lua's own words can't be variable names at
+ * all, and the rest are names the generated file (or the Lua an author attaches
+ * to an event) calls inside `get_sets`: a set declared as `gearset` or
+ * `snugs` would hide the real one from every line after it. A set with one of
+ * these names is declared with `_set` on the end instead. Locals are always
+ * lower case, so only lower-case names need listing.
+ */
+const UNUSABLE_LOCALS = new Set([
+  ...'and break do else elseif end false for function goto if in local nil not or repeat return then true until while'.split(' '),
+  // What the generated file itself calls.
+  ...'snugs gearset gearset_from_mode when where include get_sets set_combine sets'.split(' '),
+  // SnugSwap's other globals, and what GearSwap and Lua give every file.
+  ...'get_set_from_path compare_with_op is_predicate is_gearset is_virtualset'.split(' '),
+  ...'player world pet buffactive state windower send_command add_to_chat equip cancel_spell'.split(' '),
+  ...'string table math os pairs ipairs type tostring tonumber print select next unpack require error assert setmetatable getmetatable rawget rawset'.split(' '),
+])
+
+/**
  * Gear set names as Lua locals.
  *
  * A set is named for people — "cure fast", "Idle (DT)" — and a local is named
@@ -422,7 +442,7 @@ class LocalNames {
         .replace(/^_+|_+$/g, '')
         .replace(/^(\d)/, 'set_$1') || 'set'
 
-    let candidate = base
+    let candidate = UNUSABLE_LOCALS.has(base) ? `${base}_set` : base
     for (let i = 2; this.taken.has(candidate); i++) {
       candidate = `${base}_${i}`
     }
@@ -449,7 +469,7 @@ class LocalNames {
 
     const key = trimmed.toLowerCase()
     const known = this.locals.get(key)
-    return known ?? `--[[ missing: ${trimmed} ]] {}`
+    return known ?? `${inlineComment(`missing: ${trimmed}`)} {}`
   }
 }
 

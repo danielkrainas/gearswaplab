@@ -34,7 +34,14 @@ export default defineNuxtConfig({
 
   // Nothing to prerender beyond the shell: every route is resolved in the
   // window.
-  nitro: { prerender: { routes: ['/'] } },
+  nitro: {
+    prerender: { routes: ['/'] },
+    // Blockly draws its zoom buttons and trashcan from a sprite sheet, which
+    // it would otherwise fetch from Blockly's own website; the window's
+    // content policy only allows the app's own files, so it is served here.
+    // (The folder is relative to Nuxt's server folder, beside this file.)
+    publicAssets: [{ dir: '../node_modules/blockly/media', baseURL: '/blockly-media', maxAge: 0 }],
+  },
 
   ignore: ['src-tauri/**'],
 

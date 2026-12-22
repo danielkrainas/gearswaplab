@@ -69,21 +69,50 @@ function clearAll() {
 }
 
 function showLua() {
+  if (tab.value === 'lua') {
+    return
+  }
   draft.value = formatLuaSlots(props.modelValue, GEAR_SLOTS)
   luaError.value = ''
   tab.value = 'lua'
 }
 
-function applyLua() {
+function applyLua(): boolean {
   try {
     // The pasted table is the whole set, so half-typed rows go with the old one.
     emit('update:modelValue', parseLuaSlots(draft.value))
     luaError.value = ''
     tab.value = 'visual'
+    return true
   } catch (error) {
     luaError.value = error instanceof Error ? error.message : 'Could not read that table'
+    return false
   }
 }
+
+/** Whether the Lua tab holds text that hasn't been handed over yet. */
+function luaPending(): boolean {
+  return tab.value === 'lua' && draft.value !== formatLuaSlots(props.modelValue, GEAR_SLOTS)
+}
+
+/** Back to the slot list, taking what was typed on the Lua tab with it. */
+function showSlots() {
+  if (!luaPending() || applyLua()) {
+    tab.value = 'visual'
+  }
+}
+
+/**
+ * Hands over a table still sitting on the Lua tab, for a dialog about to keep
+ * the set: someone who pasted an export and pressed Keep changes meant to keep
+ * it. False when it doesn't read as a table, with the reason shown, so the
+ * dialog can stay open rather than quietly keep the old gear.
+ */
+function commit(): boolean {
+  return !luaPending() || applyLua()
+}
+
+defineExpose({ commit })
 </script>
 
 <template>
@@ -91,7 +120,7 @@ function applyLua() {
     <div class="tabs is-small is-boxed mb-2">
       <ul>
         <li :class="{ 'is-active': tab === 'visual' }">
-          <a @click.prevent="tab = 'visual'">Slots</a>
+          <a @click.prevent="showSlots">Slots</a>
         </li>
         <li :class="{ 'is-active': tab === 'lua' }">
           <a @click.prevent="showLua">Lua table</a>
@@ -142,13 +171,7 @@ function applyLua() {
     <div v-else>
       <div class="field">
         <div class="control">
-          <textarea
-            v-model="draft"
-            class="textarea is-small is-family-code"
-            rows="10"
-            spellcheck="false"
-            aria-label="Gear as a Lua table"
-          />
+          <LuaInput v-model="draft" :rows="10" small label="Gear as a Lua table" />
         </div>
       </div>
 

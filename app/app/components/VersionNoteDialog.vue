@@ -2,7 +2,7 @@
 import { backend, errorMessage, LIMITS } from '~/lib/backend'
 
 /**
- * A note on a version that was just saved, offered by the "Saved as version
+ * A note on a version that was just saved, offered by the "Saved … as version
  * N" toast. It lives with the app rather than the editor, because the toast
  * can outlast the page that saved (Save and leave, for one).
  */
@@ -28,7 +28,7 @@ async function add() {
   try {
     await backend.setVersionNote(target.projectId, target.version, text.value.trim())
     app.historyChanged++
-    app.toast(`Noted on version ${target.version}.`)
+    app.toast(`Noted on ${target.projectName ? `${target.projectName}, ` : ''}version ${target.version}.`)
   } catch (error) {
     app.toast(errorMessage(error, 'Could not add the note'), 'danger')
   }
@@ -38,7 +38,7 @@ async function add() {
 <template>
   <EditorDialog
     v-if="app.noting"
-    :title="`A note on version ${app.noting.version}`"
+    :title="app.noting.projectName ? `A note on ${app.noting.projectName}, version ${app.noting.version}` : `A note on version ${app.noting.version}`"
     confirm-label="Add note"
     @done="add"
     @cancel="app.noting = null"

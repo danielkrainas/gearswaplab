@@ -103,10 +103,11 @@
         },
         {
           "id": "c5cca0ac-fdcf-5a0a-baf4-90c8d5c0ff11",
-          "phase": "fast_cast",
+          "phase": "precast",
           "keys": [
             "Ninjutsu"
           ],
+          "description": "Ninjutsu never reaches fast cast, so its casting gear goes on here.",
           "gear": {
             "id": "189ab7de-7e85-52da-8166-6a6617a52631",
             "kind": "named_gearset",

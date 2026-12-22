@@ -56,12 +56,12 @@ export function frameworkLabel(framework: { id: string; version: string }): stri
 }
 
 export function header(project: CodegenProject): string[] {
-  const lines = [`-- ${project.name}`]
+  const lines = comment(project.name)
   if (project.description) {
-    lines.push(`-- ${project.description}`)
+    lines.push(...comment(project.description))
   }
   if (project.job) {
-    lines.push(`-- Job: ${project.job}`)
+    lines.push(...comment(`Job: ${project.job}`))
   }
   lines.push('--')
   lines.push(
@@ -129,7 +129,34 @@ export function indentBlock(lua: string): string {
 }
 
 export function quote(value: string): string {
-  return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
+  return `"${value
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/\n/g, '\\n')
+    .replace(/\r/g, '\\r')}"`
+}
+
+/**
+ * Text of the author's as Lua comment lines, one `-- ` per line.
+ *
+ * A description is typed on one line in the editor, but an imported file or a
+ * recipe can carry several, and a second line written bare would be read as
+ * code and stop the file loading. Blank lines stay comments too, so the
+ * author's paragraphs survive.
+ */
+export function comment(text: string): string[] {
+  return text
+    .replace(/\s+$/, '')
+    .split(/\r\n|\r|\n/)
+    .map((line) => (line.trim() === '' ? '--' : `-- ${line.replace(/\s+$/, '')}`))
+}
+
+/**
+ * A name inside a `--[[ … ]]` comment in the middle of a line. A line break or
+ * a `]]` in it would end the comment early, so both are flattened.
+ */
+export function inlineComment(text: string): string {
+  return `--[[ ${text.replace(/\s+/g, ' ').replace(/\]\]/g, '] ]')} ]]`
 }
 
 /**

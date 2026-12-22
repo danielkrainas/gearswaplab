@@ -38,7 +38,7 @@ export const useAppStore = defineStore('app', {
     update: null as UpdateStatus | null,
     toasts: [] as Toast[],
     /** The saved version the note dialog is open for, if any. */
-    noting: null as { projectId: string; version: number } | null,
+    noting: null as { projectId: string; projectName?: string; version: number } | null,
     /** Bumped when a project's history changes outside its page, so it reloads. */
     historyChanged: 0,
     /** Set by the editor while it holds unsaved work, so leaving can ask. */

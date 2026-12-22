@@ -655,9 +655,13 @@ a.tag.is-light:hover {
   overflow: hidden;
 }
 
+/* The name takes whatever room the tabs and buttons leave, so it is only
+   shortened when there truly is no room for it, and the tabs, sized by what
+   is to their right rather than by the name, stay put whatever it is. */
 .editor-bar {
   flex: none;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 1.25rem;
   padding: 0.6rem 1.25rem;
@@ -670,7 +674,6 @@ a.tag.is-light:hover {
   align-items: center;
   gap: 0.6rem;
   min-width: 0;
-  max-width: 18rem;
 }
 
 .editor-bar .segmented {
@@ -738,6 +741,9 @@ a.tag.is-light:hover {
   color: var(--bulma-text-weak);
   white-space: nowrap;
   margin-right: 0.25rem;
+  /* Room for the longest thing it says, so the bar doesn't shift as it changes. */
+  min-width: 7.5rem;
+  text-align: right;
 }
 
 .editor-status.is-dirty {
@@ -1077,9 +1083,29 @@ a.tag.is-light:hover {
   padding-top: 1rem;
 }
 
+/* A long name in a dialog's title is cut short rather than pushing the close
+   button off the edge; the whole of it is in the tooltip. */
+.editor-dialog .modal-card-title {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .editor-dialog.is-roomy .modal-card-body {
   display: flex;
   flex-direction: column;
+}
+
+/* In a column, Bulma's tabs (overflow: hidden) would shrink to nothing rather
+   than let the body scroll: everything keeps its height, and the body scrolls. */
+.editor-dialog.is-roomy .modal-card-body > * {
+  flex-shrink: 0;
+}
+
+.editor-dialog.is-roomy .modal-card-body > .gearset-canvas {
+  flex-grow: 1;
 }
 
 .editor-dialog.is-roomy .modal-card-body > .export-layout {
@@ -1330,6 +1356,13 @@ a.tag.is-light:hover {
   flex-direction: column;
   gap: 0.5rem;
   max-width: 26rem;
+}
+
+/* With a dialog open the toasts go to the top, clear of its buttons. */
+html.is-clipped .toast-stack,
+body:has(.modal.is-active) .toast-stack {
+  top: 1.25rem;
+  bottom: auto;
 }
 
 .toast {
@@ -1650,4 +1683,57 @@ a.tag.is-light:hover {
 
 .lua-code .lua-operator {
   color: var(--lua-operator);
+}
+
+/*
+ * A Lua text area coloured as it is typed (LuaInput): the coloured layer sits
+ * exactly under a text area whose own text is transparent.
+ */
+.lua-input {
+  position: relative;
+  display: grid;
+}
+
+.lua-input-layer {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-style: solid;
+  border-color: transparent;
+  border-radius: var(--bulma-radius);
+  background: var(--bulma-scheme-main-bis);
+  color: var(--bulma-text-strong);
+  white-space: pre;
+  pointer-events: none;
+}
+
+.lua-input-layer code {
+  padding: 0;
+  font: inherit;
+  background: none;
+  color: inherit;
+  white-space: inherit;
+}
+
+.lua-input .lua-input-area {
+  position: relative;
+  max-height: none;
+  min-width: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--bulma-text-strong);
+  white-space: pre;
+  overflow: auto;
+  resize: vertical;
+}
+
+.lua-input .lua-input-area::placeholder {
+  color: var(--bulma-text-weak);
+}
+
+.lua-input .lua-input-area::selection {
+  background: hsl(var(--bulma-primary-h) var(--bulma-primary-s) 55% / 0.3);
+  color: transparent;
 }

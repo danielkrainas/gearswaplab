@@ -1,8 +1,10 @@
 import {
   codeLines,
+  comment,
   codeSection,
   header,
   indentBlock,
+  inlineComment,
   INDENT,
   quote,
   slotTable,
@@ -96,7 +98,7 @@ function userSetup(modes: CodegenMode[], weaponSets: string[], weaponState: stri
     const name = mode.name.trim()
     if (!name) continue
     const description = quote(mode.description?.trim() || name)
-    if (mode.description?.trim()) body.push(`-- ${mode.description.trim()}`)
+    if (mode.description?.trim()) body.push(...comment(mode.description))
 
     if (mode.kind === 'boolean') {
       const start = mode.initial_value === 'true' ? 'true' : 'false'
@@ -145,7 +147,7 @@ function gearsetSection(gearsets: CodegenGearset[], names: SetNames): string[] {
   const lines = ['-- Gear sets the flow refers to by name.']
   for (const gearset of gearsets) {
     if (!gearset.name.trim()) continue
-    if (gearset.description) lines.push(`-- ${gearset.description}`)
+    if (gearset.description) lines.push(...comment(gearset.description))
     // A plain set is a table, as in any Mote file; one with logic is worked
     // out each time it is worn.
     const gear = gearset.gear ? expression(gearset.gear, names) : slotTable({})
@@ -183,7 +185,7 @@ function registrationSection(tree: CompositionTree, names: SetNames): string[] {
   const lines = ['-- What to wear, and when.']
   for (const registration of tree.registrations) {
     lines.push(...codeLines(registration.before))
-    if (registration.description) lines.push(`-- ${registration.description}`)
+    if (registration.description) lines.push(...comment(registration.description))
     lines.push(...registrationLines(registration, names))
     lines.push(...codeLines(registration.after))
   }
@@ -384,7 +386,7 @@ class SetNames {
   call(name: string): string {
     const known = this.names.get(name.trim().toLowerCase())
     if (!name.trim()) return '{}'
-    return known ? `lab.set(${quote(known)})` : `--[[ missing: ${name.trim()} ]] {}`
+    return known ? `lab.set(${quote(known)})` : `${inlineComment(`missing: ${name.trim()}`)} {}`
   }
 
   /** A set reached by a dotted path under Mote's `sets`, such as weapons.th. */

@@ -112,14 +112,23 @@ function editGear(blockId: string) {
   editingBlockId.value = blockId
 }
 
-/** Done: the block keeps what was typed into it. */
+const slotEditor = ref<{ commit(): boolean } | null>(null)
+
+/** Done: the block keeps what was typed into it, a pasted table included. */
 function keepGear() {
+  if (slotEditor.value && !slotEditor.value.commit()) {
+    return
+  }
   editingBlockId.value = ''
 }
 
 /** Dismissed: the block wears what it wore before the dialog opened. */
 function discardGear() {
-  applyGear(slotsBeforeEdit)
+  // Only if something changed: putting back what is already there would still
+  // read the canvas back out, and could mark the flow unsaved for nothing.
+  if (JSON.stringify(editingSlots.value) !== JSON.stringify(slotsBeforeEdit)) {
+    applyGear(slotsBeforeEdit)
+  }
   editingBlockId.value = ''
 }
 
@@ -168,7 +177,10 @@ function keepCode() {
 
 /** Dismissed: the block carries the Lua it carried before the dialog opened. */
 function discardCode() {
-  applyCode(codeBeforeEdit)
+  // As with gear: only put it back if it was changed.
+  if (editingCode.value !== codeBeforeEdit) {
+    applyCode(codeBeforeEdit)
+  }
   editingCodeId.value = ''
 }
 
@@ -233,6 +245,10 @@ function onWorkspaceChange(event: BlocklyType.Events.Abstract) {
   }
   if (Blockly && event.type === Blockly.Events.BLOCK_CREATE) {
     noteTooltips()
+  }
+  // Tidy up lines everything up against the palette; leave it a margin.
+  if (Blockly && event.type === Blockly.Events.BLOCK_MOVE && (event as BlocklyType.Events.BlockMove).reason?.includes('cleanup')) {
+    requestAnimationFrame(clearLeftEdge)
   }
   emitTree()
 }
@@ -358,7 +374,7 @@ function straysIn(state: ReturnType<typeof BlocklyType.serialization.workspaces.
 }
 
 onMounted(async () => {
-  const [blockly, { defineBlocks, TOOLBOX, GEAR_TOOLBOX }, { RENDERER, registerRenderer }, { offerRecipes }] =
+  const [blockly, { defineBlocks, setCanvasEditors, TOOLBOX, GEAR_TOOLBOX }, { RENDERER, registerRenderer }, { offerRecipes }] =
     await Promise.all([
       import('blockly'),
       import('~/lib/blockly/blocks'),
@@ -367,7 +383,7 @@ onMounted(async () => {
     ])
 
   Blockly = blockly
-  defineBlocks(blockly, editGear, editCode)
+  defineBlocks(blockly)
   registerRenderer(blockly)
 
   const dark = prefersDark()
@@ -386,6 +402,12 @@ onMounted(async () => {
     // the design asked for anyway.
     renderer: RENDERER,
     readOnly: props.readonly,
+    // The zoom buttons, trashcan and cursors come from the app's own copy of
+    // Blockly's pictures (see nuxt.config.ts). Its click sounds are left
+    // off: a desktop editor that clicks at you is more surprising than
+    // helpful.
+    media: '/blockly-media/',
+    sounds: false,
     trashcan: true,
     // Editing starts large enough to read block text comfortably; the
     // read-only overview starts smaller, to show more of the flow at once.
@@ -394,6 +416,7 @@ onMounted(async () => {
     move: { scrollbars: true, drag: true, wheel: true },
   })
 
+  setCanvasEditors(workspace, { editGear, editCode })
   plainMenus(blockly)
   load(props.modelValue)
   workspace.addChangeListener(onWorkspaceChange)
@@ -416,10 +439,76 @@ onMounted(async () => {
     if (width && now && now < width) {
       keepFirstInView()
     }
+    // Shown again after being on a hidden tab: Blockly sets the view back
+    // against the blocks' left edge, under the palette's shadow.
+    if (!width && now) {
+      clearLeftEdge()
+    }
     width = now
   })
   observer.observe(host.value!)
+  host.value!.addEventListener('keydown', guardKeys, true)
+  // Whichever of the two the menu opens on; both are heard before Blockly's.
+  host.value!.addEventListener('contextmenu', keepMenuInside, true)
+  host.value!.addEventListener('pointerup', keepMenuInside, true)
 })
+
+/**
+ * Keys meant for a dialog never reach the canvas under it. Blockly answers
+ * single letters on a selected block (x pulls it out of its stack, d makes a
+ * copy), so a keystroke that landed on the canvas while a dialog was open
+ * changed the flow behind it. Listened for before Blockly hears it, and the
+ * keyboard is handed to the dialog.
+ */
+function guardKeys(event: KeyboardEvent) {
+  const open = document.querySelectorAll('.modal.is-active')
+  const top = open[open.length - 1]
+  // Escape still goes through: it is how the dialog closes.
+  if (top && host.value && !top.contains(host.value) && event.key !== 'Escape') {
+    event.stopPropagation()
+    event.preventDefault()
+    top.querySelector<HTMLElement>('.modal-card-body textarea, .modal-card-body input')?.focus()
+  }
+}
+
+/** How far in from the palette the leftmost blocks sit, at the least. */
+const LEFT_MARGIN = 32
+
+/**
+ * When the leftmost blocks are right at the palette's edge, or just behind
+ * it, scrolls them a margin clear of it, so a block's left side ("wear") isn't
+ * cut off. Blocks someone scrolled well out of view are left where they are.
+ */
+function clearLeftEdge() {
+  if (!workspace) return
+  const content = workspace.getBlocksBoundingBox()
+  const view = workspace.getMetricsManager().getViewMetrics(true)
+  const margin = LEFT_MARGIN / workspace.scale
+  if (content.left >= view.left + margin || content.left < view.left - 3 * margin) return
+  const top = view.top + view.height / 2
+  workspace.scrollBoundsIntoView(new Blockly!.utils.Rect(top, top + 1, content.left, content.left + 1), LEFT_MARGIN)
+}
+
+/**
+ * Blockly draws its right-click menu inside the canvas, which cuts off
+ * anything past its edges, but places it as if it had the whole window: near
+ * the right or bottom edge the menu ran past the canvas and lost its
+ * shortcut column. Once it is drawn, it is moved back inside.
+ */
+function keepMenuInside() {
+  // Two frames: Blockly opens it after the event that asked for it.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const div = host.value?.querySelector<HTMLElement>('.blocklyWidgetDiv')
+    const menu = div?.querySelector<HTMLElement>('.blocklyContextMenu')
+    if (!div || !menu || !host.value) return
+    const bounds = host.value.getBoundingClientRect()
+    const box = menu.getBoundingClientRect()
+    const right = box.right - (bounds.right - 4)
+    const bottom = box.bottom - (bounds.bottom - 4)
+    if (right > 0) div.style.left = `${Math.max(0, parseFloat(div.style.left || '0') - right)}px`
+    if (bottom > 0) div.style.top = `${Math.max(0, parseFloat(div.style.top || '0') - bottom)}px`
+  }))
+}
 
 /** Scrolls just enough to show the top-left stack, if it is out of view. */
 function keepFirstInView() {
@@ -572,6 +661,9 @@ watch(
 watch(() => props.issues, markIssues, { deep: true })
 
 onBeforeUnmount(() => {
+  host.value?.removeEventListener('keydown', guardKeys, true)
+  host.value?.removeEventListener('contextmenu', keepMenuInside, true)
+  host.value?.removeEventListener('pointerup', keepMenuInside, true)
   observer?.disconnect()
   observer = null
   workspace?.dispose()
@@ -631,7 +723,7 @@ watch(
     </div>
 
     <EditorDialog v-if="editingBlockId" title="Gear set" confirm-label="Keep changes" @done="keepGear" @cancel="discardGear">
-      <GearSlotEditor :model-value="editingSlots" @update:model-value="applyGear" />
+      <GearSlotEditor ref="slotEditor" :model-value="editingSlots" @update:model-value="applyGear" />
     </EditorDialog>
 
     <EditorDialog v-if="editingCodeId" title="Lua" confirm-label="Keep changes" @done="keepCode" @cancel="discardCode">

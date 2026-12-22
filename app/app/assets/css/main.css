@@ -265,6 +265,13 @@
   text-transform: capitalize;
 }
 
+/* A mode's value is shown as it is typed: it is what the game is told. */
+.gear-slot-label.is-value {
+  text-transform: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /*
  * The canvas and the Lua it makes, side by side. The canvas takes what is
  * left, since it is the thing being worked in; the preview is a column wide
@@ -452,7 +459,8 @@
  * and the one thing this editor owes the author is showing their file as it
  * actually is.
  */
-.code-editor {
+.code-editor,
+.lua-input-area {
   font-family: var(--bulma-family-code);
   font-size: 0.85rem;
   line-height: 1.55;

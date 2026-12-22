@@ -208,15 +208,37 @@ type GroupBlock = BlocklyType.BlockSvg & {
   drawSockets(): void
 }
 
+/** What a canvas does when a pencil on one of its blocks is clicked. */
+export interface CanvasEditors {
+  editGear(blockId: string): void
+  editCode(blockId: string): void
+}
+
 /**
- * Defines the blocks on the given Blockly. Called once, after Blockly loads in
- * the browser; the library is not importable on the server.
+ * Each canvas's pencils, by workspace. Block definitions are global to
+ * Blockly, so one canvas defining its own click handlers would take the
+ * pencils away from every other canvas open at the time (the flow, say, while
+ * a gear set's dialog is open over it). Instead a pencil asks its own block's
+ * workspace whom to tell.
  */
-export function defineBlocks(
-  Blockly: typeof BlocklyType,
-  onEditGear: (blockId: string) => void,
-  onEditCode: (blockId: string) => void,
-) {
+const editors = new WeakMap<BlocklyType.Workspace, CanvasEditors>()
+
+/** Gives a canvas's pencils somewhere to go; see editors. */
+export function setCanvasEditors(workspace: BlocklyType.Workspace, handlers: CanvasEditors) {
+  editors.set(workspace, handlers)
+}
+
+let defined = false
+
+/**
+ * Defines the blocks on the given Blockly. Called by every canvas as it loads
+ * (the library is not importable on the server), and does the work once.
+ */
+export function defineBlocks(Blockly: typeof BlocklyType) {
+  if (defined) {
+    return
+  }
+  defined = true
   definePickField(Blockly)
   defineExtensions(Blockly)
   Blockly.defineBlocksWithJsonArray([
@@ -521,7 +543,7 @@ export function defineBlocks(
         .appendField('lua')
         .appendField(new Blockly.FieldLabel(describeCode('')), 'SUMMARY')
         .appendField(
-          new Blockly.FieldImage(EDIT_ICON, 14, 14, 'Edit lua', () => onEditCode(this.id)),
+          new Blockly.FieldImage(EDIT_ICON, 14, 14, 'Edit lua', () => editors.get(this.workspace)?.editCode(this.id)),
         )
       // Above a code block, below a code block, or against a registration on
       // either side of it. See CODE_BEFORE and CODE_AFTER.
@@ -557,7 +579,7 @@ export function defineBlocks(
         .appendField('gear:')
         .appendField(new Blockly.FieldLabel(describeSlots({})), 'SUMMARY')
         .appendField(
-          new Blockly.FieldImage(EDIT_ICON, 14, 14, 'Edit gear', () => onEditGear(this.id)),
+          new Blockly.FieldImage(EDIT_ICON, 14, 14, 'Edit gear', () => editors.get(this.workspace)?.editGear(this.id)),
         )
       this.setPreviousStatement(true, GEAR)
       this.setNextStatement(true, GEAR)

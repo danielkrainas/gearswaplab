@@ -94,7 +94,7 @@ const restoring = ref<ProjectVersion | null>(null)
 
 async function restore() {
   const version = restoring.value
-  if (!version || !project.value) {
+  if (!version || !project.value || busy.value) {
     return
   }
   busy.value = 'restore'
@@ -132,6 +132,11 @@ const codegenGearsets = computed(() =>
 )
 
 const exporting = ref(false)
+/**
+ * What the page is in the middle of, if anything. One thing at a time: a
+ * second click while the first is still going (a double-click on Duplicate,
+ * say) is ignored rather than doing it twice.
+ */
 const busy = ref('')
 const confirmingDelete = ref(false)
 
@@ -140,8 +145,11 @@ const duplicatedFrom = computed(() => {
   return source ? app.projects.find((entry) => entry.id === source) ?? null : null
 })
 
-async function duplicate() {
-  if (!project.value) return
+async function duplicate(event?: MouseEvent) {
+  // The second click of a double-click lands on the copy's page, which this
+  // one has already opened, and would copy the copy.
+  if ((event?.detail ?? 1) > 1) return
+  if (!project.value || busy.value) return
   busy.value = 'duplicate'
   try {
     const copy = await backend.duplicateProject(project.value.id)
@@ -156,7 +164,7 @@ async function duplicate() {
 }
 
 async function exportFile() {
-  if (!project.value) return
+  if (!project.value || busy.value) return
   busy.value = 'file'
   try {
     const path = await backend.exportProjectFile(project.value.id)
@@ -169,7 +177,7 @@ async function exportFile() {
 }
 
 async function remove() {
-  if (!project.value) return
+  if (!project.value || busy.value) return
   busy.value = 'delete'
   try {
     await backend.deleteProject(project.value.id)
@@ -226,7 +234,7 @@ function exported(path: string) {
           </NuxtLink>
         </template>
 
-        <button class="button" title="Make an independent copy" :class="{ 'is-loading': busy === 'duplicate' }" @click="duplicate">
+        <button class="button" title="Make an independent copy" :class="{ 'is-loading': busy === 'duplicate' }" @click="duplicate($event)">
           <AppIcon name="copy" />
           <span>Duplicate</span>
         </button>

@@ -47,8 +47,10 @@
       </li>
     </ul>
     <p>
-      Each mode in the list also shows its in-game command,
-      <code>//gs c toggle NAME</code>, which does the same as its shortcut, and
+      Each mode in the list also shows its in-game command, which does the
+      same as its shortcut: <code>//gs c toggle NAME</code> for SnugSwap, and
+      for Mote-Include <code>//gs c toggle NAME</code> on an on/off mode or
+      <code>//gs c cycle NAME</code> on a mode with a list of values. It also shows
       how many blocks use it (<em>used by 3 blocks</em>). Renaming a mode updates
       those blocks for you, and deleting one that is still in use asks first.
     </p>

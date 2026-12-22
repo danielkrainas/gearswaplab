@@ -35,7 +35,7 @@
         <tr><td>Idle</td><td>—</td><td>Standing around, not fighting.</td></tr>
         <tr><td>Engaged</td><td>—</td><td>Fighting.</td></tr>
         <tr><td>Status</td><td><em>when status is</em> a status</td><td>A specific player status, such as Resting.</td></tr>
-        <tr><td>Fast Cast</td><td><em>for</em> spells or abilities</td><td>The precast gear that shortens casting.</td></tr>
+        <tr><td>Fast Cast</td><td><em>for</em> spells or abilities</td><td>The precast gear that shortens casting, for magic spells: white, black, blue magic and the like. Ninjutsu, songs and geomancy skip it, so their casting gear goes in a Precast event.</td></tr>
         <tr><td>Precast</td><td><em>for</em> spells or abilities</td><td>Before the action goes off.</td></tr>
         <tr><td>Midcast</td><td><em>for</em> spells or abilities</td><td>While it is going off — potency, duration, enmity.</td></tr>
         <tr><td>Pre-Midcast</td><td><em>for</em> spells or abilities</td><td>Between the two, for the sets that have to land first.</td></tr>
@@ -127,7 +127,7 @@
     <p>
       <strong>Save</strong>, or <strong>Ctrl+S</strong>, writes the canvas
       back to the project straight away as its next version. A notice says
-      <em>Saved as version N</em> and offers <strong>Add a note</strong>, if you
+      <em>Saved WHM Endgame as version 3</em> and offers <strong>Add a note</strong>, if you
       want to say what changed for the history. An
       <em>Unsaved changes</em> tag sits beside the button whenever the canvas
       and the saved project have drifted apart, so you can tell at a glance

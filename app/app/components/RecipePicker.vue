@@ -134,7 +134,13 @@ const blocksLine = computed(() => {
   const parts = []
   if (registrations) parts.push(`${registrations} ${registrations === 1 ? 'event' : 'events'}`)
   if (code) parts.push(`${code} file-level Lua ${code === 1 ? 'block' : 'blocks'}`)
-  return `${parts.join(' and ')}, placed below what is on the canvas.`
+  const added = `${parts.join(' and ')}, placed below what is on the canvas`
+  // Says what happens to the events of yours it clashes with, per the choice below.
+  if (p.clashes.length === 0) return `${added}.`
+  const yours = p.clashes.length === 1 ? 'your event for the same thing' : 'your events for the same things'
+  return replaceClashes.value
+    ? `${added}, in place of ${yours}, which ${p.clashes.length === 1 ? 'is' : 'are'} removed.`
+    : `${added}, beside ${yours}.`
 })
 
 function done() {
@@ -216,7 +222,9 @@ function done() {
         <div class="control mt-1">
           <label class="radio">
             <input v-model="replaceClashes" type="radio" :value="false">
-            Keep mine, and add the recipe's beside it to compare (it does nothing until you remove one)
+            Keep mine, and add the recipe's beside it to compare. Only the first of the two takes
+            effect, so the Flow tab marks the other until you remove one; any Lua that comes with the
+            recipe still runs.
           </label>
         </div>
       </div>

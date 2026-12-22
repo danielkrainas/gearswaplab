@@ -45,7 +45,7 @@
     <h2 class="title is-4">Versions</h2>
     <p>
       Every save bumps the project's version by one, straight away. The notice
-      that says <em>Saved as version N</em> offers <strong>Add a note</strong>,
+      that says <em>Saved WHM Endgame as version 3</em> offers <strong>Add a note</strong>,
       for saying why. The note is not a commit message you have to write — skip
       it and the version is still recorded — but it is what the history shows later,
       and it is the difference between a list of numbers and a record of what

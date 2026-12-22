@@ -36,11 +36,32 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
+const card = ref<HTMLElement | null>(null)
+
+/**
+ * Puts the keyboard in the dialog, if it isn't already. The canvas behind a
+ * dialog opened from a block can take focus back as the click that opened it
+ * settles, and a letter typed then went to the canvas instead (x, for one,
+ * pulls the selected block out of its stack). Whatever the dialog's own
+ * contents chose to focus is left alone.
+ */
+function takeFocus() {
+  const box = card.value
+  if (!box || box.contains(document.activeElement)) return
+  const first = box.querySelector<HTMLElement>(
+    '.modal-card-body textarea, .modal-card-body input, .modal-card-body select, .modal-card-foot button',
+  )
+  first?.focus()
+}
+
 // The dialog covers the page, so the page behind it should not scroll, and
 // Escape should close it wherever the focus happens to be.
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
   document.documentElement.classList.add('is-clipped')
+  takeFocus()
+  // Again once the click that opened it is over, for a canvas that took it back.
+  setTimeout(takeFocus, 0)
 })
 
 onUnmounted(() => {
@@ -54,6 +75,7 @@ onUnmounted(() => {
     <div class="modal-background" @click="emit('cancel')" />
 
     <div
+      ref="card"
       class="modal-card editor-dialog"
       :class="{ 'is-roomy': roomy }"
       role="dialog"
@@ -61,7 +83,7 @@ onUnmounted(() => {
       :aria-label="title"
     >
       <header class="modal-card-head">
-        <p class="modal-card-title is-size-5">{{ title }}</p>
+        <p class="modal-card-title is-size-5" :title="title">{{ title }}</p>
         <button class="delete" aria-label="Cancel" @click="emit('cancel')" />
       </header>
 

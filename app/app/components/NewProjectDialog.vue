@@ -22,7 +22,18 @@ onMounted(() => nameInput.value?.focus())
 
 const canSubmit = computed(() => name.value.trim() !== '' && framework.value !== '' && !submitting.value)
 
+/** Set once someone tries to create a project with no name, so they are told. */
+const nameMissing = ref(false)
+watch(name, (value) => {
+  if (value.trim() !== '') nameMissing.value = false
+})
+
 async function submit() {
+  if (name.value.trim() === '') {
+    nameMissing.value = true
+    nameInput.value?.focus()
+    return
+  }
   if (!canSubmit.value) {
     return
   }
@@ -64,11 +75,14 @@ async function submit() {
             ref="nameInput"
             v-model="name"
             class="input"
+            :class="{ 'is-danger': nameMissing }"
             type="text"
             :maxlength="LIMITS.name"
             placeholder="e.g. WHM Endgame"
+            :aria-invalid="nameMissing"
           >
         </div>
+        <p v-if="nameMissing" class="help is-danger" role="alert">Give the project a name.</p>
       </div>
 
       <div class="columns is-variable is-3 mb-0">

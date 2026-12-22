@@ -553,7 +553,9 @@ def nin():
     style, idle, engaged = melee_styles(("dd", "acc", "tank"), idle="tank")
     return ("Ninja", "Dual wielder that casts. SnugSwap groups the Ichi, Ni and San tiers, so one registration covers each kind of ninjutsu.",
             tree(reg("weapon_set", gear="weapons"), idle, engaged,
-                 reg("fast_cast", gear="fast_cast"), reg("fast_cast", ["Ninjutsu"], "fast_cast_ninjutsu"),
+                 reg("fast_cast", gear="fast_cast"),
+                 reg("precast", ["Ninjutsu"], "fast_cast_ninjutsu",
+                     "Ninjutsu never reaches fast cast, so its casting gear goes on here."),
                  reg("midcast", ["AllUtsusemi"], "utsusemi", "Shadows: every tier."),
                  reg("midcast", ["ElementalNinjutsu"], "ninjutsu_elemental"),
                  reg("midcast", ["DebuffNinjutsu"], "ninjutsu_debuff"),
