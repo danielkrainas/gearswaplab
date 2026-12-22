@@ -177,9 +177,18 @@ function gearToStack(gear: GearExpression | undefined): BlockState | undefined {
     return undefined
   }
   if (gear.kind === 'combine') {
-    return chain(gear.items.map(gearToBlock))
+    return chain(layers(gear).map(gearToBlock))
   }
   return gearToBlock(gear)
+}
+
+/**
+ * A combine's layers, with any combine among them spread in place. Layering
+ * is the same either way, and a stack can only be drawn flat: chaining a
+ * nested stack as one block would cut it off after its first.
+ */
+function layers(gear: GearExpression): GearExpression[] {
+  return gear.kind === 'combine' ? gear.items.flatMap(layers) : [gear]
 }
 
 function gearToBlock(gear: GearExpression): BlockState {
@@ -228,9 +237,9 @@ function gearToBlock(gear: GearExpression): BlockState {
       }
 
     case 'combine':
-      // Reached only when a combine is nested inside another; flatten it into
-      // the stack it already is.
-      return chain(gear.items.map(gearToBlock)) as BlockState
+      // Never reached from a stack, which spreads combines (see layers). A
+      // combine on its own is drawn as the stack it is.
+      return gearToStack(gear) as BlockState
 
     case 'empty':
       return { ...base, type: 'gsl_empty' }
