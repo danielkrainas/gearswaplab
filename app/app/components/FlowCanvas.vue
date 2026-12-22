@@ -223,7 +223,14 @@ function load(document: CanvasDocument) {
     return
   }
 
+  // Blockly fires its events after load returns, when `loading` is already
+  // false, so the flag alone let the load echo back as an edit. The canvas
+  // writes what it loaded in its own form (key order, ids it derives), so a
+  // document that came from anywhere but the canvas, such as an import, a
+  // template or an agent, then showed as unsaved the moment it opened.
+  // Loading with events off reports nothing: the page already holds it.
   loading = true
+  Blockly.Events.disable()
   try {
     Blockly.serialization.workspaces.load(
       props.kind === 'flow'
@@ -232,6 +239,7 @@ function load(document: CanvasDocument) {
       workspace,
     )
   } finally {
+    Blockly.Events.enable()
     loading = false
   }
 }
