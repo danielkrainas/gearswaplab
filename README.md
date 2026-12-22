@@ -6,6 +6,8 @@ gear logic out of blocks instead of writing Lua by hand.
 Gearswap Lab is a free, open-source desktop app for Windows, macOS and Linux,
 dedicated to the public domain under [CC0](#license).
 
+![The flow editor, with the Lua it writes beside it](docs/screenshots/04-flow-and-lua.png)
+
 ## What it does
 
 - **Blocks instead of Lua.** Lay out what you are dressing for (idle, engaged,
@@ -14,9 +16,10 @@ dedicated to the public domain under [CC0](#license).
   you can see, not branches buried two hundred lines apart.
 - **Gear sets by name.** Define a set once and wear it from anywhere in the flow.
 - **Modes.** Idle/DT toggles and the like, with cycle values and keyboard shortcuts.
-- **Readable output.** The generated file is plain, commented Lua built on
-  [SnugSwap](https://github.com/danielkrainas/snugswap), and the editor shows it
-  beside the canvas as you build.
+- **Readable output.** The generated file is plain, commented Lua for
+  [SnugSwap](https://github.com/danielkrainas/snugswap) or for Mote-Include
+  (the include that comes with GearSwap), whichever you choose per project. The
+  editor shows it, coloured, beside the canvas as you build.
 - **One-click export** into your GearSwap data folder.
 - **History.** Every save is a version with an optional note, and any version
   can be restored.
@@ -31,6 +34,37 @@ dedicated to the public domain under [CC0](#license).
   catalog, by web address or from a file, to browse their recipes and start new
   projects from their templates. The [starter catalog](catalog/), with a project
   for every job, comes with the app.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/00-projects.png" alt="Projects, one per job"></td>
+    <td><img src="docs/screenshots/06-gear-set-slots.png" alt="A gear set: all sixteen slots, with augments"></td>
+  </tr>
+  <tr>
+    <td align="center">A project for each job</td>
+    <td align="center">Gear sets, slot by slot</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/07-gear-set-lua.png" alt="The same set as a Lua table, ready for //gs export output"></td>
+    <td><img src="docs/screenshots/08-mode-editor.png" alt="A mode with three choices, a shortcut and gear per choice"></td>
+  </tr>
+  <tr>
+    <td align="center">Paste what <code>//gs export</code> writes</td>
+    <td align="center">Modes with shortcuts and their own gear</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/10-project-history.png" alt="Project history, every save a version with a note"></td>
+    <td><img src="docs/screenshots/14-flow-light.png" alt="The flow editor in the light theme"></td>
+  </tr>
+  <tr>
+    <td align="center">Every save is a version you can restore</td>
+    <td align="center">Light and dark themes</td>
+  </tr>
+</table>
+
+More in [`docs/screenshots/`](docs/screenshots/).
 
 ## Install
 
@@ -62,8 +96,10 @@ Updates the app installs itself do not ask again.
 The files Gearswap Lab writes need:
 
 - [Windower](https://www.windower.net) with the GearSwap addon
-- [SnugSwap](https://github.com/danielkrainas/snugswap), installed where
-  GearSwap can find it
+- For a project written for SnugSwap:
+  [SnugSwap](https://github.com/danielkrainas/snugswap), installed where
+  GearSwap can find it. A project written for Mote-Include needs nothing more:
+  Mote's include comes with GearSwap.
 
 After exporting, run `//gs reload` in game.
 
