@@ -49,6 +49,11 @@ export const DOCS_SECTIONS: DocsSection[] = [
     title: 'Exporting Lua',
     blurb: 'What comes out, and where it goes.',
   },
+  {
+    path: '/docs/agents',
+    title: 'Your own agent',
+    blurb: 'Connecting Claude or another MCP client to your projects.',
+  },
 ]
 
 /** The sections either side of a page, for the links at the foot of it. */

@@ -73,6 +73,12 @@ pub fn delete_project(state: State<'_, AppState>, id: String) -> Result<()> {
     state.db(|c| db::delete_project(c, &id))
 }
 
+/// Puts a project back the way it was at `version`, as a new version.
+#[tauri::command(async)]
+pub fn restore_version(state: State<'_, AppState>, id: String, version: i64) -> Result<ProjectDocument> {
+    state.db(|c| db::restore_version(c, &id, version, None))
+}
+
 #[tauri::command(async)]
 pub fn duplicate_project(state: State<'_, AppState>, id: String, name: Option<String>) -> Result<Project> {
     state.db(|c| db::duplicate_project(c, &id, name))
@@ -86,8 +92,11 @@ pub fn get_settings(state: State<'_, AppState>) -> Result<Settings> {
 }
 
 #[tauri::command(async)]
-pub fn update_settings(state: State<'_, AppState>, settings: Settings) -> Result<Settings> {
-    state.db(|c| settings::save(c, &settings))
+pub fn update_settings(app: AppHandle, state: State<'_, AppState>, settings: Settings) -> Result<Settings> {
+    let saved = state.db(|c| settings::save(c, &settings))?;
+    // Agents on or off, or on another port: the server follows.
+    tauri::async_runtime::spawn(crate::mcp::apply(app));
+    Ok(saved)
 }
 
 /// Asks for the GearSwap data folder. Nothing is stored until the settings
@@ -123,7 +132,7 @@ pub struct ExportOutcome {
     exists: Option<String>,
 }
 
-fn write_file(path: &Path, contents: &str) -> Result<()> {
+pub(crate) fn write_file(path: &Path, contents: &str) -> Result<()> {
     // Write beside the target and rename over it, so a file GearSwap is
     // reading is never seen half-written.
     let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();

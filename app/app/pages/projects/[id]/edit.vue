@@ -618,6 +618,46 @@ const problemCount = computed(() => Object.values(problemsByTab.value).reduce((n
 watch(dirty, (value) => (app.unsavedWork = value), { immediate: true })
 onUnmounted(() => (app.unsavedWork = false))
 
+/* ------------------------------------------------- changed by an agent -- */
+
+/*
+ * An agent can save this project while it is open here. With nothing unsaved
+ * the page simply catches up; with work in progress it says so and leaves
+ * the choice to the user, since saving now would be refused as a conflict.
+ * The agent is told the same from the other side (see mcp_set_editing).
+ */
+const externalChange = ref<{ by: string; version: number } | null>(null)
+
+watch(
+  () => (dirty.value && project.value ? project.value.id : null),
+  (id) => backend.setEditing(id).catch(() => {}),
+  { immediate: true },
+)
+onUnmounted(() => backend.setEditing(null).catch(() => {}))
+
+watch(
+  () => app.projectChange,
+  async (change) => {
+    if (!change || !project.value || change.project_id !== project.value.id || change.version <= project.value.version) {
+      return
+    }
+    if (dirty.value) {
+      externalChange.value = { by: change.by ?? 'Someone', version: change.version }
+      return
+    }
+    try {
+      adopt(await backend.getProject(project.value.id))
+    } catch {
+      // The next save says what is wrong, if anything is.
+    }
+  },
+)
+
+async function takeTheirs() {
+  externalChange.value = null
+  await load()
+}
+
 const canSave = computed(() => dirty.value && !saving.value && problemCount.value === 0)
 
 /**
@@ -967,6 +1007,13 @@ onUnmounted(() => {
         </div>
       </header>
 
+      <div v-if="externalChange" class="editor-alert notification is-warning is-light" role="status">
+        <button class="delete" @click="externalChange = null" />
+        {{ externalChange.by }} saved version {{ externalChange.version }} of this project while you were editing.
+        Your changes are still here, but saving them now would be refused.
+        <button class="button is-small ml-3" @click="takeTheirs">Load their version</button>
+      </div>
+
       <div v-if="saveError" class="editor-alert notification is-danger is-light" role="alert">
         <button class="delete" @click="saveError = ''" />
         {{ saveError }}
@@ -993,7 +1040,7 @@ onUnmounted(() => {
 
         <div ref="splitRow" class="flow-with-preview" :class="{ 'is-resizing': resizing }">
           <div class="flow-with-preview-canvas">
-            <FlowCanvas :model-value="tree" @update:model-value="tree = $event as CompositionTree" />
+
           </div>
 
           <div
@@ -1509,6 +1556,7 @@ onUnmounted(() => {
       >
         Your changes to {{ general.name.trim() || project.name }} have not been saved.
       </ConfirmDialog>
+
     </template>
   </div>
 </template>

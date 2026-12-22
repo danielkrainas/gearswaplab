@@ -7,6 +7,7 @@ use std::sync::Mutex;
 use rusqlite::Connection;
 
 use crate::error::Result;
+use crate::mcp::Mcp;
 use crate::selfupdate::Updater;
 
 pub struct AppState {
@@ -18,6 +19,8 @@ pub struct AppState {
     pub updater: Mutex<Updater>,
     /// One check or download at a time.
     pub update_lock: tokio::sync::Mutex<()>,
+    /// The server agents connect to, when the user has turned it on.
+    pub mcp: Mcp,
 }
 
 impl AppState {

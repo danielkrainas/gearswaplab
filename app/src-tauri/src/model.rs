@@ -93,6 +93,9 @@ pub struct ProjectVersion {
     pub version: i64,
     pub reason: Option<String>,
     pub created_at: i64,
+    /// A copy of the project was kept with this version, so it can be put back.
+    #[serde(default)]
+    pub restorable: bool,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]

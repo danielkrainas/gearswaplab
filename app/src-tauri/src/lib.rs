@@ -9,6 +9,7 @@
 mod commands;
 mod db;
 mod error;
+mod mcp;
 mod model;
 mod selfupdate;
 mod settings;
@@ -24,6 +25,12 @@ use state::AppState;
 
 /// How often a running app looks again, after the check at startup.
 const RECHECK_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
+
+/// `gearswaplab mcp`: relay MCP over stdio to the running app, for clients
+/// that start servers as a command. Returns the exit code.
+pub fn mcp_stdio() -> i32 {
+    mcp::stdio::run()
+}
 
 pub fn run() {
     let mut builder = tauri::Builder::default();
@@ -70,7 +77,11 @@ pub fn run() {
                 version,
                 client,
                 update_lock: tokio::sync::Mutex::new(()),
+                mcp: mcp::Mcp::default(),
             });
+
+            // Agents, if the user turned them on last time.
+            tauri::async_runtime::spawn(mcp::apply(app.handle().clone()));
 
             // Look for updates shortly after the window is up, then now and
             // then, unless the user turned that off.
@@ -98,6 +109,7 @@ pub fn run() {
             commands::save_project,
             commands::delete_project,
             commands::duplicate_project,
+            commands::restore_version,
             commands::get_settings,
             commands::update_settings,
             commands::choose_folder,
@@ -108,6 +120,10 @@ pub fn run() {
             commands::update_check,
             commands::update_download,
             commands::update_restart,
+            mcp::mcp_status,
+            mcp::mcp_regenerate_token,
+            mcp::mcp_set_editing,
+            mcp::bridge::mcp_bridge_reply,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Gearswap Lab");

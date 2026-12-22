@@ -26,13 +26,14 @@ log = "0.4"
 rusqlite = { version = "0.32", features = ["bundled"] }
 uuid = { version = "1", features = ["v4"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "gzip", "json"] }
-tokio = { version = "1", features = ["fs", "io-util", "time", "rt", "sync", "macros"] }
+tokio = { version = "1", features = ["fs", "io-util", "io-std", "net", "time", "rt", "sync", "macros"] }
 futures-util = "0.3"
 sha2 = "0.10"
 hex = "0.4"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 base64 = "0.22"
 ed25519-dalek = "2"
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
 
 # A second launch hands over to the window that is already open, rather than
 # two copies of the app writing to the same database.

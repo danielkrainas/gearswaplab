@@ -906,6 +906,38 @@ a.tag.is-light:hover {
   color: var(--shell-accent);
 }
 
+.timeline-body {
+  flex: 1;
+  min-width: 0;
+}
+
+/*
+ * Shown over the row under the pointer, so a long history stays quiet and
+ * the notes keep the full width.
+ */
+.timeline li {
+  position: relative;
+}
+
+.timeline-action {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  height: auto;
+  background: var(--bulma-scheme-main);
+  box-shadow: -12px 0 12px var(--bulma-scheme-main);
+  padding: 0.15rem 0.45rem;
+  font-size: 0.75rem;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.timeline li:hover .timeline-action,
+.timeline-action:focus-visible {
+  opacity: 1;
+}
+
 /* ----------------------------------------------------------------- export -- */
 
 .export-layout {
@@ -1037,6 +1069,109 @@ a.tag.is-light:hover {
   color: var(--bulma-text-weak);
 }
 
+/* ---------------------------------------------------------------- agents -- */
+
+.agent-dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  background: var(--bulma-text-weak);
+  vertical-align: 0.08em;
+}
+
+.agent-dot.is-on {
+  background: hsl(var(--bulma-success-h) var(--bulma-success-s) 45%);
+  box-shadow: 0 0 0 3px hsl(var(--bulma-success-h) var(--bulma-success-s) 45% / 0.2);
+}
+
+.agent-dot.is-error {
+  background: hsl(var(--bulma-danger-h) var(--bulma-danger-s) 55%);
+}
+
+.agent-port {
+  flex: none;
+}
+
+.agent-port .input {
+  width: 5.5rem;
+  font-family: var(--bulma-family-code);
+}
+
+.agent-connect-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.6rem;
+}
+
+.agent-snippet {
+  position: relative;
+  margin-top: 0.5rem;
+}
+
+.agent-snippet pre {
+  padding: 0.75rem 5rem 0.75rem 0.85rem;
+  border-radius: var(--shell-radius);
+  font-size: 0.78rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.agent-snippet .button {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+}
+
+.agent-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem 1rem;
+  margin-top: 0.5rem;
+  font-size: 0.82rem;
+}
+
+.agent-facts dt {
+  font-weight: 600;
+}
+
+.agent-facts code {
+  word-break: break-all;
+}
+
+.agent-activity {
+  list-style: none;
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.agent-activity li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  padding: 0.3rem 0;
+}
+
+.agent-activity li + li {
+  border-top: 1px solid var(--shell-line);
+}
+
+.agent-activity-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-activity-time {
+  flex: none;
+  font-size: 0.75rem;
+}
+
 .settings-path {
   display: flex;
   align-items: center;
@@ -1120,10 +1255,13 @@ a.tag.is-light:hover {
   gap: 0.6rem;
   padding: 0.7rem 0.9rem;
   border-radius: var(--shell-radius);
-  background: var(--bulma-scheme-invert);
-  color: var(--bulma-scheme-main);
+  /* A dark chip in either theme: the inverted scheme colours are not
+     inverted in Bulma's dark theme, which left dark text on dark. */
+  border: 1px solid hsl(230deg 10% 28%);
+  background: hsl(230deg 10% 15%);
+  color: hsl(230deg 12% 93%);
   font-size: 0.85rem;
-  box-shadow: 0 8px 30px rgb(0 0 0 / 0.2);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.25);
   cursor: pointer;
   animation: toast-in 160ms ease-out;
   word-break: break-word;

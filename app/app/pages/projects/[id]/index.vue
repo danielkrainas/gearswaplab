@@ -50,6 +50,52 @@ async function load() {
 onMounted(load)
 watch(projectId, load)
 
+/** Catching up with a change made elsewhere, without the loading flash. */
+async function refresh() {
+  try {
+    const [loaded, versions] = await Promise.all([
+      backend.getProject(projectId.value),
+      backend.projectHistory(projectId.value),
+    ])
+    doc.value = loaded
+    history.value = versions
+  } catch {
+    // Deleted or unreadable: the next full load says which.
+  }
+}
+
+watch(
+  () => app.projectChange,
+  (change) => {
+    if (change && change.project_id === projectId.value) {
+      refresh()
+    }
+  },
+)
+
+/* -------------------------------------------------------------- restore -- */
+
+const restoring = ref<ProjectVersion | null>(null)
+
+async function restore() {
+  const version = restoring.value
+  if (!version || !project.value) {
+    return
+  }
+  busy.value = 'restore'
+  try {
+    const restored = await backend.restoreVersion(project.value.id, version.version)
+    restoring.value = null
+    await refresh()
+    await app.refreshProjects()
+    app.toast(`Restored version ${version.version} as version ${restored.project.version}.`)
+  } catch (error) {
+    app.toast(errorMessage(error, 'Could not restore that version'), 'danger', 6000)
+  } finally {
+    busy.value = ''
+  }
+}
+
 const codegenModes = computed(() =>
   (doc.value?.modes ?? []).map((mode) => ({
     name: mode.name,
@@ -240,7 +286,7 @@ function exported(path: string) {
             <ol class="timeline">
               <li v-for="version in history" :key="version.version">
                 <span class="timeline-version">v{{ version.version }}</span>
-                <div>
+                <div class="timeline-body">
                   <p :class="{ 'has-text-grey': !version.reason }">
                     {{ version.reason || (version.version === 1 ? 'Created' : 'Saved') }}
                   </p>
@@ -248,6 +294,14 @@ function exported(path: string) {
                     {{ relativeTime(version.created_at) }}
                   </p>
                 </div>
+                <button
+                  v-if="version.restorable && version.version !== project.version"
+                  class="button is-small is-ghost timeline-action"
+                  :title="`Put the project back the way it was at version ${version.version}`"
+                  @click="restoring = version"
+                >
+                  Restore
+                </button>
               </li>
             </ol>
           </div>
@@ -280,6 +334,19 @@ function exported(path: string) {
       >
         Its flow, gear sets, modes and history go with it. Lua files you already exported stay where
         they are. To keep a copy, use Export project first.
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        v-if="restoring"
+        :title="`Restore version ${restoring.version}?`"
+        confirm-label="Restore"
+        :busy="busy === 'restore'"
+        @confirm="restore"
+        @cancel="restoring = null"
+      >
+        The project goes back to how it was at version {{ restoring.version }}: its flow, gear sets,
+        modes and details. This is saved as a new version, so nothing in between is lost and you can
+        restore that too.
       </ConfirmDialog>
     </template>
   </div>

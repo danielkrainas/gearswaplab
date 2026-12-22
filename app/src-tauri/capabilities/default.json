@@ -6,7 +6,10 @@
   "permissions": [
     "core:default",
     "core:window:allow-destroy",
-    "opener:allow-open-url",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://*" }]
+    },
     "opener:allow-reveal-item-in-dir",
     "dialog:default"
   ]

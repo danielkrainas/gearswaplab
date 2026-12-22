@@ -86,6 +86,13 @@ CREATE TABLE settings (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+"#,
+// Every version keeps a copy of the whole project as it was saved, so any of
+// them can be put back: an agent that rewrites a flow, or a person who wishes
+// they had not, is one restore away from where they were. Versions saved
+// before this have no copy and say so.
+r#"
+ALTER TABLE project_versions ADD COLUMN snapshot TEXT;
 "#];
 
 pub fn open(path: &Path) -> Result<Connection> {
@@ -199,6 +206,7 @@ pub fn create_project(conn: &mut Connection, input: NewProject) -> Result<Projec
 
     let tx = conn.transaction()?;
     let id = insert_project(&tx, &name, description.as_deref(), job.as_deref(), &tags, &input.framework, None, &tree, None)?;
+    record_snapshot(&tx, &id)?;
     tx.commit()?;
     get_project(conn, &id)
 }
@@ -266,9 +274,75 @@ pub fn save_project(conn: &mut Connection, id: &str, input: SaveProject) -> Resu
     )?;
     write_modes(&tx, id, &modes)?;
     write_gearsets(&tx, id, &gearsets, ts)?;
+    record_snapshot(&tx, id)?;
     tx.commit()?;
 
     get_document(conn, id)
+}
+
+/// Puts a project back the way it was at `version`, as a new version: nothing
+/// in between is lost, so a restore can itself be undone.
+pub fn restore_version(conn: &mut Connection, id: &str, version: i64, reason: Option<String>) -> Result<ProjectDocument> {
+    let current = get_project(conn, id)?.version;
+    if version == current {
+        return Err(Error::invalid(format!("Version {version} is the current version already.")));
+    }
+    let snapshot: Option<Option<String>> = conn
+        .query_row("SELECT snapshot FROM project_versions WHERE project_id = ?1 AND version = ?2", params![id, version], |r| r.get(0))
+        .optional()?;
+    let body: ProjectFileBody = match snapshot {
+        None => return Err(Error::NotFound(format!("This project has no version {version}."))),
+        Some(None) => {
+            return Err(Error::invalid(format!(
+                "Version {version} was saved before Gearswap Lab kept a copy of each version, so it can't be put back."
+            )))
+        }
+        Some(Some(text)) => serde_json::from_str(&text)?,
+    };
+    save_project(
+        conn,
+        id,
+        SaveProject {
+            base_version: current,
+            name: body.name,
+            description: body.description,
+            job: body.job,
+            tags: body.tags,
+            lua_file_name: body.lua_file_name,
+            tree: body.tree,
+            modes: body.modes,
+            gearsets: body.gearsets,
+            reason: Some(reason.unwrap_or_else(|| format!("Restored version {version}"))),
+        },
+    )
+}
+
+/// The project as it stands, kept beside the version that made it so.
+fn record_snapshot(conn: &Connection, id: &str) -> Result<()> {
+    let doc = get_document(conn, id)?;
+    let body = body_of(&doc, true);
+    conn.execute(
+        "UPDATE project_versions SET snapshot = ?3 WHERE project_id = ?1 AND version = ?2",
+        params![id, doc.project.version, to_json(&body)],
+    )?;
+    Ok(())
+}
+
+/// What a project is, apart from its identity and bookkeeping: what a project
+/// file carries and what a version keeps.
+fn body_of(doc: &ProjectDocument, keep_gearset_ids: bool) -> ProjectFileBody {
+    let p = &doc.project;
+    ProjectFileBody {
+        name: p.name.clone(),
+        description: p.description.clone(),
+        job: p.job.clone(),
+        tags: p.tags.clone(),
+        framework: p.framework.clone(),
+        lua_file_name: p.lua_file_name.clone(),
+        tree: p.tree.clone().unwrap_or(Value::Null),
+        modes: modes_as_input(&doc.modes),
+        gearsets: gearsets_as_input(&doc.gearsets, keep_gearset_ids),
+    }
 }
 
 pub fn delete_project(conn: &Connection, id: &str) -> Result<()> {
@@ -301,6 +375,7 @@ pub fn duplicate_project(conn: &mut Connection, id: &str, name: Option<String>) 
     )?;
     write_modes(&tx, &new, &modes_as_input(&doc.modes))?;
     write_gearsets(&tx, &new, &gearsets_as_input(&doc.gearsets, false), now())?;
+    record_snapshot(&tx, &new)?;
     tx.commit()?;
     get_project(conn, &new)
 }
@@ -351,10 +426,12 @@ pub fn mark_exported(conn: &Connection, id: &str, path: &str) -> Result<()> {
 
 pub fn project_versions(conn: &Connection, id: &str) -> Result<Vec<ProjectVersion>> {
     let mut stmt = conn.prepare(
-        "SELECT version, reason, created_at FROM project_versions WHERE project_id = ?1 ORDER BY version DESC",
+        "SELECT version, reason, created_at, snapshot IS NOT NULL FROM project_versions WHERE project_id = ?1 ORDER BY version DESC",
     )?;
     let rows = stmt
-        .query_map([id], |r| Ok(ProjectVersion { version: r.get(0)?, reason: r.get(1)?, created_at: r.get(2)? }))?
+        .query_map([id], |r| {
+            Ok(ProjectVersion { version: r.get(0)?, reason: r.get(1)?, created_at: r.get(2)?, restorable: r.get(3)? })
+        })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(rows)
 }
@@ -495,23 +572,12 @@ pub const PROJECT_FILE_FORMAT: &str = "gearswaplab.project";
 
 pub fn export_file(conn: &Connection, id: &str, app_version: &str) -> Result<ProjectFile> {
     let doc = get_document(conn, id)?;
-    let p = doc.project;
     Ok(ProjectFile {
         format: PROJECT_FILE_FORMAT.into(),
         format_version: 1,
         exported_at: now(),
         app_version: app_version.into(),
-        project: ProjectFileBody {
-            name: p.name,
-            description: p.description,
-            job: p.job,
-            tags: p.tags,
-            framework: p.framework,
-            lua_file_name: p.lua_file_name,
-            tree: p.tree.unwrap_or(Value::Null),
-            modes: modes_as_input(&doc.modes),
-            gearsets: gearsets_as_input(&doc.gearsets, false),
-        },
+        project: body_of(&doc, false),
     })
 }
 
@@ -548,6 +614,7 @@ pub fn import_file(conn: &mut Connection, bytes: &[u8]) -> Result<Project> {
     let id = insert_project(&tx, &name, trim_optional(p.description).as_deref(), job.as_deref(), &tags, &p.framework, file_name.as_deref(), &tree, None)?;
     write_modes(&tx, &id, &modes)?;
     write_gearsets(&tx, &id, &gearsets, now())?;
+    record_snapshot(&tx, &id)?;
     tx.commit()?;
     get_project(conn, &id)
 }
@@ -709,5 +776,41 @@ mod tests {
         assert_eq!(get_setting(&c, "x").unwrap().as_deref(), Some("2"));
         set_setting(&c, "x", None).unwrap();
         assert_eq!(get_setting(&c, "x").unwrap(), None);
+    }
+
+    #[test]
+    fn restores_an_earlier_version_as_a_new_one() {
+        let mut c = open_in_memory().unwrap();
+        let p = new_project(&mut c, "WHM");
+        let saved = save_project(&mut c, &p.id, save_input(1)).unwrap();
+        assert_eq!(saved.project.version, 2);
+        assert_eq!(saved.gearsets.len(), 1);
+        let set_id = saved.gearsets[0].id.clone();
+
+        let mut emptied = save_input(2);
+        emptied.gearsets.clear();
+        emptied.modes.clear();
+        emptied.name = "Gutted".into();
+        save_project(&mut c, &p.id, emptied).unwrap();
+
+        let back = restore_version(&mut c, &p.id, 2, None).unwrap();
+        assert_eq!(back.project.version, 4);
+        assert_eq!(back.project.name, "WHM Endgame");
+        assert_eq!(back.modes.len(), 1);
+        assert_eq!(back.gearsets.len(), 1);
+        assert_ne!(back.gearsets[0].id, "", "a set that was deleted comes back with an id");
+        let _ = set_id;
+
+        let history = project_versions(&c, &p.id).unwrap();
+        assert_eq!(history[0].reason.as_deref(), Some("Restored version 2"));
+        assert!(history.iter().all(|v| v.restorable));
+
+        assert!(matches!(restore_version(&mut c, &p.id, 4, None), Err(Error::Invalid(_))));
+        assert!(matches!(restore_version(&mut c, &p.id, 99, None), Err(Error::NotFound(_))));
+
+        // A version from before copies were kept says so rather than guessing.
+        c.execute("UPDATE project_versions SET snapshot = NULL WHERE version = 1", []).unwrap();
+        assert!(matches!(restore_version(&mut c, &p.id, 1, None), Err(Error::Invalid(_))));
+        assert!(!project_versions(&c, &p.id).unwrap().last().unwrap().restorable);
     }
 }

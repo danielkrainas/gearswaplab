@@ -36,6 +36,35 @@ Useful environment variables:
 | `GSL_UPDATE_URL` | The update feed. Read at run time, else baked in at build time; defaults to this repository's latest release. Point it at a local `version.json` to test. |
 | `GSL_UPDATE_PUBLIC_KEY` | Build time only: the base64 Ed25519 key `version.json` must be signed with. |
 | `GSL_ALLOW_SELF_UPDATE=1` | Let a debug build install updates (normally refused, so `pnpm app:dev` never replaces itself). |
+| `GSL_MCP_URL`, `GSL_MCP_TOKEN` | For `gearswaplab mcp`: the endpoint and token to relay to, instead of reading them from the app's settings. |
+
+## Agents (MCP)
+
+Settings → Agents runs an [MCP](https://modelcontextprotocol.io) server inside
+the app (`src-tauri/src/mcp/`), so a user's own agent can work with their
+projects:
+
+- **Transport:** Streamable HTTP at `http://127.0.0.1:<port>/mcp` (default port
+  7531), answered with plain JSON. A GET is refused with 405, since the server
+  never pushes messages.
+- **Access:** loopback only. Requests need loopback `Host` and `Origin` headers
+  (against DNS rebinding) and `Authorization: Bearer <token>`. The token is in
+  the app's database and can be replaced from Settings.
+- **stdio:** `gearswaplab mcp` relays stdin/stdout to the running app, for
+  clients that launch servers as a command (Claude Desktop). It reads the port
+  and token from the app's database, so it needs no configuration.
+- **Tools:** `list_projects`, `get_project`, `get_lua`, `get_project_history`,
+  `get_flow_reference` (`mcp/reference.md`, the flow format written for
+  agents), and, with "Allow changes" on, `create_project`, `set_gear_set`,
+  `delete_gear_set`, `update_project`, `restore_version`, `duplicate_project`
+  and `export_lua`.
+- **Writes** go through the editor's own code: the server asks the window
+  (`mcp/bridge.rs` ↔ `app/plugins/mcp-bridge.client.ts` ↔ `app/lib/agent.ts`)
+  to tidy the flow, generate the Lua and list dangling references, then
+  saves a version whose note names the agent. The window catches up live, or
+  warns if it holds unsaved changes.
+- **Versions** keep a snapshot of the whole project (migration 2), so any
+  version saved since can be restored, from the project page or by an agent.
 
 ## Updates
 

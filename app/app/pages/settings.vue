@@ -142,6 +142,8 @@ const updateLine = computed(() => {
           </div>
         </section>
 
+        <AgentSettings :settings="draft" @commit="commit" />
+
         <section class="settings-group">
           <h2 class="settings-group-title">Updates</h2>
           <div class="settings-card">

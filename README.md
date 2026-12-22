@@ -18,8 +18,12 @@ dedicated to the public domain under [CC0](#license).
   [SnugSwap](https://github.com/danielkrainas/snugswap), and the editor shows it
   beside the canvas as you build.
 - **One-click export** into your GearSwap data folder.
-- **History.** Every save is a version with an optional note, so you can see
-  what changed and when.
+- **History.** Every save is a version with an optional note, and any version
+  can be restored.
+- **Bring your own agent.** Turn on the built-in MCP server and an AI agent you
+  already use (Claude Desktop, Claude Code, or any other MCP client) can read
+  your projects, explain them, and, if you allow it, build gear sets and flows
+  for you. Every change it makes is a version you can restore.
 - **Project files.** Export a project as `.gsl.json` to back it up or hand it
   to a friend, and import theirs.
 
@@ -64,6 +68,11 @@ Everything stays on your computer. There is no account, no server and no
 telemetry: projects are saved in a local database, and the only thing the app
 fetches from the internet is the update feed on this repository's releases,
 which you can switch off in Settings.
+
+The agent server is off until you turn it on. It listens only on this
+computer (`127.0.0.1`), refuses requests from web pages, and needs an access
+token. What your agent does with what it reads is between you and that
+agent's provider.
 
 ## Building from source
 

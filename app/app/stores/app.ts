@@ -3,8 +3,10 @@ import { defineStore } from 'pinia'
 import {
   backend,
   errorMessage,
+  type AgentServer,
   type AppInfo,
   type Project,
+  type ProjectChange,
   type Settings,
   type UpdateStatus,
 } from '~/lib/backend'
@@ -34,6 +36,12 @@ export const useAppStore = defineStore('app', {
     toasts: [] as Toast[],
     /** Set by the editor while it holds unsaved work, so leaving can ask. */
     unsavedWork: false,
+    agents: null as AgentServer | null,
+    /**
+     * The last project changed from outside the page that shows it — by an
+     * agent, mostly. Pages that show that project watch this to catch up.
+     */
+    projectChange: null as (ProjectChange & { at: number }) | null,
   }),
 
   getters: {
@@ -56,6 +64,15 @@ export const useAppStore = defineStore('app', {
       this.update = update
       applyTheme(settings.theme)
       await backend.onUpdate((status) => (this.update = status))
+      await backend.onAgentServer((server) => (this.agents = server))
+      await backend.onProjectChanged((change) => {
+        this.projectChange = { ...change, at: Date.now() }
+        this.refreshProjects()
+        if (change.by) {
+          this.toast(`${change.by} updated ${change.name}.`, 'info', 5000)
+        }
+      })
+      this.agents = await backend.agentServer()
       await this.refreshProjects()
     },
 

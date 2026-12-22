@@ -48,6 +48,8 @@ export interface ProjectVersion {
   version: number
   reason: string | null
   created_at: number
+  /** A copy was kept with this version, so it can be put back. */
+  restorable: boolean
 }
 
 export type ModeKind = 'boolean' | 'cycle'
@@ -124,6 +126,44 @@ export interface Settings {
   check_updates: boolean
   auto_download_updates: boolean
   theme: 'system' | 'light' | 'dark'
+  /** Run the MCP server for the user's own agents. */
+  mcp_enabled: boolean
+  /** Let agents change projects, not only read them. */
+  mcp_allow_writes: boolean
+  mcp_port: number
+}
+
+/** One thing an agent did, newest first. */
+export interface AgentActivity {
+  at: number
+  client: string
+  tool: string
+  ok: boolean
+  detail: string
+}
+
+/** The MCP server, as Settings shows it. */
+export interface AgentServer {
+  enabled: boolean
+  allow_writes: boolean
+  running: boolean
+  port: number
+  url: string
+  error: string | null
+  token: string
+  /** What an MCP client runs for the stdio relay. */
+  command: string
+  clients: string[]
+  activity: AgentActivity[]
+}
+
+/** A project changed somewhere other than this page: an agent, usually. */
+export interface ProjectChange {
+  project_id: string
+  version: number
+  name: string
+  /** The agent that made the change; absent when it was the app itself. */
+  by: string | null
 }
 
 export interface AppInfo {
@@ -211,6 +251,15 @@ export const backend = {
   deleteProject: (id: string) => invoke<void>('delete_project', { id }),
   duplicateProject: (id: string, name?: string) =>
     invoke<Project>('duplicate_project', { id, name: name ?? null }),
+  restoreVersion: (id: string, version: number) => invoke<ProjectDocument>('restore_version', { id, version }),
+  onProjectChanged: (handler: (change: ProjectChange) => void): Promise<UnlistenFn> =>
+    listen<ProjectChange>('app://project-changed', (event) => handler(event.payload)),
+
+  agentServer: () => invoke<AgentServer>('mcp_status'),
+  newAgentToken: () => invoke<AgentServer>('mcp_regenerate_token'),
+  setEditing: (projectId: string | null) => invoke<void>('mcp_set_editing', { projectId }),
+  onAgentServer: (handler: (server: AgentServer) => void): Promise<UnlistenFn> =>
+    listen<AgentServer>('app://mcp', (event) => handler(event.payload)),
 
   getSettings: () => invoke<Settings>('get_settings'),
   updateSettings: (settings: Settings) => invoke<Settings>('update_settings', { settings }),
