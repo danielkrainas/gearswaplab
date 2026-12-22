@@ -60,6 +60,10 @@ outside a project. Building and applying recipes is done by the page, in
   names an entry by catalog id and index, and Rust works out the file's
   location from what is stored. Items whose kind this version doesn't know are
   skipped.
+- **Starter catalog:** `catalog/catalog.json` is built into the app and added
+  on first run under its GitHub address (`STARTER_CATALOG_URL`), once: a
+  setting remembers it was added, so removing it sticks. Settings can add it
+  back. See [`catalog/`](../catalog/) for how it is generated.
 
 The in-app docs page (`app/pages/docs/recipes.vue`) documents the catalog
 format for authors.

@@ -10,7 +10,13 @@ Start a project from one, fill in your gear on the Gear sets tab, and export.
 
 ## Adding it to the Lab
 
-In Settings → Catalogs, add either:
+The app comes with this catalog: it is added the first time the app runs,
+from the copy built into it (`include_str!` in `app/src-tauri/src/library.rs`),
+under its GitHub address. Refreshing it fetches the latest from `main`, and its
+entries are fetched from there when used. If it was removed, Settings →
+Catalogs offers to add it back.
+
+To add it by hand, in Settings → Catalogs add either:
 
 - the web address of `catalog.json` on GitHub:
   `https://raw.githubusercontent.com/danielkrainas/gearswaplab/main/catalog/catalog.json`

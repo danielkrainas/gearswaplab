@@ -467,6 +467,8 @@ pub struct Catalog {
     pub homepage: Option<String>,
     pub added_at: i64,
     pub refreshed_at: i64,
+    /// The starter catalog that comes with the app.
+    pub starter: bool,
     pub items: Vec<CatalogItem>,
     /// Entries left out because this version can't read them.
     pub skipped: usize,
@@ -535,6 +537,7 @@ fn view(r: &Row) -> Result<Catalog> {
     Ok(Catalog {
         id: r.id.clone(),
         source: r.source.clone(),
+        starter: r.source == STARTER_CATALOG_URL,
         name: file.name.trim().to_string(),
         description: trim_optional(file.description),
         author: trim_optional(file.author),
@@ -584,6 +587,36 @@ pub fn store(conn: &Connection, source: &Location, content: &[u8]) -> Result<Cat
         }
     };
     view(&get_row(conn, &id)?)
+}
+
+// ----------------------------------------------------------------- starter
+
+/// Where the starter catalog lives: the repository's `catalog/` folder, so a
+/// refresh brings in what has been added since this version was built.
+pub const STARTER_CATALOG_URL: &str =
+    "https://raw.githubusercontent.com/danielkrainas/gearswaplab/main/catalog/catalog.json";
+
+/// The starter catalog as it was when this version was built. It is stored
+/// under its web address, so it can be browsed with no connection while its
+/// entries are fetched from the web when used, like any other web catalog.
+const STARTER_CATALOG: &str = include_str!("../../../catalog/catalog.json");
+
+/// Set once the starter catalog has been added, so removing it is final.
+const STARTER_ADDED: &str = "starter_catalog_added";
+
+/// Adds the starter catalog the first time the app runs, and never again:
+/// someone who removed it meant to.
+pub fn add_starter_once(conn: &Connection) -> Result<()> {
+    if db::get_setting(conn, STARTER_ADDED)?.is_some() {
+        return Ok(());
+    }
+    add_starter(conn)?;
+    db::set_setting(conn, STARTER_ADDED, Some("1"))
+}
+
+/// Adds the starter catalog, or puts back the copy this version came with.
+fn add_starter(conn: &Connection) -> Result<Catalog> {
+    store(conn, &Location::parse(STARTER_CATALOG_URL)?, STARTER_CATALOG.as_bytes())
 }
 
 pub fn remove(conn: &Connection, id: &str) -> Result<()> {
@@ -648,6 +681,12 @@ pub async fn refresh_catalog(state: State<'_, AppState>, id: String) -> Result<C
 #[tauri::command(async)]
 pub fn remove_catalog(state: State<'_, AppState>, id: String) -> Result<()> {
     state.db(|c| remove(c, &id))
+}
+
+/// Puts the starter catalog back after it was removed.
+#[tauri::command]
+pub fn add_starter_catalog(state: State<'_, AppState>) -> Result<Catalog> {
+    state.db(|c| add_starter(c))
 }
 
 /// Fetches a recipe from a catalog, for the page to add to a project.
@@ -759,6 +798,28 @@ mod tests {
         assert!(parse_recipe(br#"{"format":"gearswaplab.project"}"#).unwrap_err().to_string().contains("whole project"));
         let newer = serde_json::json!({ "format": RECIPE_FILE_FORMAT, "format_version": 2, "recipe": recipe(RecipeKind::Gear) });
         assert!(parse_recipe(newer.to_string().as_bytes()).is_err());
+    }
+
+    #[test]
+    fn the_starter_catalog_is_added_once() {
+        let conn = db::open_in_memory().unwrap();
+        add_starter_once(&conn).unwrap();
+        let all = list(&conn).unwrap();
+        assert_eq!(all.len(), 1);
+        let starter = &all[0];
+        assert!(starter.starter);
+        assert_eq!(starter.skipped, 0);
+        // Its entries come from the web, beside the catalog.
+        for item in &starter.items {
+            let at = item.location.as_deref().unwrap();
+            assert!(at.starts_with("https://raw.githubusercontent.com/danielkrainas/gearswaplab/main/catalog/"), "{at}");
+        }
+
+        // Once removed, it stays removed, until asked for again.
+        remove(&conn, &starter.id).unwrap();
+        add_starter_once(&conn).unwrap();
+        assert!(list(&conn).unwrap().is_empty());
+        assert!(add_starter(&conn).unwrap().starter);
     }
 
     /// The starter catalog in the repository's catalog/ folder opens the way

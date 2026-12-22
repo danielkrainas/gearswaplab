@@ -175,6 +175,8 @@ export interface Catalog {
   homepage: string | null
   added_at: number
   refreshed_at: number
+  /** The starter catalog that comes with the app. */
+  starter: boolean
   items: CatalogItem[]
   /** Entries this version of the app could not read. */
   skipped: number
@@ -348,6 +350,7 @@ export const backend = {
   addCatalog: (source?: string) => invoke<Catalog | null>('add_catalog', { source: source ?? null }),
   refreshCatalog: (id: string) => invoke<Catalog>('refresh_catalog', { id }),
   removeCatalog: (id: string) => invoke<void>('remove_catalog', { id }),
+  addStarterCatalog: () => invoke<Catalog>('add_starter_catalog'),
   catalogRecipe: (id: string, index: number) => invoke<RecipeFile>('catalog_recipe', { id, index }),
   catalogProject: (id: string, index: number) => invoke<Project>('catalog_project', { id, index }),
 

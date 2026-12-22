@@ -64,6 +64,9 @@ pub fn run() {
             };
             let db_path = data_dir.join("gearswaplab.db");
             let conn = db::open(&db_path).map_err(|e| format!("Couldn't open {}: {e}", db_path.display()))?;
+            if let Err(e) = library::add_starter_once(&conn) {
+                log::warn!("starter catalog: {e}");
+            }
             let version = app.package_info().version.to_string();
             let client = reqwest::Client::builder()
                 .user_agent(format!("GearswapLab/{version}"))
@@ -129,6 +132,7 @@ pub fn run() {
             library::remove_catalog,
             library::catalog_recipe,
             library::catalog_project,
+            library::add_starter_catalog,
             mcp::mcp_status,
             mcp::mcp_regenerate_token,
             mcp::mcp_set_editing,

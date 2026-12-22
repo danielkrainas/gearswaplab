@@ -64,6 +64,12 @@
       and its project templates under <strong>From a template</strong> on the Projects page. A
       template becomes a new project of your own, with nothing linking it back to the catalog.
     </p>
+    <p>
+      The app comes with one already: the <strong>starter catalog</strong>, with a project for
+      every job and recipes for the patterns they share. Every gear set in it is empty, ready for
+      your gear. Its entries are fetched from the Lab's repository on GitHub when you use them. If
+      you remove it, Settings offers to add it back.
+    </p>
 
     <h2 class="title is-4">Writing a catalog</h2>
     <p>

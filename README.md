@@ -29,8 +29,8 @@ dedicated to the public domain under [CC0](#license).
 - **Recipes and catalogs.** Save any stack of blocks as a recipe, with the gear
   sets and modes it uses, and drop it into another project. Add an author's
   catalog, by web address or from a file, to browse their recipes and start new
-  projects from their templates. A [starter catalog](catalog/) with a project
-  for every job comes with the repository.
+  projects from their templates. The [starter catalog](catalog/), with a project
+  for every job, comes with the app.
 
 ## Install
 
@@ -76,7 +76,9 @@ which you can switch off in Settings.
 
 Catalogs are only fetched when you add or refresh one, or use something from
 it. A catalog from the web can only point at other web addresses, never at
-files on your computer.
+files on your computer. The starter catalog comes with the app, so nothing is
+fetched for it until you refresh it or use one of its entries, which come from
+this repository on GitHub.
 
 The agent server is off until you turn it on. It listens only on this
 computer (`127.0.0.1`), refuses requests from web pages, and needs an access

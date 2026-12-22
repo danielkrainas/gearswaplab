@@ -34,6 +34,22 @@ async function add(fromFile: boolean) {
   }
 }
 
+/** The starter catalog is added on first run; this puts it back. */
+const hasStarter = computed(() => app.catalogs.some((catalog) => catalog.starter))
+
+async function addStarter() {
+  adding.value = 'starter'
+  try {
+    const catalog = await backend.addStarterCatalog()
+    app.keepCatalog(catalog)
+    app.toast(`Added ${catalog.name}.`)
+  } catch (error) {
+    app.toast(errorMessage(error, 'Could not add the starter catalog'), 'danger', 7000)
+  } finally {
+    adding.value = ''
+  }
+}
+
 async function refresh(catalog: Catalog) {
   busy.value = catalog.id
   try {
@@ -99,12 +115,17 @@ function counts(catalog: Catalog): string {
             Choose file…
           </button>
         </form>
+        <p v-if="app.catalogsLoaded && !hasStarter" class="settings-row-help mt-2">
+          The starter catalog, with a project for every job, comes with the app.
+          <button class="button is-small is-text px-1 py-0" :disabled="!!adding" @click="addStarter">Add it back</button>
+        </p>
       </div>
 
       <div v-for="catalog in app.catalogs" :key="catalog.id" class="settings-row">
         <div class="settings-row-text">
           <p class="settings-row-label">
             {{ catalog.name }}
+            <span v-if="catalog.starter" class="tag is-light is-small ml-1">Comes with the app</span>
             <span v-if="catalog.author" class="has-text-grey has-text-weight-normal"> · {{ catalog.author }}</span>
           </p>
           <p v-if="catalog.description" class="settings-row-help">{{ catalog.description }}</p>
