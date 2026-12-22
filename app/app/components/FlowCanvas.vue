@@ -4,11 +4,13 @@ import type * as BlocklyType from 'blockly'
 import { describeCode, describeSlots } from '~/lib/blockly/blocks'
 import {
   countFlowStrays,
+  type BlockState,
   gearToWorkspace,
   treeToWorkspace,
   workspaceToGear,
   workspaceToTree,
 } from '~/lib/blockly/convert'
+import type { RecipePiece } from '~/lib/recipe'
 import { type CompositionTree, type GearExpression, type SlotMap } from '~/lib/tree'
 
 /** What a canvas can hold: a whole flow, or the gear one set is. */
@@ -40,11 +42,17 @@ const props = withDefaults(
     kind?: CanvasKind
     /** A read-only canvas, for someone who does not own the project. */
     readonly?: boolean
+    /** Offer "Save as recipe…" on the right-click menus. */
+    recipes?: boolean
   }>(),
   { kind: 'flow' },
 )
 
-const emit = defineEmits<{ 'update:modelValue': [CanvasDocument] }>()
+const emit = defineEmits<{
+  'update:modelValue': [CanvasDocument]
+  /** Someone asked to save part of the flow as a recipe. */
+  recipe: [RecipePiece]
+}>()
 
 const editingFlow = computed(() => props.kind === 'flow')
 
@@ -229,11 +237,12 @@ function load(document: CanvasDocument) {
 }
 
 onMounted(async () => {
-  const [blockly, { defineBlocks, TOOLBOX, GEAR_TOOLBOX }, { RENDERER, registerRenderer }] =
+  const [blockly, { defineBlocks, TOOLBOX, GEAR_TOOLBOX }, { RENDERER, registerRenderer }, { offerRecipes }] =
     await Promise.all([
       import('blockly'),
       import('~/lib/blockly/blocks'),
       import('~/lib/blockly/renderer'),
+      import('~/lib/blockly/recipes'),
     ])
 
   Blockly = blockly
@@ -264,6 +273,9 @@ onMounted(async () => {
 
   load(props.modelValue)
   workspace.addChangeListener(onWorkspaceChange)
+  if (props.recipes && !props.readonly && editingFlow.value) {
+    offerRecipes(blockly, workspace, (piece) => emit('recipe', piece))
+  }
 
   // Blockly measures its host when it is injected. This one is on a tab, so
   // it can be injected with no size at all and gain one later.
@@ -304,6 +316,72 @@ function darkTheme(blockly: typeof BlocklyType): BlocklyType.Theme {
     })
   )
 }
+
+/** How far below what is already there a recipe's blocks go. */
+const RECIPE_GAP = 48
+
+/**
+ * Adds blocks to the canvas as one change, so one undo takes them all away,
+ * and shows the first. Blocks go straight onto the workspace rather than
+ * through the document: rebuilding the canvas from the tree would drop any
+ * loose block someone was in the middle of placing.
+ */
+function addBlocks(blocks: BlockState[], at: (block: BlockState) => { x: number; y: number }): boolean {
+  if (!Blockly || !workspace || blocks.length === 0) {
+    return false
+  }
+  Blockly.Events.setGroup(true)
+  let first: BlocklyType.Block | undefined
+  try {
+    for (const state of blocks) {
+      const block = Blockly.serialization.blocks.append(
+        { ...state, ...at(state) } as BlocklyType.serialization.blocks.State,
+        workspace,
+        { recordUndo: true },
+      )
+      first ??= block
+    }
+  } finally {
+    Blockly.Events.setGroup(false)
+  }
+  if (first) {
+    workspace.centerOnBlock(first.id)
+  }
+  return true
+}
+
+/**
+ * Adds a recipe's stacks below everything on the canvas, keeping the layout
+ * they had among themselves. Below is measured from the blocks as drawn,
+ * since only the canvas knows how tall a stack turned out.
+ */
+function addFlow(tree: CompositionTree): boolean {
+  const blocks = treeToWorkspace(tree).blocks?.blocks ?? []
+  if (!workspace || blocks.length === 0) {
+    return false
+  }
+  const drawn = workspace.getTopBlocks(false).map((block) => block.getBoundingRectangle().bottom)
+  const top = drawn.length ? Math.max(...drawn) + RECIPE_GAP : 40
+  const left = Math.min(...blocks.map((block) => block.x ?? 0))
+  const high = Math.min(...blocks.map((block) => block.y ?? 0))
+  return addBlocks(blocks, (block) => ({ x: 40 + (block.x ?? 0) - left, y: top + (block.y ?? 0) - high }))
+}
+
+/**
+ * Puts a gear fragment on the canvas, loose, where the view is: gear means
+ * nothing until it is plugged into a socket, and the person adding it is the
+ * one who knows which.
+ */
+function dropGear(gear: GearExpression): boolean {
+  const state = gearToWorkspace(gear).blocks?.blocks[0]
+  if (!workspace || !state) {
+    return false
+  }
+  const view = workspace.getMetricsManager().getViewMetrics(true)
+  return addBlocks([state], () => ({ x: view.left + view.width / 4, y: view.top + RECIPE_GAP }))
+}
+
+defineExpose({ addFlow, dropGear })
 
 onBeforeUnmount(() => {
   observer?.disconnect()

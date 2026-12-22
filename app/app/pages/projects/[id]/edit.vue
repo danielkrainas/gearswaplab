@@ -14,6 +14,7 @@ import {
   type ProjectDocument,
 } from '~/lib/backend'
 import { generateLua } from '~/lib/codegen'
+import { addBelow, type GearTarget, type RecipePiece, type RecipePlan } from '~/lib/recipe'
 import {
   emptyTree,
   newId,
@@ -750,6 +751,93 @@ async function save() {
   }
 }
 
+/* -------------------------------------------------------------- recipes -- */
+
+/** The flow canvas, for putting recipe blocks where they can be seen. */
+const flowCanvas = ref<{
+  addFlow: (tree: CompositionTree) => boolean
+  dropGear: (gear: GearExpression) => boolean
+} | null>(null)
+
+const pickingRecipe = ref(false)
+/** Part of the flow someone asked to save as a recipe. */
+const savingPiece = ref<RecipePiece | null>(null)
+
+const recipeContext = computed(() => ({ gearsets: codegenGearsets.value, modes: codegenModes.value }))
+
+/**
+ * Adds a recipe to the drafts, like any other edit: nothing is stored until
+ * the project is saved, and leaving without saving leaves it out.
+ */
+function applyRecipe(plan: RecipePlan, target: GearTarget) {
+  pickingRecipe.value = false
+
+  if (plan.newGearsets.length) {
+    gearsets.value = [
+      ...gearsets.value,
+      ...plan.newGearsets.map((set) => ({
+        localId: newId(),
+        name: set.name,
+        description: set.description ?? '',
+        gear: normalizeGear(set.gear),
+      })),
+    ]
+  }
+  if (plan.newModes.length) {
+    modes.value = [
+      ...modes.value,
+      ...modeDraftsFrom(
+        plan.newModes.map((mode) => ({
+          id: newId(),
+          name: mode.name,
+          description: mode.description ?? null,
+          kind: mode.kind,
+          values: mode.values ?? [],
+          initial_value: mode.initial_value ?? null,
+          shortcut: mode.shortcut ?? null,
+          gearset_mappings: mode.gearset_mappings ?? {},
+        })),
+      ),
+    ]
+  }
+
+  const brought = [...plan.newGearsets.map((set) => set.name), ...plan.newModes.map((mode) => mode.name)]
+  let where = 'to the flow'
+
+  if (plan.tree) {
+    const added = plan.tree
+    tab.value = 'flow'
+    // Once the flow tab is drawn, so the canvas can measure what is on it.
+    nextTick(() =>
+      requestAnimationFrame(() => {
+        if (!flowCanvas.value?.addFlow(added)) {
+          tree.value = addBelow(tree.value, added)
+        }
+      }),
+    )
+  } else if (plan.gear && target.as === 'gearset') {
+    gearsets.value = [
+      ...gearsets.value,
+      { localId: newId(), name: target.name, description: plan.recipe.description?.trim() ?? '', gear: plan.gear },
+    ]
+    tab.value = 'gearsets'
+    where = `as the gear set ${target.name}`
+  } else if (plan.gear) {
+    const gear = plan.gear
+    tab.value = 'flow'
+    where = 'to the canvas — plug it into a socket'
+    nextTick(() => requestAnimationFrame(() => flowCanvas.value?.dropGear(gear)))
+  }
+
+  app.toast(
+    `Added ${plan.recipe.name} ${where}.` +
+      (brought.length ? ` It brought ${brought.join(', ')}.` : '') +
+      ' Save to keep it.',
+    'success',
+    6000,
+  )
+}
+
 /* --------------------------------------------------------------- export -- */
 
 const exporting = ref(false)
@@ -1025,7 +1113,12 @@ onUnmounted(() => {
         <div class="flow-toolbar">
           <p class="is-size-7 has-text-grey">
             Drag a <strong>registration</strong> from the palette, then stack gear under it.
+            Right-click blocks to save them as a recipe.
           </p>
+          <button class="button is-small ml-auto" title="Add a recipe from a catalog or a file" @click="pickingRecipe = true">
+            <AppIcon name="recipe" :size="15" />
+            <span>Recipes</span>
+          </button>
           <button
             class="button is-small"
             :class="{ 'is-toggled': previewing }"
@@ -1040,7 +1133,13 @@ onUnmounted(() => {
 
         <div ref="splitRow" class="flow-with-preview" :class="{ 'is-resizing': resizing }">
           <div class="flow-with-preview-canvas">
-
+            <FlowCanvas
+              ref="flowCanvas"
+              :model-value="tree"
+              recipes
+              @update:model-value="tree = $event as CompositionTree"
+              @recipe="savingPiece = $event"
+            />
           </div>
 
           <div
@@ -1557,6 +1656,23 @@ onUnmounted(() => {
         Your changes to {{ general.name.trim() || project.name }} have not been saved.
       </ConfirmDialog>
 
+      <RecipePicker
+        v-if="pickingRecipe"
+        :gearsets="gearsetNames"
+        :modes="modes.map((mode) => ({ name: mode.name.trim(), shortcut: mode.shortcut.trim() }))"
+        :job="general.job"
+        @apply="applyRecipe"
+        @close="pickingRecipe = false"
+      />
+
+      <SaveRecipeDialog
+        v-if="savingPiece"
+        :piece="savingPiece"
+        :context="recipeContext"
+        :framework="project.framework"
+        :job="general.job.trim().toUpperCase()"
+        @close="savingPiece = null"
+      />
     </template>
   </div>
 </template>

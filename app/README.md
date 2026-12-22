@@ -38,6 +38,32 @@ Useful environment variables:
 | `GSL_ALLOW_SELF_UPDATE=1` | Let a debug build install updates (normally refused, so `pnpm app:dev` never replaces itself). |
 | `GSL_MCP_URL`, `GSL_MCP_TOKEN` | For `gearswaplab mcp`: the endpoint and token to relay to, instead of reading them from the app's settings. |
 
+## Recipes and catalogs
+
+`src-tauri/src/library.rs` reads and writes the two file formats that come from
+outside a project. Building and applying recipes is done by the page, in
+`app/lib/recipe.ts`:
+
+- **Recipe** (`format: "gearswaplab.recipe"`): a `flow` recipe holds a tree of
+  whole stacks; a `gear` recipe holds one gear expression. Either kind also
+  carries the gear sets and modes the blocks use, followed through sets that
+  name other sets and modes that map to sets. When a recipe is added, its
+  blocks get fresh ids and go onto the canvas below what is already there.
+  Sets and modes the project lacks are added; ones it already has, matched by
+  name, are kept as they are. The editor saves recipes through "Save as
+  recipe…" on the canvas's right-click menu (`app/lib/blockly/recipes.ts`).
+- **Catalog** (`format: "gearswaplab.catalog"`): a name and a list of `items`,
+  each `{ kind: "recipe" | "project", name, url, ... }`. A `url` is a web
+  address, a path relative to the catalog, or (for catalogs that are local
+  files only) a path on disk. Catalogs live in the `catalogs` table (migration
+  3) with the copy last fetched, so they can be browsed offline. The page
+  names an entry by catalog id and index, and Rust works out the file's
+  location from what is stored. Items whose kind this version doesn't know are
+  skipped.
+
+The in-app docs page (`app/pages/docs/recipes.vue`) documents the catalog
+format for authors.
+
 ## Agents (MCP)
 
 Settings → Agents runs an [MCP](https://modelcontextprotocol.io) server inside

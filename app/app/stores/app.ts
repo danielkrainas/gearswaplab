@@ -5,6 +5,7 @@ import {
   errorMessage,
   type AgentServer,
   type AppInfo,
+  type Catalog,
   type Project,
   type ProjectChange,
   type Settings,
@@ -42,6 +43,9 @@ export const useAppStore = defineStore('app', {
      * agent, mostly. Pages that show that project watch this to catch up.
      */
     projectChange: null as (ProjectChange & { at: number }) | null,
+    /** Catalogs the user added, as last fetched. */
+    catalogs: [] as Catalog[],
+    catalogsLoaded: false,
   }),
 
   getters: {
@@ -74,6 +78,30 @@ export const useAppStore = defineStore('app', {
       })
       this.agents = await backend.agentServer()
       await this.refreshProjects()
+    },
+
+    async loadCatalogs() {
+      try {
+        this.catalogs = await backend.listCatalogs()
+      } catch (error) {
+        this.toast(errorMessage(error, 'Could not read your catalogs'), 'danger')
+      } finally {
+        this.catalogsLoaded = true
+      }
+    },
+
+    /** A catalog added or fetched again, in its place in the list. */
+    keepCatalog(catalog: Catalog) {
+      const at = this.catalogs.findIndex((entry) => entry.id === catalog.id)
+      if (at >= 0) {
+        this.catalogs.splice(at, 1, catalog)
+      } else {
+        this.catalogs.push(catalog)
+      }
+    },
+
+    forgetCatalog(id: string) {
+      this.catalogs = this.catalogs.filter((entry) => entry.id !== id)
     },
 
     async refreshProjects() {

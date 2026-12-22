@@ -26,6 +26,10 @@ dedicated to the public domain under [CC0](#license).
   for you. Every change it makes is a version you can restore.
 - **Project files.** Export a project as `.gsl.json` to back it up or hand it
   to a friend, and import theirs.
+- **Recipes and catalogs.** Save any stack of blocks as a recipe, with the gear
+  sets and modes it uses, and drop it into another project. Add an author's
+  catalog, by web address or from a file, to browse their recipes and start new
+  projects from their templates.
 
 ## Install
 
@@ -68,6 +72,10 @@ Everything stays on your computer. There is no account, no server and no
 telemetry: projects are saved in a local database, and the only thing the app
 fetches from the internet is the update feed on this repository's releases,
 which you can switch off in Settings.
+
+Catalogs are only fetched when you add or refresh one, or use something from
+it. A catalog from the web can only point at other web addresses, never at
+files on your computer.
 
 The agent server is off until you turn it on. It listens only on this
 computer (`127.0.0.1`), refuses requests from web pages, and needs an access

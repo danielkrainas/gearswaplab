@@ -121,6 +121,65 @@ export interface SaveProject {
   reason?: string
 }
 
+/**
+ * A piece of a flow saved on its own, with the gear sets and modes it names.
+ * A flow recipe is whole stacks; a gear recipe is one fragment of gear.
+ */
+export interface Recipe {
+  name: string
+  description?: string | null
+  author?: string | null
+  job?: string | null
+  tags: string[]
+  framework: FrameworkRef
+  kind: 'flow' | 'gear'
+  /** Flow recipes: a tree holding only the recipe's stacks. */
+  tree?: unknown
+  /** Gear recipes: one gear expression. */
+  gear?: unknown
+  gearsets: GearsetInput[]
+  modes: ModeInput[]
+}
+
+export interface RecipeFile {
+  format: 'gearswaplab.recipe'
+  format_version: number
+  exported_at: number
+  app_version: string
+  recipe: Recipe
+}
+
+export type CatalogItemKind = 'recipe' | 'project'
+
+export interface CatalogItem {
+  /** The entry's place in its catalog, which is how it is asked for. */
+  index: number
+  kind: CatalogItemKind
+  name: string
+  description: string | null
+  author: string | null
+  job: string | null
+  tags: string[]
+  /** Where its file is, worked out from the catalog; absent with a problem. */
+  location: string | null
+  problem: string | null
+}
+
+export interface Catalog {
+  id: string
+  /** The address or path it was added from. */
+  source: string
+  name: string
+  description: string | null
+  author: string | null
+  homepage: string | null
+  added_at: number
+  refreshed_at: number
+  items: CatalogItem[]
+  /** Entries this version of the app could not read. */
+  skipped: number
+}
+
 export interface Settings {
   gearswap_dir: string | null
   check_updates: boolean
@@ -281,6 +340,16 @@ export const backend = {
     }),
   exportProjectFile: (id: string) => invoke<string | null>('export_project_file', { id }),
   importProjectFile: () => invoke<Project | null>('import_project_file'),
+
+  saveRecipeFile: (recipe: Recipe) => invoke<string | null>('save_recipe_file', { recipe }),
+  openRecipeFile: () => invoke<RecipeFile | null>('open_recipe_file'),
+  listCatalogs: () => invoke<Catalog[]>('list_catalogs'),
+  /** Without a source, asks the user to pick a catalog file. */
+  addCatalog: (source?: string) => invoke<Catalog | null>('add_catalog', { source: source ?? null }),
+  refreshCatalog: (id: string) => invoke<Catalog>('refresh_catalog', { id }),
+  removeCatalog: (id: string) => invoke<void>('remove_catalog', { id }),
+  catalogRecipe: (id: string, index: number) => invoke<RecipeFile>('catalog_recipe', { id, index }),
+  catalogProject: (id: string, index: number) => invoke<Project>('catalog_project', { id, index }),
 
   updateStatus: () => invoke<UpdateStatus>('update_status'),
   updateCheck: () => invoke<UpdateStatus>('update_check'),

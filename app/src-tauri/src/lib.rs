@@ -9,6 +9,7 @@
 mod commands;
 mod db;
 mod error;
+mod library;
 mod mcp;
 mod model;
 mod selfupdate;
@@ -120,6 +121,14 @@ pub fn run() {
             commands::update_check,
             commands::update_download,
             commands::update_restart,
+            library::save_recipe_file,
+            library::open_recipe_file,
+            library::list_catalogs,
+            library::add_catalog,
+            library::refresh_catalog,
+            library::remove_catalog,
+            library::catalog_recipe,
+            library::catalog_project,
             mcp::mcp_status,
             mcp::mcp_regenerate_token,
             mcp::mcp_set_editing,

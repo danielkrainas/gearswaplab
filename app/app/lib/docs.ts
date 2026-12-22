@@ -50,6 +50,11 @@ export const DOCS_SECTIONS: DocsSection[] = [
     blurb: 'What comes out, and where it goes.',
   },
   {
+    path: '/docs/recipes',
+    title: 'Recipes and catalogs',
+    blurb: 'Pieces of flow to reuse, and lists of them to share.',
+  },
+  {
     path: '/docs/agents',
     title: 'Your own agent',
     blurb: 'Connecting Claude or another MCP client to your projects.',

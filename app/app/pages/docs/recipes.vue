@@ -1,0 +1,119 @@
+<template>
+  <DocsPage
+    title="Recipes and catalogs"
+    lead="Pieces of flow to reuse, and lists of them to share."
+  >
+    <p>
+      Most GearSwap files solve the same handful of problems: a mode for idle and DT, a weapon
+      skill set that leans on a moonshade when TP is low, Sublimation's own resting gear. A
+      <strong>recipe</strong> is one of those solutions in a file of its own, ready to drop into
+      any project. A <strong>catalog</strong> is someone's list of recipes and whole project
+      templates, so you can pick from what they've shared.
+    </p>
+
+    <h2 class="title is-4">Saving a recipe</h2>
+    <p>
+      In the editor, right-click a block and choose <strong>Save as recipe…</strong>. What gets saved
+      depends on the block:
+    </p>
+    <ul>
+      <li>
+        A <strong>registration</strong>, or Lua stacked on one, saves that whole stack. A Lua
+        placement block saves itself.
+      </li>
+      <li>
+        A <strong>gear</strong> block saves that block, everything plugged into it, and everything
+        stacked below it: a fragment to plug into someone else's socket.
+      </li>
+      <li>Right-clicking the empty canvas offers to save the whole flow.</li>
+    </ul>
+    <p>
+      A recipe brings along the gear sets and modes its blocks use, along with any sets those use
+      in turn and any sets the modes switch to. The dialog lists them; untick the box to save the
+      blocks alone. What's saved is what's on the canvas, saved or not.
+    </p>
+
+    <h2 class="title is-4">Adding one</h2>
+    <p>
+      <strong>Recipes</strong> above the canvas lists the recipes in your catalogs, with recipes
+      for the project's job first, and can open a recipe file directly. Pick one to see what it
+      will do before anything changes:
+    </p>
+    <ul>
+      <li>Its blocks go below everything already on the canvas, laid out as the author had them.</li>
+      <li>Gear sets and modes you don't have are added.</li>
+      <li>
+        Gear sets and modes you <em>do</em> have, by the same name, stay as they are. The recipe
+        uses yours: it's a formula, and the gear in your <code>idle</code> set is your own.
+      </li>
+      <li>
+        A gear fragment can go on the canvas for you to plug into a socket, or become a gear set of
+        its own.
+      </li>
+    </ul>
+    <p>
+      Adding a recipe is an edit like any other: save to keep it, or leave without saving to
+      forget it.
+    </p>
+
+    <h2 class="title is-4">Catalogs</h2>
+    <p>
+      Add a catalog in <NuxtLink to="/settings#catalogs">Settings</NuxtLink>, by its web address or
+      from a file on this computer. The Lab keeps a copy, so it can be browsed offline;
+      <strong>Refresh</strong> fetches it again. Its recipes appear under <strong>Recipes</strong>,
+      and its project templates under <strong>From a template</strong> on the Projects page. A
+      template becomes a new project of your own, with nothing linking it back to the catalog.
+    </p>
+
+    <h2 class="title is-4">Writing a catalog</h2>
+    <p>
+      A catalog is one JSON file. Each entry is a recipe (a file saved with Save as recipe) or a
+      project (a file saved with Export project), and says where its file is:
+    </p>
+    <pre v-pre><code>{
+  "format": "gearswaplab.catalog",
+  "format_version": 1,
+  "name": "Snug's kitchen",
+  "description": "Recipes from my own files.",
+  "author": "Snug",
+  "homepage": "https://example.com/snug",
+  "items": [
+    {
+      "kind": "recipe",
+      "name": "Sublimation",
+      "description": "Resting gear while Sublimation charges.",
+      "job": "SCH",
+      "tags": ["idle"],
+      "url": "recipes/sublimation.recipe.json"
+    },
+    {
+      "kind": "project",
+      "name": "WHM starter",
+      "url": "https://example.com/snug/whm-starter.gsl.json"
+    }
+  ]
+}</code></pre>
+    <p>
+      <code>name</code>, <code>kind</code> and <code>url</code> are required; the rest is optional.
+      A <code>url</code> can be:
+    </p>
+    <ul>
+      <li>a web address, starting with <code>https://</code> or <code>http://</code>;</li>
+      <li>
+        a path relative to the catalog, such as <code>recipes/cure.recipe.json</code> or
+        <code>../shared/idle.recipe.json</code>, which works for a catalog on the web and for one on
+        disk;
+      </li>
+      <li>
+        a path on this computer, such as <code>/home/me/lab/whm.gsl.json</code>,
+        <code>~/lab/whm.gsl.json</code> or a <code>file://</code> address. Only a catalog that is
+        itself a file on this computer can use these.
+      </li>
+    </ul>
+    <p>
+      A catalog from the web can only point at the web, so nobody's catalog can reach into files
+      on your computer. Entries this version of the Lab can't read are skipped, and Settings says
+      how many.
+    </p>
+  </DocsPage>
+</template>

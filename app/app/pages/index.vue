@@ -12,6 +12,7 @@ const route = useRoute()
 const router = useRouter()
 
 const creating = ref(false)
+const choosingTemplate = ref(false)
 const importing = ref(false)
 const search = ref('')
 const tag = ref(typeof route.query.tag === 'string' ? route.query.tag : '')
@@ -103,6 +104,10 @@ function summary(project: Project): string {
         <AppIcon name="import" />
         <span>Import</span>
       </button>
+      <button class="button" title="Start from a project in one of your catalogs" @click="choosingTemplate = true">
+        <AppIcon name="catalog" />
+        <span>From a template</span>
+      </button>
       <button class="button is-primary" @click="creating = true">
         <AppIcon name="plus" />
         <span>New project</span>
@@ -129,6 +134,10 @@ function summary(project: Project): string {
           <button class="button is-medium" @click="importFile">
             <AppIcon name="import" />
             <span>Import a file</span>
+          </button>
+          <button class="button is-medium" @click="choosingTemplate = true">
+            <AppIcon name="catalog" />
+            <span>From a template</span>
           </button>
         </div>
         <p class="is-size-7 has-text-grey mt-4">
@@ -198,5 +207,6 @@ function summary(project: Project): string {
     </div>
 
     <NewProjectDialog v-if="creating" @close="creating = false" />
+    <TemplatePicker v-if="choosingTemplate" @close="choosingTemplate = false" />
   </div>
 </template>

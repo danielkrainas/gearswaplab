@@ -93,6 +93,17 @@ CREATE TABLE settings (
 // before this have no copy and say so.
 r#"
 ALTER TABLE project_versions ADD COLUMN snapshot TEXT;
+"#,
+// Catalogs the user added: where each is, and the copy last fetched, so they
+// can be browsed without a connection.
+r#"
+CREATE TABLE catalogs (
+    id           TEXT PRIMARY KEY,
+    source       TEXT NOT NULL UNIQUE,
+    content      TEXT NOT NULL,
+    added_at     INTEGER NOT NULL,
+    refreshed_at INTEGER NOT NULL
+);
 "#];
 
 pub fn open(path: &Path) -> Result<Connection> {
