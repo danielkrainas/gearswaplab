@@ -109,7 +109,7 @@
               }
             ]
           },
-          "x": 560,
+          "x": 680,
           "y": 40
         },
         {
@@ -166,7 +166,7 @@
             ]
           },
           "x": 40,
-          "y": 240
+          "y": 560
         },
         {
           "id": "f323b84a-858a-5835-a048-75f4eca39c1c",
@@ -178,8 +178,8 @@
             "name": "fast_cast",
             "scope": "project"
           },
-          "x": 560,
-          "y": 240
+          "x": 680,
+          "y": 656
         },
         {
           "id": "bb0bf714-9c96-5e95-8c66-5d3d03e208e1",
@@ -215,8 +215,8 @@
               }
             ]
           },
-          "x": 40,
-          "y": 440
+          "x": 680,
+          "y": 872
         },
         {
           "id": "478ae976-9d29-55b8-846d-f39cc8d0435c",
@@ -258,8 +258,8 @@
               "source": "-- Magic burst lasts one spell: turn it back off once that spell is done.\nsnugs:register_middleware(\"aftercast\",\n  create_once_mode_transition(\"burst\", \"off\", when():mode_is(\"burst\", \"on\")))"
             }
           ],
-          "x": 560,
-          "y": 440
+          "x": 40,
+          "y": 1128
         },
         {
           "id": "a18b6709-9005-5cb5-93d9-17528b620626",
@@ -273,8 +273,8 @@
             "name": "enfeebling",
             "scope": "project"
           },
-          "x": 40,
-          "y": 640
+          "x": 680,
+          "y": 1288
         },
         {
           "id": "7f4cd0c3-0ef1-51d0-af20-bdeecd906cda",
@@ -288,8 +288,8 @@
             "name": "enhancing",
             "scope": "project"
           },
-          "x": 560,
-          "y": 640
+          "x": 680,
+          "y": 1504
         },
         {
           "id": "0e06c65c-3952-5e0b-8c11-22fe17e338f7",
@@ -304,7 +304,7 @@
             "scope": "project"
           },
           "x": 40,
-          "y": 840
+          "y": 1636
         },
         {
           "id": "fe04f7f2-d1ec-5303-8f30-5f88153ffcb3",
@@ -318,8 +318,8 @@
             "name": "cure",
             "scope": "project"
           },
-          "x": 560,
-          "y": 840
+          "x": 680,
+          "y": 1720
         },
         {
           "id": "7aec65b8-fd03-56ba-bd3e-b1b17cefac9a",
@@ -332,7 +332,7 @@
             "scope": "project"
           },
           "x": 40,
-          "y": 1040
+          "y": 1852
         },
         {
           "id": "a2f1bdf7-e80e-52c9-b7bd-4869e6cd2ad0",
@@ -346,8 +346,8 @@
             "name": "warp",
             "scope": "project"
           },
-          "x": 560,
-          "y": 1040
+          "x": 680,
+          "y": 1936
         },
         {
           "id": "aafe2d47-dc82-5738-a462-980abbffb2ef",
@@ -362,7 +362,7 @@
             "scope": "project"
           },
           "x": 40,
-          "y": 1240
+          "y": 2068
         },
         {
           "id": "bbca7080-3f10-5542-a10a-2f795ce48d5b",
@@ -376,8 +376,8 @@
             "name": "speed",
             "scope": "project"
           },
-          "x": 560,
-          "y": 1240
+          "x": 680,
+          "y": 2152
         }
       ]
     },

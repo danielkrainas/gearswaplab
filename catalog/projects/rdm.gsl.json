@@ -63,7 +63,7 @@
               }
             ]
           },
-          "x": 560,
+          "x": 680,
           "y": 40
         },
         {
@@ -77,7 +77,7 @@
             "scope": "project"
           },
           "x": 40,
-          "y": 240
+          "y": 256
         },
         {
           "id": "a047c7ad-3a62-58dc-a32c-cfc57f2cf88a",
@@ -89,8 +89,8 @@
             "name": "fast_cast",
             "scope": "project"
           },
-          "x": 560,
-          "y": 240
+          "x": 680,
+          "y": 456
         },
         {
           "id": "83f18747-3605-53c0-a1c5-bac39aa030d5",
@@ -141,7 +141,7 @@
             ]
           },
           "x": 40,
-          "y": 440
+          "y": 472
         },
         {
           "id": "0fd3522a-6219-5f86-af41-071d495bbe3d",
@@ -157,8 +157,8 @@
             "name": "refresh",
             "scope": "project"
           },
-          "x": 560,
-          "y": 440
+          "x": 680,
+          "y": 672
         },
         {
           "id": "fb6ec556-96c7-5b5b-966f-13e7aa8667bd",
@@ -172,8 +172,8 @@
             "name": "enfeebling",
             "scope": "project"
           },
-          "x": 40,
-          "y": 640
+          "x": 680,
+          "y": 888
         },
         {
           "id": "301c54cc-68ef-5400-bf6b-5aab6b899bcd",
@@ -205,8 +205,8 @@
               }
             ]
           },
-          "x": 560,
-          "y": 640
+          "x": 40,
+          "y": 1088
         },
         {
           "id": "05b2c417-828d-5fe9-9390-ccfdf94ca6c6",
@@ -248,8 +248,8 @@
               "source": "-- Magic burst lasts one spell: turn it back off once that spell is done.\nsnugs:register_middleware(\"aftercast\",\n  create_once_mode_transition(\"burst\", \"off\", when():mode_is(\"burst\", \"on\")))"
             }
           ],
-          "x": 40,
-          "y": 840
+          "x": 680,
+          "y": 1104
         },
         {
           "id": "de3199d3-258a-55e9-8c0b-a447b974e5ae",
@@ -263,8 +263,8 @@
             "name": "cure",
             "scope": "project"
           },
-          "x": 560,
-          "y": 840
+          "x": 40,
+          "y": 1352
         },
         {
           "id": "04e4f282-0b9e-5497-99da-5f457073a0ac",
@@ -279,7 +279,7 @@
             "scope": "project"
           },
           "x": 40,
-          "y": 1040
+          "y": 1568
         },
         {
           "id": "26a10bea-e7b4-5680-b069-c4f3277f4d50",
@@ -291,8 +291,8 @@
             "name": "weapon_skill",
             "scope": "project"
           },
-          "x": 560,
-          "y": 1040
+          "x": 680,
+          "y": 1612
         },
         {
           "id": "111af6d9-960c-5d3a-aada-ebdb18a15551",
@@ -307,7 +307,7 @@
             "scope": "project"
           },
           "x": 40,
-          "y": 1240
+          "y": 1784
         },
         {
           "id": "ca9cf725-6551-5fde-9ff5-50c151b0903e",
@@ -321,8 +321,8 @@
             "name": "nexus",
             "scope": "project"
           },
-          "x": 560,
-          "y": 1240
+          "x": 680,
+          "y": 1828
         },
         {
           "id": "788ef1e4-05d5-516e-80ca-7860532ffaeb",
@@ -337,7 +337,7 @@
             "scope": "project"
           },
           "x": 40,
-          "y": 1440
+          "y": 2000
         }
       ]
     },

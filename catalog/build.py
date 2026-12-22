@@ -140,11 +140,48 @@ def reg(phase: str, keys=(), gear=None, description=None, after=None) -> dict:
     return r
 
 
+# Rough heights of blocks as the canvas draws them, in workspace units. They
+# only need to err on the tall side: too tall leaves a gap, too short overlaps.
+BLOCK, ROW, GAP, COLUMN = 48, 52, 64, 640
+
+
+def test_height(test: dict) -> int:
+    if test["kind"] in ("all", "any"):
+        return ROW + sum(test_height(t) for t in test["tests"])
+    return BLOCK
+
+
+def gear_height(gear) -> int:
+    if gear is None:
+        return BLOCK
+    kind = gear["kind"]
+    if kind == "combine":
+        return sum(gear_height(g) for g in gear["items"])
+    if kind == "when":
+        return ROW + test_height(gear["predicate"]) + gear_height(gear["then"]) + ROW + (
+            gear_height(gear["otherwise"]) if "otherwise" in gear else 0)
+    if kind == "mode_switch":
+        return ROW + sum(ROW + gear_height(b.get("gear")) for b in gear["branches"])
+    if kind in ("choose_first", "choose_all"):
+        return ROW + sum(ROW + (test_height(o["when"]) if "when" in o else 0) + gear_height(o.get("gear"))
+                         for o in gear["options"])
+    return BLOCK
+
+
+def stack_height(r: dict) -> int:
+    code = sum(ROW + 20 * c["source"].count("\n") for c in r.get("after", []) + r.get("before", []))
+    return 2 * ROW + gear_height(r.get("gear")) + code
+
+
 def layout(registrations: list) -> list:
-    """Stacks in two columns, roughly where someone would have put them."""
-    for i, r in enumerate(registrations):
-        r["x"] = 40 + (i % 2) * 520
-        r["y"] = 40 + (i // 2) * 200
+    """Stacks in two columns, each going below whichever column is shorter,
+    so stacks of any height never overlap."""
+    bottoms = [40, 40]
+    for r in registrations:
+        column = bottoms.index(min(bottoms))
+        r["x"] = 40 + column * COLUMN
+        r["y"] = bottoms[column]
+        bottoms[column] += stack_height(r) + GAP
     return registrations
 
 
