@@ -14,9 +14,13 @@ import {
   type ProjectDocument,
 } from '~/lib/backend'
 import { generateLua } from '~/lib/codegen'
+import { snugswapOnlyCode } from '~/lib/codegen-common'
+import { countUses, findBrokenReferences, flowGear, renameUses, type KnownMode, type NameKind } from '~/lib/references'
+import { speakShortcut } from '~/lib/shortcut'
 import { addBelow, type GearTarget, type RecipePiece, type RecipePlan } from '~/lib/recipe'
 import {
   emptyTree,
+  isEmptyGear,
   newId,
   normalizeGear,
   normalizeTree,
@@ -48,7 +52,7 @@ const TABS: { value: Tab; label: string; icon: string }[] = [
   { value: 'flow', label: 'Flow', icon: 'flow' },
   { value: 'gearsets', label: 'Gear sets', icon: 'layers' },
   { value: 'modes', label: 'Modes', icon: 'toggle' },
-  { value: 'general', label: 'Details', icon: 'sliders' },
+  { value: 'general', label: 'File info', icon: 'sliders' },
 ]
 
 const tab = ref<Tab>(TABS.some((entry) => entry.value === route.query.tab) ? (route.query.tab as Tab) : 'flow')
@@ -76,6 +80,8 @@ interface GeneralDraft {
   job: string
   tags: string
   luaFileName: string
+  /** The framework the Lua is written for, as id@version. */
+  framework: string
 }
 
 const general = ref<GeneralDraft>(blankGeneral())
@@ -83,7 +89,7 @@ const storedGeneral = ref(JSON.stringify(blankGeneral()))
 const generalDirty = computed(() => JSON.stringify(general.value) !== storedGeneral.value)
 
 function blankGeneral(): GeneralDraft {
-  return { name: '', description: '', job: '', tags: '', luaFileName: '' }
+  return { name: '', description: '', job: '', tags: '', luaFileName: '', framework: '' }
 }
 
 function generalDraftFrom(loaded: Project): GeneralDraft {
@@ -93,8 +99,27 @@ function generalDraftFrom(loaded: Project): GeneralDraft {
     job: loaded.job ?? '',
     tags: loaded.tags.join(', '),
     luaFileName: loaded.lua_file_name ?? '',
+    framework: `${loaded.framework.id}@${loaded.framework.version}`,
   }
 }
+
+/** The framework the page's Lua is for: the one picked, saved or not. */
+const draftFramework = computed(() => {
+  const [id, version] = general.value.framework.split('@')
+  return id && version ? { id, version } : (project.value?.framework ?? { id: 'snugswap', version: '1.0.0' })
+})
+
+/** Lua blocks that call SnugSwap, which a Mote file doesn't load. */
+const snugswapCode = computed(() => (draftFramework.value.id === 'mote' ? snugswapOnlyCode(tree.value) : 0))
+
+/** Frameworks to choose from, with the project's own kept even if unknown here. */
+const frameworkChoices = computed(() => {
+  const known = app.frameworks.map((target) => ({ value: `${target.id}@${target.version}`, label: target.name }))
+  const current = general.value.framework
+  return current && !known.some((choice) => choice.value === current)
+    ? [...known, { value: current, label: current.replace('@', ' ') }]
+    : known
+})
 
 const generalTags = computed(() => splitList(general.value.tags))
 
@@ -171,6 +196,11 @@ const modeProblems = computed(() => {
   const shortcuts = new Set<string>()
 
   for (const mode of modes.value) {
+    // The one open in its dialog says what is wrong there, once it is
+    // touched, rather than in red behind the dialog before anything is typed.
+    if (mode.localId === editingMode.value) {
+      continue
+    }
     const name = mode.name.trim()
     if (name === '') {
       problems.push('Every mode needs a name.')
@@ -213,21 +243,39 @@ const modeProblems = computed(() => {
  */
 const modeBeforeEdit = ref<ModeDraft | null>(null)
 const modeIsNew = ref(false)
+/** Whether the open mode's fields have been left or Done tried: when to say what is wrong. */
+const modeTouched = ref(false)
+
+/** What stops the open mode from being kept, if anything. */
+const editingModeIssue = computed(() => {
+  const draft = editingModeDraft.value
+  if (!draft) return ''
+  const name = draft.name.trim()
+  if (name === '') return 'Give the mode a name.'
+  if (modes.value.some((mode) => mode !== draft && mode.name.trim().toLowerCase() === name.toLowerCase())) {
+    return `Another mode is already called ${name}.`
+  }
+  if (draft.kind === 'cycle' && splitList(draft.values).length === 0) return 'List at least one choice.'
+  return ''
+})
 
 function addMode() {
   const draft: ModeDraft = {
     localId: newId(),
     name: '',
     description: '',
-    kind: 'boolean',
-    values: '',
-    initialValue: 'false',
+    // A list of choices, not a true/false switch: SnugSwap starts a switch
+    // set to false as on, which surprises everyone the first time.
+    kind: 'cycle',
+    values: 'off, on',
+    initialValue: 'off',
     shortcut: '',
     gearsetMappings: {},
   }
   modes.value = [...modes.value, draft]
   modeBeforeEdit.value = null
   modeIsNew.value = true
+  modeTouched.value = false
   editingMode.value = draft.localId
 }
 
@@ -235,11 +283,25 @@ function editMode(localId: string) {
   const mode = modes.value.find((entry) => entry.localId === localId)
   modeBeforeEdit.value = mode ? structuredClone(toRaw(mode)) : null
   modeIsNew.value = false
+  modeTouched.value = false
   editingMode.value = localId
 }
 
-/** Done: what is in the list is what was wanted. */
+/** Done: what is in the list is what was wanted, once it is complete. */
 function keepModeEdits() {
+  if (editingModeIssue.value) {
+    modeTouched.value = true
+    return
+  }
+  const before = modeBeforeEdit.value?.name.trim()
+  const after = editingModeDraft.value?.name.trim()
+  closeModeDialog()
+  if (before && after && before !== after) {
+    carryRename('mode', before, after)
+  }
+}
+
+function closeModeDialog() {
   modeBeforeEdit.value = null
   modeIsNew.value = false
   editingMode.value = ''
@@ -255,7 +317,7 @@ function discardModeEdits() {
       ? modes.value.filter((_, i) => i !== index)
       : modes.value.map((mode, i) => (i === index && before ? before : mode))
   }
-  keepModeEdits()
+  closeModeDialog()
 }
 
 /** What a mode can start at, and can wear gear for: its values, or true/false. */
@@ -327,7 +389,7 @@ function changeModeKind(index: number, kind: ModeKind) {
 
 function removeMode(index: number) {
   if (modes.value[index]?.localId === editingMode.value) {
-    keepModeEdits()
+    closeModeDialog()
   }
   modes.value = modes.value.filter((_, i) => i !== index)
 }
@@ -431,11 +493,45 @@ const editingDraft = computed(() => gearsets.value[editingIndex.value])
 
 const gearsetNames = computed(() => gearsets.value.map((gearset) => gearset.name.trim()).filter((name) => name !== ''))
 
+/** The project's modes as the canvas pickers and the reference check see them. */
+const knownModes = computed<KnownMode[]>(() =>
+  modes.value
+    .filter((mode) => mode.name.trim() !== '')
+    .map((mode) => ({
+      name: mode.name.trim(),
+      values: mode.kind === 'boolean' ? ['true', 'false'] : splitList(mode.values),
+    })),
+)
+
+const canvasNames = computed(() => ({ gearsets: gearsetNames.value, modes: knownModes.value }))
+
+/**
+ * Blocks naming a set, mode, or choice that doesn't exist. They don't stop a
+ * save, since a name is often typed before the set it names is made, but the
+ * file would quietly do nothing there, so they are marked on the block and
+ * counted on the tab.
+ */
+const flowIssues = computed(() => findBrokenReferences(flowGear(tree.value), gearsetNames.value, knownModes.value))
+const gearsetIssues = computed(() =>
+  findBrokenReferences(
+    gearsets.value.map((gearset) => gearset.gear),
+    gearsetNames.value,
+    knownModes.value,
+  ),
+)
+const editingGearsetIssues = computed(() =>
+  editingDraft.value ? findBrokenReferences([editingDraft.value.gear], gearsetNames.value, knownModes.value) : [],
+)
+
 const gearsetProblems = computed(() => {
   const problems: string[] = []
   const seen = new Set<string>()
 
   for (const gearset of gearsets.value) {
+    // As with modes: the open one speaks for itself, in its dialog.
+    if (gearset.localId === editingGearset.value) {
+      continue
+    }
     const name = gearset.name.trim()
     if (name === '') {
       problems.push('Every gear set needs a name.')
@@ -469,6 +565,19 @@ function setEditingBaseSlots(slots: SlotMap) {
 /** The same keeping and putting back the modes dialog does; see modeBeforeEdit. */
 const gearsetBeforeEdit = ref<GearsetDraft | null>(null)
 const gearsetIsNew = ref(false)
+const gearsetTouched = ref(false)
+
+/** What stops the open set from being kept, if anything. */
+const editingGearsetIssue = computed(() => {
+  const draft = editingDraft.value
+  if (!draft) return ''
+  const name = draft.name.trim()
+  if (name === '') return 'Give the set a name.'
+  if (gearsets.value.some((set) => set !== draft && set.name.trim().toLowerCase() === name.toLowerCase())) {
+    return `Another gear set is already called ${name}.`
+  }
+  return ''
+})
 
 function addGearset() {
   gearsetTab.value = 'slots'
@@ -481,6 +590,7 @@ function addGearset() {
   gearsets.value = [...gearsets.value, draft]
   gearsetBeforeEdit.value = null
   gearsetIsNew.value = true
+  gearsetTouched.value = false
   editingGearset.value = draft.localId
 }
 
@@ -489,10 +599,79 @@ function editGearset(localId: string) {
   const gearset = gearsets.value.find((entry) => entry.localId === localId)
   gearsetBeforeEdit.value = gearset ? structuredClone(toRaw(gearset)) : null
   gearsetIsNew.value = false
+  gearsetTouched.value = false
   editingGearset.value = localId
 }
 
 function keepGearsetEdits() {
+  if (editingGearsetIssue.value) {
+    gearsetTouched.value = true
+    return
+  }
+  const before = gearsetBeforeEdit.value?.name.trim()
+  const after = editingDraft.value?.name.trim()
+  closeGearsetDialog()
+  if (before && after && before !== after) {
+    carryRename('gearset', before, after)
+  }
+}
+
+/* ---------------------------------------------- names in use elsewhere -- */
+
+/** Everything that can name a set or mode: the flow, and the sets themselves. */
+function namingDocuments(): unknown[] {
+  return [tree.value, ...gearsets.value.map((gearset) => gearset.gear)]
+}
+
+/** How many blocks use each set and mode, for the "used by" chips. */
+const usesByName = computed(() => {
+  const documents = namingDocuments()
+  return {
+    gearset: new Map(gearsets.value.map((set) => [set.localId, countUses(documents, 'gearset', set.name)])),
+    mode: new Map(modes.value.map((mode) => [mode.localId, countUses(documents, 'mode', mode.name)])),
+  }
+})
+
+/**
+ * A rename follows the name into every block that used it, so renaming a set
+ * doesn't quietly break the flow.
+ */
+function carryRename(kind: NameKind, from: string, to: string) {
+  const inTree = renameUses(tree.value, kind, from, to)
+  let count = inTree.count
+  tree.value = inTree.document
+  gearsets.value = gearsets.value.map((gearset) => {
+    const renamed = renameUses(gearset.gear, kind, from, to)
+    count += renamed.count
+    return renamed.count ? { ...gearset, gear: renamed.document } : gearset
+  })
+  if (count) {
+    app.toast(`Renamed ${from} to ${to} in ${count} ${count === 1 ? 'block' : 'blocks'} too.`, 'info', 5000)
+  }
+}
+
+/** A set or mode about to be deleted while blocks still use it. */
+const deleting = ref<{ kind: NameKind; index: number; name: string; uses: number } | null>(null)
+
+function askToRemove(kind: NameKind, index: number) {
+  const name = (kind === 'gearset' ? gearsets.value[index]?.name : modes.value[index]?.name)?.trim() ?? ''
+  const uses = countUses(namingDocuments(), kind, name)
+  if (uses === 0) {
+    if (kind === 'gearset') removeGearset(index)
+    else removeMode(index)
+    return
+  }
+  deleting.value = { kind, index, name, uses }
+}
+
+function confirmRemove() {
+  const target = deleting.value
+  deleting.value = null
+  if (target?.kind === 'gearset') removeGearset(target.index)
+  else if (target) removeMode(target.index)
+}
+
+function closeGearsetDialog() {
   gearsetBeforeEdit.value = null
   gearsetIsNew.value = false
   editingGearset.value = ''
@@ -507,7 +686,7 @@ function discardGearsetEdits() {
       ? gearsets.value.filter((_, i) => i !== index)
       : gearsets.value.map((gearset, i) => (i === index && before ? before : gearset))
   }
-  keepGearsetEdits()
+  closeGearsetDialog()
 }
 
 function updateGearset(index: number, patch: Partial<GearsetDraft>) {
@@ -516,7 +695,7 @@ function updateGearset(index: number, patch: Partial<GearsetDraft>) {
 
 function removeGearset(index: number) {
   if (gearsets.value[index]?.localId === editingGearset.value) {
-    keepGearsetEdits()
+    closeGearsetDialog()
   }
   gearsets.value = gearsets.value.filter((_, i) => i !== index)
 }
@@ -541,8 +720,14 @@ function copyGearset(index: number) {
   gearsets.value = [...gearsets.value.slice(0, index + 1), copy, ...gearsets.value.slice(index + 1)]
 }
 
+/** Sets with nothing in them yet, as every set in a template starts. */
+const emptyGearsetCount = computed(() => gearsets.value.filter((set) => isEmptyGear(set.gear)).length)
+
 /** How a set reads in the list: what it fills, or that it decides for itself. */
 function describeGearset(gearset: GearsetDraft): string {
+  if (isEmptyGear(gearset.gear)) {
+    return 'Empty'
+  }
   const slots = baseSlots(gearset.gear)
   if (slots === null) {
     return 'conditional'
@@ -606,6 +791,13 @@ const dirtyTabs = computed<Record<Tab, boolean>>(() => ({
   gearsets: gearsetsDirty.value,
 }))
 
+const warningsByTab = computed<Record<Tab, number>>(() => ({
+  general: 0,
+  flow: flowIssues.value.length,
+  modes: 0,
+  gearsets: gearsetIssues.value.length,
+}))
+
 const problemsByTab = computed<Record<Tab, string[]>>(() => ({
   general: generalProblems.value,
   flow: [],
@@ -662,26 +854,19 @@ async function takeTheirs() {
 const canSave = computed(() => dirty.value && !saving.value && problemCount.value === 0)
 
 /**
- * Saving happens in two steps: the author says what changed, and then it is
- * written. A save moves the project to its next version, and a version with a
- * note on it is worth more later than a number on its own. Saying nothing is
- * allowed: most saves speak for themselves.
+ * Saving is one step: it is the most frequent thing done here, so it doesn't
+ * stop to ask anything. A version with a note on it is worth more later than
+ * a number on its own, so the toast that says it saved offers to add one.
  */
-const askingToSave = ref(false)
-const changeReason = ref('')
-const reasonInput = useTemplateRef<HTMLTextAreaElement>('reasonInput')
-
-function askToSave() {
+async function askToSave() {
   if (!canSave.value) {
     if (problemCount.value > 0) {
       const first = TABS.find((entry) => problemsByTab.value[entry.value].length > 0)
       if (first) tab.value = first.value
     }
-    return
+    return false
   }
-  changeReason.value = ''
-  askingToSave.value = true
-  nextTick(() => reasonInput.value?.focus())
+  return save()
 }
 
 const codegenModes = computed(() =>
@@ -704,17 +889,16 @@ const codegenGearsets = computed(() =>
   })),
 )
 
-async function save() {
+/** Saves the drafts as the next version; true when it worked. */
+async function save(): Promise<boolean> {
   if (!project.value) {
-    return
+    return false
   }
-  askingToSave.value = false
   saving.value = true
   saveError.value = ''
   saveConflict.value = false
 
   const draft = general.value
-  const note = changeReason.value.trim()
 
   try {
     const doc = await backend.saveProject(project.value.id, {
@@ -724,6 +908,7 @@ async function save() {
       job: draft.job.trim().toUpperCase() || undefined,
       tags: generalTags.value,
       lua_file_name: draft.luaFileName.trim() || undefined,
+      framework: draftFramework.value,
       tree: trimTree(tree.value),
       modes: codegenModes.value.map((mode) => ({
         ...mode,
@@ -736,16 +921,22 @@ async function save() {
         description: gearset.description.trim() || undefined,
         gear: trimGear(gearset.gear) ?? { id: newId(), kind: 'gearset', slots: {} },
       })),
-      ...(note ? { reason: note } : {}),
     })
     // From what was stored, so the next comparison is against the project
     // that exists rather than the drafts that were sent.
     adopt(doc)
     savedAt.value = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     app.refreshProjects()
+    const version = doc.project.version
+    app.toast(`Saved as version ${version}.`, 'success', 12000, {
+      label: 'Add a note',
+      run: () => (app.noting = { projectId: doc.project.id, version }),
+    })
+    return true
   } catch (error) {
     saveConflict.value = errorCode(error) === 'conflict'
     saveError.value = errorMessage(error, 'Could not save the project')
+    return false
   } finally {
     saving.value = false
   }
@@ -771,6 +962,12 @@ const recipeContext = computed(() => ({ gearsets: codegenGearsets.value, modes: 
  */
 function applyRecipe(plan: RecipePlan, target: GearTarget) {
   pickingRecipe.value = false
+
+  // The recipe's events go in place of the project's own, when that was the choice.
+  if (target.as === 'canvas' && target.replace) {
+    const replaced = new Set(plan.clashes.flatMap((clash) => clash.existing))
+    tree.value = { ...tree.value, registrations: tree.value.registrations.filter((r) => !replaced.has(r.id)) }
+  }
 
   if (plan.newGearsets.length) {
     gearsets.value = [
@@ -945,7 +1142,7 @@ const preview = computed(() => {
       description: general.value.description.trim() || undefined,
       job: general.value.job.trim().toUpperCase() || undefined,
       version: project.value.version,
-      framework: project.value.framework,
+      framework: draftFramework.value,
     },
     tree: trimTree(tree.value),
     modes: codegenModes.value,
@@ -963,11 +1160,7 @@ function onKeydown(event: KeyboardEvent) {
   const key = event.key.toLowerCase()
   if (key === 's') {
     event.preventDefault()
-    if (askingToSave.value) {
-      save()
-    } else {
-      askToSave()
-    }
+    askToSave()
   } else if (key === 'e' && !exporting.value) {
     event.preventDefault()
     exporting.value = true
@@ -1008,6 +1201,16 @@ async function confirmLeave() {
   }
 }
 
+/** Saves first, then goes where the user was going; stays put if it failed. */
+async function saveAndLeave() {
+  const target = leaving.value
+  leaving.value = null
+  if (await askToSave()) {
+    leaving.value = target
+    await confirmLeave()
+  }
+}
+
 let unlistenClose: (() => void) | null = null
 
 onMounted(async () => {
@@ -1045,7 +1248,7 @@ onUnmounted(() => {
     <template v-else-if="project">
       <header class="editor-bar">
         <div class="editor-bar-title">
-          <NuxtLink :to="`/projects/${project.id}`" class="editor-bar-back" title="Details and history">
+          <NuxtLink :to="`/projects/${project.id}`" class="editor-bar-back" title="Back to the overview: history, duplicate, export the project file">
             <AppIcon name="back" :size="16" />
           </NuxtLink>
           <div class="editor-bar-name">
@@ -1067,6 +1270,13 @@ onUnmounted(() => {
             <span>{{ entry.label }}</span>
             <span v-if="problemsByTab[entry.value].length" class="segmented-badge is-danger">
               {{ problemsByTab[entry.value].length }}
+            </span>
+            <span
+              v-else-if="warningsByTab[entry.value]"
+              class="segmented-badge is-warning"
+              :title="`${warningsByTab[entry.value]} ${warningsByTab[entry.value] === 1 ? 'block names' : 'blocks name'} something that doesn't exist`"
+            >
+              {{ warningsByTab[entry.value] }}
             </span>
             <span v-else-if="dirtyTabs[entry.value]" class="segmented-dot" title="Unsaved changes" />
           </button>
@@ -1111,9 +1321,16 @@ onUnmounted(() => {
       <!-- ------------------------------------------------------ flow -- -->
       <div v-show="tab === 'flow'" class="editor-pane is-flow">
         <div class="flow-toolbar">
-          <p class="is-size-7 has-text-grey">
-            Drag a <strong>registration</strong> from the palette, then stack gear under it.
+          <p v-if="flowIssues.length" class="is-size-7 has-text-warning-dark">
+            <AppIcon name="warning" :size="13" />
+            {{ flowIssues.length }} {{ flowIssues.length === 1 ? 'block names' : 'blocks name' }} a set, mode
+            or choice that doesn't exist, so {{ flowIssues.length === 1 ? 'it' : 'they' }} would do nothing in
+            game. Look for the warning sign on the block.
+          </p>
+          <p v-else class="is-size-7 has-text-grey">
+            Drag an event from <strong>When (events)</strong>, then put gear in its "wear" slot.
             Right-click blocks to save them as a recipe.
+            <NuxtLink to="/docs/flow">How the flow works</NuxtLink>
           </p>
           <button class="button is-small ml-auto" title="Add a recipe from a catalog or a file" @click="pickingRecipe = true">
             <AppIcon name="recipe" :size="15" />
@@ -1137,6 +1354,8 @@ onUnmounted(() => {
               ref="flowCanvas"
               :model-value="tree"
               recipes
+              :names="canvasNames"
+              :issues="flowIssues"
               @update:model-value="tree = $event as CompositionTree"
               @recipe="savingPiece = $event"
             />
@@ -1174,7 +1393,8 @@ onUnmounted(() => {
             <div>
               <h2 class="title is-5 mb-1">Gear sets</h2>
               <p class="has-text-grey is-size-7">
-                Name a set once and any block in the flow can wear it by name.
+                Name a set once and any block in the flow can wear it with "use set".
+                <NuxtLink to="/docs/gear-sets">Help with gear sets</NuxtLink>
               </p>
             </div>
             <div class="pane-head-actions">
@@ -1193,6 +1413,12 @@ onUnmounted(() => {
             <p v-for="problem in gearsetProblems" :key="problem">{{ problem }}</p>
           </div>
 
+          <div v-if="emptyGearsetCount" class="notification is-warning is-light is-size-7" role="status">
+            <strong>{{ emptyGearsetCount }} of {{ gearsets.length }} gear sets are still empty.</strong>
+            Click a set to add your gear. Already wearing it in game? Type <code>//gs export</code> and
+            paste what it writes into the set's Lua tab.
+          </div>
+
           <div v-if="gearsets.length === 0" class="pane-empty">
             <AppIcon name="layers" :size="32" />
             <p>No gear sets yet.</p>
@@ -1208,7 +1434,14 @@ onUnmounted(() => {
                 <span class="row-item-title">{{ gearset.name.trim() || 'Unnamed gear set' }}</span>
                 <span v-if="gearset.description" class="row-item-sub">{{ gearset.description }}</span>
               </button>
-              <span class="tag is-light">{{ describeGearset(gearset) }}</span>
+              <span
+                v-if="usesByName.gearset.get(gearset.localId)"
+                class="tag is-light"
+                :title="`Worn by ${usesByName.gearset.get(gearset.localId)} ${usesByName.gearset.get(gearset.localId) === 1 ? 'block' : 'blocks'} in the flow or other sets`"
+              >
+                used {{ usesByName.gearset.get(gearset.localId) }}×
+              </span>
+              <span class="tag is-light" :class="{ 'is-warning': isEmptyGear(gearset.gear) }">{{ describeGearset(gearset) }}</span>
               <div class="row-item-actions">
                 <button class="button is-small is-ghost" title="Edit" @click="editGearset(gearset.localId)">
                   <AppIcon name="edit" :size="15" />
@@ -1219,7 +1452,7 @@ onUnmounted(() => {
                 <button
                   class="button is-small is-ghost has-text-danger"
                   :title="`Remove ${gearset.name.trim() || 'this gear set'}`"
-                  @click="removeGearset(index)"
+                  @click="askToRemove('gearset', index)"
                 >
                   <AppIcon name="trash" :size="15" />
                 </button>
@@ -1232,6 +1465,7 @@ onUnmounted(() => {
           v-if="editingDraft"
           :title="editingDraft.name.trim() || 'New gear set'"
           roomy
+          confirm-label="Keep changes"
           @done="keepGearsetEdits"
           @cancel="discardGearsetEdits"
         >
@@ -1247,9 +1481,11 @@ onUnmounted(() => {
                     placeholder="e.g. cure"
                     :value="editingDraft.name"
                     @input="updateGearset(editingIndex, { name: ($event.target as HTMLInputElement).value })"
+                    @blur="gearsetTouched = true"
                   >
                 </div>
-                <p class="help">Blocks in the flow reference a set by this name.</p>
+                <p v-if="gearsetTouched && editingGearsetIssue" class="help is-danger">{{ editingGearsetIssue }}</p>
+                <p v-else class="help">Blocks in the flow wear a set by this name.</p>
               </div>
             </div>
             <div class="column">
@@ -1301,6 +1537,8 @@ onUnmounted(() => {
             <FlowCanvas
               kind="gear"
               :model-value="editingDraft.gear"
+              :names="canvasNames"
+              :issues="editingGearsetIssues"
               @update:model-value="updateGearset(editingIndex, { gear: $event as GearExpression })"
             />
           </div>
@@ -1314,7 +1552,9 @@ onUnmounted(() => {
             <div>
               <h2 class="title is-5 mb-1">Modes</h2>
               <p class="has-text-grey is-size-7">
-                Values you cycle in game — an idle mode, a weapon skill mode — that the flow can branch on.
+                Choices you switch between in game, such as a defensive idle or a high-accuracy
+                engaged set, that the flow can wear different gear for.
+                <NuxtLink to="/docs/modes">Help with modes</NuxtLink>
               </p>
             </div>
             <div class="pane-head-actions">
@@ -1339,12 +1579,16 @@ onUnmounted(() => {
               <button class="row-item-main" @click="editMode(mode.localId)">
                 <span class="row-item-title">
                   {{ mode.name.trim() || 'Unnamed mode' }}
-                  <kbd v-if="mode.shortcut.trim()" class="ml-2">{{ mode.shortcut.trim() }}</kbd>
+                  <kbd v-if="mode.shortcut.trim()" class="ml-2">{{ speakShortcut(mode.shortcut) }}</kbd>
                 </span>
                 <span class="row-item-sub">
-                  <template v-if="mode.kind === 'boolean'">boolean · true, false</template>
-                  <template v-else>cycle · {{ splitList(mode.values).join(', ') || 'no values' }}</template>
+                  <template v-if="mode.kind === 'boolean'">on / off</template>
+                  <template v-else>{{ splitList(mode.values).join(', ') || 'no choices' }}</template>
                   <template v-if="mode.initialValue"> · starts at {{ mode.initialValue }}</template>
+                  <template v-if="mode.name.trim()"> · in game: <code>//gs c toggle {{ mode.name.trim() }}</code></template>
+                  <template v-if="usesByName.mode.get(mode.localId)">
+                    · used by {{ usesByName.mode.get(mode.localId) }} {{ usesByName.mode.get(mode.localId) === 1 ? 'block' : 'blocks' }}
+                  </template>
                 </span>
               </button>
               <div class="row-item-actions">
@@ -1363,7 +1607,7 @@ onUnmounted(() => {
                 <button
                   class="button is-small is-ghost has-text-danger"
                   :title="`Remove ${mode.name.trim() || 'this mode'}`"
-                  @click="removeMode(index)"
+                  @click="askToRemove('mode', index)"
                 >
                   <AppIcon name="trash" :size="15" />
                 </button>
@@ -1375,6 +1619,7 @@ onUnmounted(() => {
         <EditorDialog
           v-if="editingModeDraft"
           :title="editingModeDraft.name.trim() || 'New mode'"
+          confirm-label="Keep changes"
           @done="keepModeEdits"
           @cancel="discardModeEdits"
         >
@@ -1390,9 +1635,13 @@ onUnmounted(() => {
                     placeholder="e.g. IdleMode"
                     :value="editingModeDraft.name"
                     @input="updateMode(editingModeIndex, { name: ($event.target as HTMLInputElement).value })"
+                    @blur="modeTouched = true"
                   >
                 </div>
-                <p class="help">Blocks in the flow branch on this name.</p>
+                <p v-if="modeTouched && editingModeIssue && !editingModeIssue.startsWith('List')" class="help is-danger">
+                  {{ editingModeIssue }}
+                </p>
+                <p v-else class="help">Blocks in the flow switch on this name.</p>
               </div>
             </div>
             <div class="column">
@@ -1405,8 +1654,8 @@ onUnmounted(() => {
                       :value="editingModeDraft.kind"
                       @change="changeModeKind(editingModeIndex, ($event.target as HTMLSelectElement).value as ModeKind)"
                     >
-                      <option value="boolean">Boolean — true or false</option>
-                      <option value="cycle">Cycle — values of its own</option>
+                      <option value="cycle">List of choices</option>
+                      <option value="boolean">On / off switch (true or false)</option>
                     </select>
                   </div>
                 </div>
@@ -1424,9 +1673,11 @@ onUnmounted(() => {
                 placeholder="Normal, DT, Refresh"
                 :value="editingModeDraft.values"
                 @input="setModeValues(editingModeIndex, ($event.target as HTMLInputElement).value)"
+                @blur="modeTouched = true"
               >
             </div>
-            <p class="help">Comma separated, in the order the mode cycles through them.</p>
+            <p v-if="modeTouched && editingModeIssue.startsWith('List')" class="help is-danger">{{ editingModeIssue }}</p>
+            <p v-else class="help">Separated by commas, in the order they come round in game.</p>
           </div>
 
           <div class="columns is-variable is-3 mb-0">
@@ -1446,23 +1697,23 @@ onUnmounted(() => {
                     </select>
                   </div>
                 </div>
+                <p v-if="editingModeDraft.kind === 'boolean' && editingModeDraft.initialValue === 'false'" class="help is-warning">
+                  SnugSwap starts a switch set to false as on. Start it at true, and name the mode for that
+                  (e.g. <em>SpendTP</em> rather than <em>KeepTP</em>), or use a list of choices.
+                </p>
               </div>
             </div>
             <div class="column">
               <div class="field">
                 <label class="label is-small" for="mode-shortcut">Shortcut</label>
-                <div class="control">
-                  <input
-                    id="mode-shortcut"
-                    class="input is-small"
-                    type="text"
-                    placeholder="Optional, e.g. ^f1"
-                    :value="editingModeDraft.shortcut"
-                    @input="updateMode(editingModeIndex, { shortcut: ($event.target as HTMLInputElement).value })"
-                  >
-                </div>
+                <ShortcutInput
+                  id="mode-shortcut"
+                  :model-value="editingModeDraft.shortcut"
+                  @update:model-value="updateMode(editingModeIndex, { shortcut: $event })"
+                />
                 <p class="help">
-                  Windower spelling: <code>^f1</code> is ctrl+F1, <code>!p</code> is alt+P.
+                  Optional. In game it switches to the next choice, as
+                  <code>//gs c toggle {{ editingModeDraft.name.trim() || 'Name' }}</code> does.
                 </p>
               </div>
             </div>
@@ -1479,7 +1730,7 @@ onUnmounted(() => {
                   class="input is-small"
                   type="text"
                   list="known-gearsets"
-                  placeholder="Gear set name or path"
+                  placeholder="Gear set name, e.g. idle_dt"
                   :aria-label="`Gear for ${value}`"
                   :value="editingModeDraft.gearsetMappings[value] ?? ''"
                   @input="setModeMapping(editingModeIndex, value, ($event.target as HTMLInputElement).value)"
@@ -1516,7 +1767,7 @@ onUnmounted(() => {
       <!-- --------------------------------------------------- general -- -->
       <div v-show="tab === 'general'" class="editor-pane is-scroll">
         <div class="pane-inner is-narrow">
-          <h2 class="title is-5 mb-4">Details</h2>
+          <h2 class="title is-5 mb-4">File info</h2>
 
           <div v-if="generalProblems.length" class="notification is-danger is-light">
             <p v-for="problem in generalProblems" :key="problem">{{ problem }}</p>
@@ -1575,7 +1826,11 @@ onUnmounted(() => {
                     placeholder="e.g. Snugglez_WHM.lua"
                   >
                 </div>
-                <p class="help">What the export is called. Blank uses the project name.</p>
+                <p class="help">
+                  GearSwap loads <code>{{ general.job.trim().toUpperCase() || 'JOB' }}.lua</code> or
+                  <code>YourName_{{ general.job.trim().toUpperCase() || 'JOB' }}.lua</code> by itself.
+                  Blank uses {{ general.job.trim() ? `${general.job.trim().toUpperCase()}.lua` : 'the project name' }}.
+                </p>
               </div>
             </div>
           </div>
@@ -1598,8 +1853,33 @@ onUnmounted(() => {
           </div>
 
           <div class="field">
-            <label class="label is-small">Generates for</label>
-            <p>{{ project.framework.id }} {{ project.framework.version }}</p>
+            <label class="label is-small" for="general-framework">Write the Lua for</label>
+            <div class="control">
+              <div class="select is-small">
+                <select id="general-framework" v-model="general.framework">
+                  <option v-for="choice in frameworkChoices" :key="choice.value" :value="choice.value">
+                    {{ choice.label }}
+                  </option>
+                </select>
+              </div>
+            </div>
+            <p class="help">
+              <template v-if="draftFramework.id === 'mote'">
+                Mote's include, which comes with GearSwap: modes become Mote states, so its own
+                commands work on them (<code>//gs c cycle OffenseMode</code>). Nothing else to install.
+              </template>
+              <template v-else>
+                SnugSwap, a small library the file loads. Settings shows whether it's installed.
+              </template>
+              The flow is the same either way; only the file it makes differs.
+              <NuxtLink to="/docs/export">More on the two</NuxtLink>
+            </p>
+            <p v-if="snugswapCode" class="help is-warning">
+              {{ snugswapCode }} of your Lua {{ snugswapCode === 1 ? 'block calls' : 'blocks call' }}
+              SnugSwap (<code>snugs</code>), which won't be there in a Mote file. Rewrite
+              {{ snugswapCode === 1 ? 'it' : 'them' }} for Mote, or wrap the SnugSwap part in
+              <code>if snugs then … end</code>.
+            </p>
           </div>
         </div>
       </div>
@@ -1611,49 +1891,39 @@ onUnmounted(() => {
         :modes="codegenModes"
         :gearsets="codegenGearsets"
         :file-name="general.luaFileName"
+        :job="general.job"
+        :framework="draftFramework"
         @exported="exported"
         @close="exporting = false"
+        @gearsets="exporting = false; tab = 'gearsets'"
       />
 
-      <EditorDialog
-        v-if="askingToSave"
-        :title="`Save ${general.name.trim() || project.name}`"
-        confirm-label="Save"
-        @done="save"
-        @cancel="askingToSave = false"
-      >
-        <p class="is-size-7 has-text-grey mb-3">
-          This becomes version {{ project.version + 1 }}. A note here is what the history will say
-          about it later; a save that speaks for itself needs none.
-        </p>
-
-        <div class="field">
-          <label class="label is-small" for="change-reason">What changed</label>
-          <div class="control">
-            <textarea
-              id="change-reason"
-              ref="reasonInput"
-              v-model="changeReason"
-              class="textarea is-small"
-              rows="3"
-              :maxlength="LIMITS.reason"
-              placeholder="Optional"
-              @keydown.enter.exact.prevent="save"
-            />
-          </div>
-          <p class="help">Enter saves; Shift+Enter starts a new line.</p>
-        </div>
-      </EditorDialog>
 
       <ConfirmDialog
         v-if="leaving"
         title="Leave without saving?"
         :confirm-label="leaving.closeWindow ? 'Close without saving' : 'Discard changes'"
+        :alt-label="canSave ? (leaving.closeWindow ? 'Save and close' : 'Save and leave') : undefined"
         danger
         @confirm="confirmLeave"
+        @alt="saveAndLeave"
         @cancel="leaving = null"
       >
         Your changes to {{ general.name.trim() || project.name }} have not been saved.
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        v-if="deleting"
+        :title="`Delete ${deleting.name}?`"
+        confirm-label="Delete"
+        danger
+        @confirm="confirmRemove"
+        @cancel="deleting = null"
+      >
+        {{ deleting.uses }} {{ deleting.uses === 1 ? 'block uses' : 'blocks use' }} this
+        {{ deleting.kind === 'gearset' ? 'gear set' : 'mode' }}.
+        {{ deleting.uses === 1 ? 'It' : 'They' }} will be marked with a warning until you pick another
+        {{ deleting.kind === 'gearset' ? 'set' : 'mode' }} or remove {{ deleting.uses === 1 ? 'it' : 'them' }}.
       </ConfirmDialog>
 
       <RecipePicker
@@ -1661,6 +1931,7 @@ onUnmounted(() => {
         :gearsets="gearsetNames"
         :modes="modes.map((mode) => ({ name: mode.name.trim(), shortcut: mode.shortcut.trim() }))"
         :job="general.job"
+        :registrations="tree.registrations"
         @apply="applyRecipe"
         @close="pickingRecipe = false"
       />

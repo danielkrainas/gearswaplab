@@ -82,7 +82,10 @@ export function treeToWorkspace(tree: CompositionTree): WorkspaceState {
   })
 
   return {
-    blocks: { languageVersion: 0, blocks: [...registrations, ...placements] },
+    blocks: {
+      languageVersion: 0,
+      blocks: [...registrations, ...placements, ...((tree.loose ?? []) as BlockState[])],
+    },
   }
 }
 
@@ -356,6 +359,7 @@ function chain(blocks: BlockState[]): BlockState | undefined {
 export function workspaceToTree(state: WorkspaceState): CompositionTree {
   const registrations: Registration[] = []
   const code: CodePlacement[] = []
+  const loose: BlockState[] = []
 
   for (const block of state.blocks?.blocks ?? []) {
     if (block.type === 'gsl_code_placement') {
@@ -364,20 +368,26 @@ export function workspaceToTree(state: WorkspaceState): CompositionTree {
     }
 
     // Anything else on the canvas is a registration, or a stack with one in
-    // it, or a stray — and a stray is not part of the document.
+    // it, or a stray. A stray does nothing in the file, but it is kept as it
+    // was drawn, so putting something aside for a moment doesn't lose it.
     const registration = stackToRegistration(block)
     if (registration) {
       registrations.push(registration)
+    } else {
+      loose.push(block)
     }
   }
 
-  if (registrations.length === 0 && code.length === 0) {
+  if (registrations.length === 0 && code.length === 0 && loose.length === 0) {
     return emptyTree()
   }
 
   const tree: CompositionTree = { version: TREE_VERSION, registrations }
   if (code.length > 0) {
     tree.code = code
+  }
+  if (loose.length > 0) {
+    tree.loose = loose
   }
   return tree
 }
@@ -389,10 +399,10 @@ export function workspaceToTree(state: WorkspaceState): CompositionTree {
  * below one comes with it — or when it is a placement, which is Lua the file
  * carries on its own. Everything else would go quietly on the next reload.
  */
-export function countFlowStrays(state: WorkspaceState): number {
-  return (state.blocks?.blocks ?? []).filter(
-    (block) => block.type !== 'gsl_code_placement' && !findRegistration(block),
-  ).length
+export function flowStrays(state: WorkspaceState): string[] {
+  return (state.blocks?.blocks ?? [])
+    .filter((block) => block.type !== 'gsl_code_placement' && !findRegistration(block))
+    .map((block) => block.id ?? '')
 }
 
 /** The registration in a stack, if the stack has one. */

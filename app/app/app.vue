@@ -52,6 +52,8 @@ onUnmounted(() => document.removeEventListener('click', openExternally))
       <NuxtPage v-else />
     </NuxtLayout>
 
+    <VersionNoteDialog />
+
     <div class="toast-stack" aria-live="polite">
       <div
         v-for="toast in app.toasts"
@@ -62,6 +64,9 @@ onUnmounted(() => document.removeEventListener('click', openExternally))
       >
         <AppIcon :name="toast.kind === 'danger' ? 'warning' : toast.kind === 'info' ? 'info' : 'check'" />
         <span>{{ toast.message }}</span>
+        <button v-if="toast.action" class="button is-small is-white toast-action" @click.stop="app.dismiss(toast.id); toast.action.run()">
+          {{ toast.action.label }}
+        </button>
       </div>
     </div>
   </div>

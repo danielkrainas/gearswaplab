@@ -21,17 +21,20 @@ const sections = DOCS_SECTIONS.filter((section) => section.path !== '/docs')
 
     <p>
       Everything happens on this computer. There is no account and nothing to
-      sign in to: projects are saved locally, and the only thing the Lab ever
-      fetches from the internet is word of a newer version of itself.
+      sign in to: projects are saved locally. The Lab goes online only to check
+      for a newer version of itself, and to fetch the catalogs you add (the
+      starter catalog's projects and recipes come from GitHub when you use
+      them).
     </p>
 
     <h2 class="title is-4">What you need</h2>
     <ul>
       <li><strong>Windower</strong> with the <strong>GearSwap</strong> addon, which is what actually swaps your gear in game.</li>
       <li>
-        <strong>SnugSwap</strong>, the library the generated file is written
-        against. Every export starts with <code>include('snugswap')</code>, so
-        the library has to be somewhere GearSwap can find it.
+        A library for the file to be written for: <strong>SnugSwap</strong>,
+        which you install once, or <strong>Mote-Include</strong>, which comes
+        with GearSwap. Each project picks one, and can switch later; see
+        <NuxtLink to="/docs/export">Exporting Lua</NuxtLink>.
       </li>
       <li>Your gear. The Lab never sees your character or your inventory — you type or paste the sets in.</li>
     </ul>
@@ -41,7 +44,7 @@ const sections = DOCS_SECTIONS.filter((section) => section.path !== '/docs')
       <li><strong>Start a project.</strong> One project is one job and produces one file.</li>
       <li>
         <strong>Add the moments you dress for.</strong> These are
-        <em>registrations</em> — idle, engaged, midcast on Cure, a weapon skill
+        <em>events</em> — idle, engaged, midcast on Cure, a weapon skill
         — and they are the roots of everything else.
       </li>
       <li>

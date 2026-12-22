@@ -315,7 +315,7 @@
           "after": [
             {
               "id": "7e66a81a-bb87-5d1f-bf9b-83edc3050c02",
-              "source": "-- Magic burst lasts one spell: turn it back off once that spell is done.\nsnugs:register_middleware(\"aftercast\",\n  create_once_mode_transition(\"burst\", \"off\", when():mode_is(\"burst\", \"on\")))"
+              "source": "-- Magic burst lasts one spell: turn it back off once that spell is done.\nif snugs then\n  snugs:register_middleware(\"aftercast\",\n    create_once_mode_transition(\"burst\", \"off\", when():mode_is(\"burst\", \"on\")))\nelse\n  -- Mote: the same, once Mote's aftercast hook has run.\n  local aftercast = job_aftercast\n  function job_aftercast(...)\n    if aftercast then aftercast(...) end\n    if state.burst and state.burst.value == \"on\" then state.burst:set(\"off\") end\n  end\nend"
             }
           ],
           "x": 40,

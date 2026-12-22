@@ -1,7 +1,8 @@
 # Gearswap Lab: the project format
 
-A project generates one GearSwap Lua file for the SnugSwap library. It has
-three parts: the **flow** (`tree`), the **gear sets**, and the **modes**.
+A project generates one GearSwap Lua file, for the SnugSwap library or for
+Mote's include (its `framework`: `snugswap` or `mote`); the flow means the same
+for both. It has three parts: the **flow** (`tree`), the **gear sets**, and the **modes**.
 `get_project` returns all three; `get_lua` shows the file they produce.
 
 `id` fields can be left out of anything you write: the app fills them in. Keep

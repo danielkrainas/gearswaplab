@@ -255,7 +255,7 @@
           "after": [
             {
               "id": "78ec8833-b1be-5775-a4c7-4cd8ace92bd4",
-              "source": "-- Magic burst lasts one spell: turn it back off once that spell is done.\nsnugs:register_middleware(\"aftercast\",\n  create_once_mode_transition(\"burst\", \"off\", when():mode_is(\"burst\", \"on\")))"
+              "source": "-- Magic burst lasts one spell: turn it back off once that spell is done.\nif snugs then\n  snugs:register_middleware(\"aftercast\",\n    create_once_mode_transition(\"burst\", \"off\", when():mode_is(\"burst\", \"on\")))\nelse\n  -- Mote: the same, once Mote's aftercast hook has run.\n  local aftercast = job_aftercast\n  function job_aftercast(...)\n    if aftercast then aftercast(...) end\n    if state.burst and state.burst.value == \"on\" then state.burst:set(\"off\") end\n  end\nend"
             }
           ],
           "x": 40,
@@ -303,8 +303,8 @@
             "name": "dark",
             "scope": "project"
           },
-          "x": 40,
-          "y": 1636
+          "x": 680,
+          "y": 1720
         },
         {
           "id": "fe04f7f2-d1ec-5303-8f30-5f88153ffcb3",
@@ -318,8 +318,8 @@
             "name": "cure",
             "scope": "project"
           },
-          "x": 680,
-          "y": 1720
+          "x": 40,
+          "y": 1816
         },
         {
           "id": "7aec65b8-fd03-56ba-bd3e-b1b17cefac9a",
@@ -331,8 +331,8 @@
             "name": "weapon_skill",
             "scope": "project"
           },
-          "x": 40,
-          "y": 1852
+          "x": 680,
+          "y": 1936
         },
         {
           "id": "a2f1bdf7-e80e-52c9-b7bd-4869e6cd2ad0",
@@ -346,8 +346,8 @@
             "name": "warp",
             "scope": "project"
           },
-          "x": 680,
-          "y": 1936
+          "x": 40,
+          "y": 2032
         },
         {
           "id": "aafe2d47-dc82-5738-a462-980abbffb2ef",
@@ -361,8 +361,8 @@
             "name": "nexus",
             "scope": "project"
           },
-          "x": 40,
-          "y": 2068
+          "x": 680,
+          "y": 2152
         },
         {
           "id": "bbca7080-3f10-5542-a10a-2f795ce48d5b",
@@ -376,8 +376,8 @@
             "name": "speed",
             "scope": "project"
           },
-          "x": 680,
-          "y": 2152
+          "x": 40,
+          "y": 2248
         }
       ]
     },

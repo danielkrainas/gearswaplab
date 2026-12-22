@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { backend, errorMessage, type CatalogItem, type RecipeFile } from '~/lib/backend'
 import { planRecipe, type GearTarget, type RecipePlan } from '~/lib/recipe'
+import type { Registration } from '~/lib/tree'
 
 /**
  * Adding a recipe to the project being edited: from one of the user's
@@ -13,6 +14,8 @@ const props = defineProps<{
   gearsets: string[]
   modes: { name: string; shortcut: string }[]
   job: string
+  /** The project's events, to spot a recipe registering one again. */
+  registrations?: Registration[]
 }>()
 
 const emit = defineEmits<{
@@ -30,6 +33,8 @@ const plan = ref<RecipePlan | null>(null)
 const from = ref('')
 const gearAs = ref<'canvas' | 'gearset'>('canvas')
 const gearsetName = ref('')
+/** For events both have: put the recipe's in place of the project's. */
+const replaceClashes = ref(true)
 
 onMounted(() => {
   if (!app.catalogsLoaded) app.loadCatalogs()
@@ -58,12 +63,20 @@ const entries = computed<Entry[]>(() => {
     : all
   // Recipes for this job first, then ones for any job, then other jobs',
   // and last the ones that can't be reached.
-  const rank = (item: CatalogItem) => (item.problem ? 3 : item.job === job && job ? 0 : item.job ? 2 : 1)
-  return [...matching].sort((a, b) => rank(a.item) - rank(b.item))
+  // My recipes ahead of everything, since they were saved to be found again.
+  const mine = new Set(app.catalogs.filter((catalog) => catalog.mine).map((catalog) => catalog.id))
+  const rank = (entry: Entry) =>
+    entry.item.problem ? 4 : mine.has(entry.catalogId) ? 0 : entry.item.job === job && job ? 1 : entry.item.job ? 3 : 2
+  return [...matching].sort((a, b) => rank(a) - rank(b))
 })
 
 function adopt(file: RecipeFile, source: string) {
-  plan.value = planRecipe(file.recipe, { gearsets: props.gearsets, modes: props.modes })
+  plan.value = planRecipe(file.recipe, {
+    gearsets: props.gearsets,
+    modes: props.modes,
+    registrations: props.registrations,
+  })
+  replaceClashes.value = true
   from.value = source
   gearAs.value = 'canvas'
   gearsetName.value = uniqueSetName(file.recipe.name)
@@ -119,7 +132,7 @@ const blocksLine = computed(() => {
   const registrations = p.tree?.registrations.length ?? 0
   const code = p.tree?.code?.length ?? 0
   const parts = []
-  if (registrations) parts.push(`${registrations} ${registrations === 1 ? 'registration' : 'registrations'}`)
+  if (registrations) parts.push(`${registrations} ${registrations === 1 ? 'event' : 'events'}`)
   if (code) parts.push(`${code} file-level Lua ${code === 1 ? 'block' : 'blocks'}`)
   return `${parts.join(' and ')}, placed below what is on the canvas.`
 })
@@ -130,7 +143,13 @@ function done() {
     return
   }
   if (gearsetNameProblem.value) return
-  emit('apply', plan.value, gearAs.value === 'gearset' ? { as: 'gearset', name: gearsetName.value.trim() } : { as: 'canvas' })
+  emit(
+    'apply',
+    plan.value,
+    gearAs.value === 'gearset'
+      ? { as: 'gearset', name: gearsetName.value.trim() }
+      : { as: 'canvas', replace: plan.value.clashes.length > 0 && replaceClashes.value },
+  )
 }
 </script>
 
@@ -181,6 +200,26 @@ function done() {
           </dd>
         </template>
       </dl>
+
+      <div v-if="plan.clashes.length" class="notification is-warning is-light mt-4 mb-0">
+        <p class="mb-2">
+          You already have
+          <strong>{{ plan.clashes.map((clash) => clash.label).join(', ') }}</strong>.
+          Only one of each takes effect in game.
+        </p>
+        <div class="control">
+          <label class="radio">
+            <input v-model="replaceClashes" type="radio" :value="true">
+            Replace mine with the recipe's
+          </label>
+        </div>
+        <div class="control mt-1">
+          <label class="radio">
+            <input v-model="replaceClashes" type="radio" :value="false">
+            Keep mine, and add the recipe's beside it to compare (it does nothing until you remove one)
+          </label>
+        </div>
+      </div>
 
       <div v-if="plan.gear" class="field mt-4">
         <label class="label is-small">Put it</label>

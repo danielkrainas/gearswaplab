@@ -15,8 +15,8 @@
       {
         "label": "main",
         "title": "Gearswap Lab",
-        "width": 1360,
-        "height": 860,
+        "width": 1280,
+        "height": 760,
         "minWidth": 1024,
         "minHeight": 640,
         "center": true,

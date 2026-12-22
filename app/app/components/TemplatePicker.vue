@@ -39,9 +39,10 @@ async function use(entry: { key: string; catalogId: string; item: CatalogItem })
   try {
     const project = await backend.catalogProject(entry.catalogId, entry.item.index)
     await app.refreshProjects()
-    app.toast(`Created ${project.name} from the template.`)
+    app.toast(`Created ${project.name}. Its gear sets are empty: fill in your gear next.`, 'success', 6000)
     emit('close')
-    await navigateTo(`/projects/${project.id}`)
+    // Straight to what needs doing: a template's flow is ready, its gear isn't.
+    await navigateTo({ path: `/projects/${project.id}/edit`, query: { tab: 'gearsets' } })
   } catch (cause) {
     error.value = errorMessage(cause, `Could not use ${entry.item.name}`)
   } finally {

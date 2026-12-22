@@ -107,6 +107,7 @@ const updateLine = computed(() => {
                   <AppIcon name="folder" :size="14" />
                   <span>{{ draft.gearswap_dir }}</span>
                 </p>
+                <SnugswapStatus v-if="draft.gearswap_dir" class="mt-2" />
               </div>
               <div class="buttons mb-0">
                 <button v-if="draft.gearswap_dir" class="button is-small" @click="reveal(draft.gearswap_dir)">Open</button>

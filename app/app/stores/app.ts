@@ -22,6 +22,8 @@ export interface Toast {
   id: number
   kind: 'success' | 'danger' | 'info'
   message: string
+  /** A follow-up the toast offers, such as "Add a note". */
+  action?: { label: string; run: () => void }
 }
 
 let toastIds = 0
@@ -35,6 +37,10 @@ export const useAppStore = defineStore('app', {
     projectsError: '',
     update: null as UpdateStatus | null,
     toasts: [] as Toast[],
+    /** The saved version the note dialog is open for, if any. */
+    noting: null as { projectId: string; version: number } | null,
+    /** Bumped when a project's history changes outside its page, so it reloads. */
+    historyChanged: 0,
     /** Set by the editor while it holds unsaved work, so leaving can ask. */
     unsavedWork: false,
     agents: null as AgentServer | null,
@@ -46,6 +52,11 @@ export const useAppStore = defineStore('app', {
     /** Catalogs the user added, as last fetched. */
     catalogs: [] as Catalog[],
     catalogsLoaded: false,
+    /**
+     * Where GearSwap would find SnugSwap, as last checked: a path, null when
+     * it isn't there, or undefined before any check or with no data folder.
+     */
+    snugswapAt: undefined as string | null | undefined,
   }),
 
   getters: {
@@ -78,6 +89,20 @@ export const useAppStore = defineStore('app', {
       })
       this.agents = await backend.agentServer()
       await this.refreshProjects()
+      await this.checkSnugswap()
+    },
+
+    /** Looks again for SnugSwap beside the data folder; cheap, so asked often. */
+    async checkSnugswap() {
+      if (!this.settings?.gearswap_dir) {
+        this.snugswapAt = undefined
+        return
+      }
+      try {
+        this.snugswapAt = await backend.findSnugswap()
+      } catch {
+        this.snugswapAt = undefined
+      }
     },
 
     async loadCatalogs() {
@@ -118,12 +143,13 @@ export const useAppStore = defineStore('app', {
     async saveSettings(next: Settings) {
       this.settings = await backend.updateSettings(next)
       applyTheme(this.settings.theme)
+      await this.checkSnugswap()
       return this.settings
     },
 
-    toast(message: string, kind: Toast['kind'] = 'success', ms = 3500) {
+    toast(message: string, kind: Toast['kind'] = 'success', ms = 3500, action?: Toast['action']) {
       const id = ++toastIds
-      this.toasts.push({ id, kind, message })
+      this.toasts.push({ id, kind, message, action })
       setTimeout(() => this.dismiss(id), ms)
     },
 

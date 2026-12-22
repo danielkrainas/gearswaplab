@@ -27,6 +27,13 @@ const doc = ref<ProjectDocument | null>(null)
 const history = ref<ProjectVersion[]>([])
 
 const project = computed(() => doc.value?.project ?? null)
+
+/** The framework the Lua is written for, by the name the app gives it. */
+const frameworkName = computed(() => {
+  const id = project.value?.framework.id
+  return app.frameworks.find((target) => target.id === id)?.name ?? id ?? ''
+})
+
 const tree = computed(() => normalizeTree(project.value?.tree))
 
 useHead(() => ({ title: project.value?.name ?? 'Project' }))
@@ -48,6 +55,14 @@ async function load() {
 }
 
 onMounted(load)
+
+// A note added from the save toast after landing here.
+watch(
+  () => app.historyChanged,
+  async () => {
+    history.value = await backend.projectHistory(projectId.value).catch(() => history.value)
+  },
+)
 watch(projectId, load)
 
 /** Catching up with a change made elsewhere, without the loading flash. */
@@ -235,7 +250,7 @@ function exported(path: string) {
             <div class="card-plain-head">
               <h2 class="title is-6 mb-0">Flow</h2>
               <span class="is-size-7 has-text-grey">
-                {{ tree.registrations.length }} {{ tree.registrations.length === 1 ? 'registration' : 'registrations' }}
+                {{ tree.registrations.length }} {{ tree.registrations.length === 1 ? 'event' : 'events' }}
               </span>
             </div>
             <FlowCanvas v-if="tree.registrations.length" :model-value="tree" readonly />
@@ -256,8 +271,8 @@ function exported(path: string) {
               <dd>{{ doc.gearsets.length }}</dd>
               <dt>Modes</dt>
               <dd>{{ doc.modes.length }}</dd>
-              <dt>Generates for</dt>
-              <dd>{{ project.framework.id }} {{ project.framework.version }}</dd>
+              <dt>Lua written for</dt>
+              <dd>{{ frameworkName }}</dd>
               <dt>Created</dt>
               <dd :title="new Date(project.created_at).toLocaleString()">{{ relativeTime(project.created_at) }}</dd>
               <dt>Updated</dt>
@@ -296,7 +311,7 @@ function exported(path: string) {
                 </div>
                 <button
                   v-if="version.restorable && version.version !== project.version"
-                  class="button is-small is-ghost timeline-action"
+                  class="button is-small is-light timeline-action"
                   :title="`Put the project back the way it was at version ${version.version}`"
                   @click="restoring = version"
                 >
@@ -321,6 +336,7 @@ function exported(path: string) {
         :gearsets="codegenGearsets"
         @exported="exported"
         @close="exporting = false"
+        @gearsets="$router.push({ path: `/projects/${project.id}/edit`, query: { tab: 'gearsets' } })"
       />
 
       <ConfirmDialog

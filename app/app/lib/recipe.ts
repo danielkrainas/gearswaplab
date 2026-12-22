@@ -6,9 +6,11 @@ import {
   normalizeTree,
   trimGear,
   trimTree,
+  describeRegistration,
   type CompositionTree,
   type GearExpression,
   type Predicate,
+  type Registration,
 } from '~/lib/tree'
 
 /**
@@ -241,7 +243,7 @@ export function freshIds<T>(value: T): T {
 }
 
 /** Where a gear recipe goes: loose on the canvas, or into a new gear set. */
-export type GearTarget = { as: 'canvas' } | { as: 'gearset'; name: string }
+export type GearTarget = { as: 'canvas'; replace?: boolean } | { as: 'gearset'; name: string }
 
 /** What adding a recipe to a project will do. */
 export interface RecipePlan {
@@ -258,11 +260,35 @@ export interface RecipePlan {
   keptModes: string[]
   /** Modes whose shortcut is taken in the project, so they come without it. */
   droppedShortcuts: string[]
+  /**
+   * Events the recipe registers that the project already does (same phase,
+   * same keys). The framework only takes the first registration of each, so
+   * two of them means one does nothing: the picker asks which to keep.
+   */
+  clashes: { label: string; existing: string[] }[]
+}
+
+/** What makes two registrations the same event: the phase and its keys. */
+function eventKey(registration: Registration): string {
+  const keys = registration.keys.map((k) => k.trim().toLowerCase()).filter(Boolean).sort()
+  return `${registration.phase}|${keys.join(',')}`
+}
+
+/** The project's registrations for the same events as the recipe's, by event. */
+function findClashes(incoming: Registration[], existing: Registration[]): RecipePlan['clashes'] {
+  const clashes: RecipePlan['clashes'] = []
+  for (const registration of incoming) {
+    const same = existing.filter((other) => eventKey(other) === eventKey(registration))
+    if (same.length) {
+      clashes.push({ label: describeRegistration(registration), existing: same.map((other) => other.id) })
+    }
+  }
+  return clashes
 }
 
 export function planRecipe(
   recipe: Recipe,
-  project: { gearsets: string[]; modes: { name: string; shortcut: string }[] },
+  project: { gearsets: string[]; modes: { name: string; shortcut: string }[]; registrations?: Registration[] },
 ): RecipePlan {
   const haveSets = new Set(project.gearsets.map(key))
   const haveModes = new Set(project.modes.map((mode) => key(mode.name)))
@@ -275,10 +301,12 @@ export function planRecipe(
     keptGearsets: [],
     keptModes: [],
     droppedShortcuts: [],
+    clashes: [],
   }
 
   if (recipe.kind === 'flow') {
     plan.tree = moveTo(freshIds(normalizeTree(recipe.tree)), 0, 0)
+    plan.clashes = findClashes(plan.tree.registrations, project.registrations ?? [])
   } else {
     plan.gear = freshIds(normalizeGear(recipe.gear)) ?? { id: newId(), kind: 'empty' }
   }

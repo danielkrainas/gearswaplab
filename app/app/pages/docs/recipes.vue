@@ -18,7 +18,7 @@
     </p>
     <ul>
       <li>
-        A <strong>registration</strong>, or Lua stacked on one, saves that whole stack. A Lua
+        An <strong>event</strong>, or Lua stacked on one, saves that whole stack. A Lua
         placement block saves itself.
       </li>
       <li>
@@ -32,11 +32,18 @@
       in turn and any sets the modes switch to. The dialog lists them; untick the box to save the
       blocks alone. What's saved is what's on the canvas, saved or not.
     </p>
+    <p>
+      <strong>Save to My recipes</strong> keeps it in <strong>My recipes</strong>, a catalog of your
+      own that the Lab keeps in its data folder (a <code>my-recipes</code> folder, with a
+      <code>catalog.json</code> beside the recipe files). It is added for you, listed first under
+      <strong>Recipes</strong>, and tagged <em>Recipes you saved</em> in Settings. To share a recipe
+      with someone, choose <strong>Save it to a file instead…</strong> and send them the file.
+    </p>
 
     <h2 class="title is-4">Adding one</h2>
     <p>
-      <strong>Recipes</strong> above the canvas lists the recipes in your catalogs, with recipes
-      for the project's job first, and can open a recipe file directly. Pick one to see what it
+      <strong>Recipes</strong> above the canvas lists the recipes in your catalogs, with My recipes
+      first and recipes for the project's job ahead of the rest, and can open a recipe file directly. Pick one to see what it
       will do before anything changes:
     </p>
     <ul>
@@ -51,6 +58,13 @@
         its own.
       </li>
     </ul>
+    <p>
+      If the recipe has an event you already have, with the same phase and the same names in its
+      box, the picker warns you: only one of each takes effect in game. You can
+      <strong>Replace mine with the recipe's</strong>, which is the default, or
+      <strong>Keep mine, and add the recipe's beside it</strong> to compare the two; the recipe's
+      does nothing until you remove one of them.
+    </p>
     <p>
       Adding a recipe is an edit like any other: save to keep it, or leave without saving to
       forget it.

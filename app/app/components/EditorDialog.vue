@@ -13,7 +13,10 @@
  * not have changed anything, least of all have added something.
  *
  * Putting it back is the caller's job, since only the caller knows what it
- * was: this only says which of the two happened.
+ * was: this only says which of the two happened. Both are buttons, so "never
+ * mind" is as easy to find as keeping it.
+ *
+ * A dialog with nothing to keep (a picker, the export) has one plain Close.
  */
 withDefaults(
   defineProps<{
@@ -67,7 +70,11 @@ onUnmounted(() => {
       </section>
 
       <footer class="modal-card-foot is-justify-content-flex-end">
-        <button class="button is-primary" @click="emit('done')">{{ confirmLabel }}</button>
+        <button v-if="confirmLabel === 'Close'" class="button" @click="emit('done')">Close</button>
+        <template v-else>
+          <button class="button" @click="emit('cancel')">Cancel</button>
+          <button class="button is-primary" @click="emit('done')">{{ confirmLabel }}</button>
+        </template>
       </footer>
     </div>
   </div>

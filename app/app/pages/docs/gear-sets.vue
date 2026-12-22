@@ -6,20 +6,22 @@
     <p>
       A project's Gear sets tab holds the sets you want to name. A named set
       becomes a <code>local</code> in the generated file, and the flow refers to
-      it with a <em>gear set … from this project</em> block instead of repeating
+      it with a <em>use set … from my sets</em> block instead of repeating
       the slots.
     </p>
 
     <h2 class="title is-4">Slots</h2>
     <p>
-      The Slots tab is a row per equipment slot. It is the fast way to write a
+      The Slots tab shows all sixteen equipment slots in two columns, in the
+      same order as the equipment screen in game. It is the fast way to write a
       set down, and it is what most sets are: main, sub, range, ammo, and the
-      rest, each holding an item name.
+      rest, each holding an item name. A slot left blank is simply not part of
+      the set.
     </p>
     <p>
-      Beside it is a <strong>Lua</strong> tab holding the same set as a raw
-      table, so the output of <code>//gs export</code> in game can be pasted
-      straight in rather than retyped. The two tabs are two views of one set;
+      Beside it is a <strong>Lua table</strong> tab holding the same set as a
+      raw table. Type <code>//gs export</code> in game and paste the result in,
+      and the set is filled for you, augments included, rather than retyped. The two tabs are two views of one set;
       the Lua tab hands its contents over when they parse, and tells you when
       they do not. A pasted set can carry slots the editor does not list, and
       they are kept.
@@ -44,7 +46,13 @@
     <p>
       The value of this shows up when a set is used in more than one place: the
       condition travels with the set instead of being repeated — and corrected
-      in only one place — at every registration that wears it.
+      in only one place — at every event that wears it.
+    </p>
+    <p>
+      A set that blocks use shows how many (<em>used 3×</em>). Renaming a set updates those blocks for you,
+      and deleting one that is still in use asks first. If a block names a set
+      that does not exist, the tab shows an amber count; see
+      <NuxtLink to="/docs/blocks">Blocks</NuxtLink>.
     </p>
 
     <h2 class="title is-4">Where sets live</h2>

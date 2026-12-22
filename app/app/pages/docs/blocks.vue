@@ -30,7 +30,7 @@
       </li>
       <li>
         <strong>A point</strong> is a mode branch. It belongs to a
-        <em>switch on mode</em> block and goes nowhere else.
+        <em>depending on mode</em> block and goes nowhere else.
       </li>
       <li>
         <strong>A tab</strong> is an option. It belongs to a
@@ -38,7 +38,7 @@
       </li>
       <li>
         <strong>Teeth</strong> are Lua of your own: code blocks, and the two
-        edges of a registration where one can be attached.
+        edges of an event where one can be attached.
       </li>
     </ul>
     <p>
@@ -48,20 +48,22 @@
 
     <h2 class="title is-4">Gear blocks</h2>
     <dl>
-      <dt><strong>gear set</strong></dt>
+      <dt><strong>gear: …</strong></dt>
       <dd>Equipment written out slot by slot. Click the pencil to edit the slots, or paste a table from <code>//gs export</code>.</dd>
 
-      <dt><strong>gear set … from this project</strong></dt>
+      <dt><strong>use set … from my sets</strong></dt>
       <dd>
         A set defined elsewhere, named rather than repeated. Naming it once and
         referencing it is the difference between changing your DT set in one
-        place and changing it in nine. The dropdown also offers
-        <em>a path</em>, for reaching something by a dotted name such as
-        <code>weapons.th</code> when the set is not one of the project's.
+        place and changing it in nine. With <em>my sets</em>, you pick the name
+        from a list of the project's gear sets. The other choices are
+        <em>the shared library</em> and <em>a custom path</em>; with those you
+        type the name, such as <code>weapons.th</code> for a custom path, when
+        the set is not one of the project's.
       </dd>
 
-      <dt><strong>switch on mode</strong></dt>
-      <dd>One branch per value of a mode: <em>when it is Normal</em>, <em>when it is DT</em>, and so on. The mode is named by the text field; the branches are the pointed blocks inside it.</dd>
+      <dt><strong>depending on mode … wear</strong></dt>
+      <dd>One branch per choice of a mode: <em>when it is Normal</em>, <em>when it is DT</em>, and so on. Pick the mode from the list; on a fresh block, that lays out a branch for each of its choices for you. Each branch picks its choice from the mode's list too.</dd>
 
       <dt><strong>only when</strong></dt>
       <dd>Gear that applies while a condition holds, with an optional <em>otherwise wear</em> for when it does not. The condition goes in the hexagonal hole.</dd>
@@ -98,18 +100,18 @@
         or below all of it. The dropdown picks which end.
       </dd>
 
-      <dt><strong>Attached to a registration</strong></dt>
+      <dt><strong>Attached to an event</strong></dt>
       <dd>
-        A code block also clips onto a registration, above it or below it, and
-        that is where it is written: inside <code>get_sets</code>, immediately
-        before or after that registration's own line. Which side you attach it
-        to is which side it comes out on. Registrations do not stack on each
-        other, so a code block always belongs to exactly one of them.
+        A code block also clips onto an event, above it or below it, and that
+        is where it is written: inside <code>get_sets</code>, immediately
+        before or after that event's own line. Which side you attach it to is
+        which side it comes out on. Events do not stack on each other, so a
+        code block always belongs to exactly one of them.
       </dd>
     </dl>
     <p>
-      A code block sitting on its own belongs nowhere, and the canvas says so
-      rather than saving it.
+      A code block sitting on its own belongs nowhere. It is kept with the
+      project, but nothing of it is written to the file until you attach it.
     </p>
 
     <h2 class="title is-4">Condition blocks</h2>
@@ -138,7 +140,7 @@
         </tr>
         <tr>
           <td>Modes</td>
-          <td>Mode is — the value of one of your project's modes.</td>
+          <td>Mode is — one of your project's modes, picked from a list, and one of its choices.</td>
         </tr>
       </tbody>
     </table>
@@ -147,15 +149,24 @@
       The numeric ones — HP&nbsp;%, TP, MP&nbsp;% — come with a comparison:
       under, at most, exactly, not, at least, over. The rest match a name you
       type, and the fields suggest the values they know about, such as the
-      elements for weather and day.
+      elements for weather and day. <em>Key matched</em> takes the same names an
+      event's box does; see
+      <NuxtLink to="/docs/flow">The flow</NuxtLink> for what those can be.
+    </p>
+
+    <h2 class="title is-4">Warning signs</h2>
+    <p>
+      A block that names a gear set, mode or choice your project does not have
+      carries a warning sign. Hover over it to see what is wrong; when the name
+      is close to one you do have, it suggests that one. Warnings do not stop
+      you saving.
     </p>
 
     <h2 class="title is-4">Where else blocks appear</h2>
     <p>
       The same blocks build a gear set's own logic on the
       <NuxtLink to="/docs/gear-sets">Gear sets</NuxtLink> tab, minus the
-      registrations — a set is what a registration wears, so it has nothing to
-      register.
+      events — a set is what an event wears, so it has no moment of its own.
     </p>
   </DocsPage>
 </template>

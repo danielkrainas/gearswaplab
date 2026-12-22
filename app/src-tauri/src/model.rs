@@ -42,14 +42,17 @@ pub struct Framework {
 }
 
 pub fn frameworks() -> Vec<Framework> {
-    vec![Framework {
-        id: "snugswap",
-        name: "SnugSwap",
-        version: "1.0.0",
-        supports: [("modes", true), ("namedGearsets", true), ("midcastAll", true), ("weaponSets", true), ("utilSets", true)]
+    let everything = || {
+        [("modes", true), ("namedGearsets", true), ("midcastAll", true), ("weaponSets", true), ("utilSets", true)]
             .into_iter()
-            .collect(),
-    }]
+            .collect()
+    };
+    vec![
+        Framework { id: "snugswap", name: "SnugSwap", version: "1.0.0", supports: everything() },
+        // Mote's include, which comes with GearSwap. The version is the one a
+        // job file declares (mote_include_version = 2).
+        Framework { id: "mote", name: "Mote-Include", version: "2", supports: everything() },
+    ]
 }
 
 pub fn framework_known(f: &FrameworkRef) -> bool {
@@ -226,6 +229,9 @@ pub struct SaveProject {
     pub gearsets: Vec<GearsetInput>,
     #[serde(default)]
     pub reason: Option<String>,
+    /// The framework to write the Lua for, when it changes; left out, it stays.
+    #[serde(default)]
+    pub framework: Option<FrameworkRef>,
 }
 
 // ---------------------------------------------------------------- rules

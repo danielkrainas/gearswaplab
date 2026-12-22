@@ -72,7 +72,7 @@ async function submit() {
       </div>
 
       <div class="columns is-variable is-3 mb-0">
-        <div class="column is-4">
+        <div class="column" :class="{ 'is-4': app.frameworks.length > 1 }">
           <div class="field">
             <label class="label is-small" for="new-job">Job</label>
             <div class="control">
@@ -91,9 +91,10 @@ async function submit() {
             </div>
           </div>
         </div>
-        <div class="column">
+        <!-- Only a choice when there is more than one library to write for. -->
+        <div v-if="app.frameworks.length > 1" class="column">
           <div class="field">
-            <label class="label is-small" for="new-framework">Generates for</label>
+            <label class="label is-small" for="new-framework">Write the Lua for</label>
             <div class="control">
               <div class="select is-fullwidth">
                 <select id="new-framework" v-model="framework">
@@ -102,11 +103,12 @@ async function submit() {
                     :key="`${target.id}@${target.version}`"
                     :value="`${target.id}@${target.version}`"
                   >
-                    {{ target.name }} {{ target.version }}
+                    {{ target.name }}
                   </option>
                 </select>
               </div>
             </div>
+            <p class="help">Either one; you can switch later under File info.</p>
           </div>
         </div>
       </div>

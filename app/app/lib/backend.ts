@@ -115,6 +115,8 @@ export interface SaveProject {
   job?: string
   tags: string[]
   lua_file_name?: string
+  /** The framework to write the Lua for; left out, it stays as it was. */
+  framework?: FrameworkRef
   tree: unknown
   modes: ModeInput[]
   gearsets: GearsetInput[]
@@ -177,6 +179,8 @@ export interface Catalog {
   refreshed_at: number
   /** The starter catalog that comes with the app. */
   starter: boolean
+  /** The user's own recipes, saved from the editor. */
+  mine: boolean
   items: CatalogItem[]
   /** Entries this version of the app could not read. */
   skipped: number
@@ -312,6 +316,10 @@ export const backend = {
   deleteProject: (id: string) => invoke<void>('delete_project', { id }),
   duplicateProject: (id: string, name?: string) =>
     invoke<Project>('duplicate_project', { id, name: name ?? null }),
+  /** Where GearSwap would find SnugSwap for the chosen data folder, or null. */
+  findSnugswap: () => invoke<string | null>('find_snugswap'),
+  setVersionNote: (id: string, version: number, reason: string) =>
+    invoke<void>('set_version_note', { id, version, reason }),
   restoreVersion: (id: string, version: number) => invoke<ProjectDocument>('restore_version', { id, version }),
   onProjectChanged: (handler: (change: ProjectChange) => void): Promise<UnlistenFn> =>
     listen<ProjectChange>('app://project-changed', (event) => handler(event.payload)),
@@ -344,6 +352,7 @@ export const backend = {
   importProjectFile: () => invoke<Project | null>('import_project_file'),
 
   saveRecipeFile: (recipe: Recipe) => invoke<string | null>('save_recipe_file', { recipe }),
+  saveMyRecipe: (recipe: Recipe) => invoke<Catalog>('save_my_recipe', { recipe }),
   openRecipeFile: () => invoke<RecipeFile | null>('open_recipe_file'),
   listCatalogs: () => invoke<Catalog[]>('list_catalogs'),
   /** Without a source, asks the user to pick a catalog file. */

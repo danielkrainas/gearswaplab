@@ -245,7 +245,7 @@
           "after": [
             {
               "id": "db8d1d3d-5f9d-564d-b67b-d6cc8d67a2dc",
-              "source": "-- Magic burst lasts one spell: turn it back off once that spell is done.\nsnugs:register_middleware(\"aftercast\",\n  create_once_mode_transition(\"burst\", \"off\", when():mode_is(\"burst\", \"on\")))"
+              "source": "-- Magic burst lasts one spell: turn it back off once that spell is done.\nif snugs then\n  snugs:register_middleware(\"aftercast\",\n    create_once_mode_transition(\"burst\", \"off\", when():mode_is(\"burst\", \"on\")))\nelse\n  -- Mote: the same, once Mote's aftercast hook has run.\n  local aftercast = job_aftercast\n  function job_aftercast(...)\n    if aftercast then aftercast(...) end\n    if state.burst and state.burst.value == \"on\" then state.burst:set(\"off\") end\n  end\nend"
             }
           ],
           "x": 680,
@@ -291,8 +291,8 @@
             "name": "weapon_skill",
             "scope": "project"
           },
-          "x": 680,
-          "y": 1612
+          "x": 40,
+          "y": 1784
         },
         {
           "id": "111af6d9-960c-5d3a-aada-ebdb18a15551",
@@ -306,8 +306,8 @@
             "name": "warp",
             "scope": "project"
           },
-          "x": 40,
-          "y": 1784
+          "x": 680,
+          "y": 1792
         },
         {
           "id": "ca9cf725-6551-5fde-9ff5-50c151b0903e",
@@ -321,8 +321,8 @@
             "name": "nexus",
             "scope": "project"
           },
-          "x": 680,
-          "y": 1828
+          "x": 40,
+          "y": 2000
         },
         {
           "id": "788ef1e4-05d5-516e-80ca-7860532ffaeb",
@@ -336,8 +336,8 @@
             "name": "speed",
             "scope": "project"
           },
-          "x": 40,
-          "y": 2000
+          "x": 680,
+          "y": 2008
         }
       ]
     },

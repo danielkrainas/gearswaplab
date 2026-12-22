@@ -771,6 +771,7 @@ async fn commit(app: &AppHandle, client: &Client, mut draft: Draft, note: Option
                 modes: draft.modes,
                 gearsets: draft.gearsets,
                 reason: Some(reason_from(client, note, fallback)),
+                framework: None,
             },
         )
     })?;

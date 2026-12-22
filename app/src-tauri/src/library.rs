@@ -351,17 +351,20 @@ fn slug(name: &str, fallback: &str) -> String {
     if s.is_empty() { fallback.into() } else { s }
 }
 
-/// Saves a recipe the page built, through a save dialog.
-#[tauri::command(async)]
-pub fn save_recipe_file(app: AppHandle, state: State<'_, AppState>, recipe: Recipe) -> Result<Option<String>> {
-    let recipe = check_recipe(recipe)?;
-    let file = RecipeFile {
+fn recipe_file(state: &AppState, recipe: Recipe) -> Result<RecipeFile> {
+    Ok(RecipeFile {
         format: RECIPE_FILE_FORMAT.into(),
         format_version: 1,
         exported_at: db::now(),
         app_version: state.version.clone(),
-        recipe,
-    };
+        recipe: check_recipe(recipe)?,
+    })
+}
+
+/// Saves a recipe the page built, through a save dialog.
+#[tauri::command(async)]
+pub fn save_recipe_file(app: AppHandle, state: State<'_, AppState>, recipe: Recipe) -> Result<Option<String>> {
+    let file = recipe_file(&state, recipe)?;
     let Some(path) = app
         .dialog()
         .file()
@@ -469,6 +472,8 @@ pub struct Catalog {
     pub refreshed_at: i64,
     /// The starter catalog that comes with the app.
     pub starter: bool,
+    /// The user's own recipes, saved from the editor.
+    pub mine: bool,
     pub items: Vec<CatalogItem>,
     /// Entries left out because this version can't read them.
     pub skipped: usize,
@@ -538,6 +543,7 @@ fn view(r: &Row) -> Result<Catalog> {
         id: r.id.clone(),
         source: r.source.clone(),
         starter: r.source == STARTER_CATALOG_URL,
+        mine: Path::new(&r.source).ends_with(Path::new(MY_RECIPES_DIR).join("catalog.json")),
         name: file.name.trim().to_string(),
         description: trim_optional(file.description),
         author: trim_optional(file.author),
@@ -617,6 +623,67 @@ pub fn add_starter_once(conn: &Connection) -> Result<()> {
 /// Adds the starter catalog, or puts back the copy this version came with.
 fn add_starter(conn: &Connection) -> Result<Catalog> {
     store(conn, &Location::parse(STARTER_CATALOG_URL)?, STARTER_CATALOG.as_bytes())
+}
+
+// -------------------------------------------------------------- my recipes
+
+/// The folder in the data folder that holds recipes saved from the editor,
+/// with a catalog listing them, so they show in the recipe picker like any
+/// other catalog's and can be shared as one folder.
+pub const MY_RECIPES_DIR: &str = "my-recipes";
+
+/// Writes a recipe into the my-recipes folder, lists it in that folder's
+/// catalog, and stores the catalog (adding it the first time).
+pub fn add_to_my_recipes(conn: &Connection, data_dir: &Path, file: &RecipeFile) -> Result<Catalog> {
+    let dir = data_dir.join(MY_RECIPES_DIR);
+    std::fs::create_dir_all(&dir)?;
+    let catalog_path = dir.join("catalog.json");
+
+    let mut catalog: Value = match std::fs::read(&catalog_path) {
+        Ok(bytes) if parse_catalog(&bytes).is_ok() => serde_json::from_slice(&bytes)?,
+        _ => serde_json::json!({
+            "format": CATALOG_FILE_FORMAT,
+            "format_version": 1,
+            "name": "My recipes",
+            "description": "Recipes you saved in Gearswap Lab.",
+            "items": [],
+        }),
+    };
+
+    let base = slug(&file.recipe.name, "recipe");
+    let mut name = format!("{base}.recipe.json");
+    for n in 2.. {
+        if !dir.join(&name).exists() {
+            break;
+        }
+        name = format!("{base}-{n}.recipe.json");
+    }
+    crate::commands::write_file(&dir.join(&name), &serde_json::to_string_pretty(file)?)?;
+
+    let r = &file.recipe;
+    let item = serde_json::json!({
+        "kind": "recipe",
+        "name": r.name,
+        "description": r.description,
+        "author": r.author,
+        "job": r.job,
+        "tags": r.tags,
+        "url": name,
+    });
+    match catalog.get_mut("items").and_then(Value::as_array_mut) {
+        Some(items) => items.push(item),
+        None => catalog["items"] = Value::Array(vec![item]),
+    }
+    let content = serde_json::to_string_pretty(&catalog)?;
+    crate::commands::write_file(&catalog_path, &content)?;
+    store(conn, &Location::Local(catalog_path), content.as_bytes())
+}
+
+/// Saves a recipe to the user's own catalog, for the recipe picker.
+#[tauri::command(async)]
+pub fn save_my_recipe(state: State<'_, AppState>, recipe: Recipe) -> Result<Catalog> {
+    let file = recipe_file(&state, recipe)?;
+    state.db(|c| add_to_my_recipes(c, &state.data_dir, &file))
 }
 
 pub fn remove(conn: &Connection, id: &str) -> Result<()> {
@@ -798,6 +865,30 @@ mod tests {
         assert!(parse_recipe(br#"{"format":"gearswaplab.project"}"#).unwrap_err().to_string().contains("whole project"));
         let newer = serde_json::json!({ "format": RECIPE_FILE_FORMAT, "format_version": 2, "recipe": recipe(RecipeKind::Gear) });
         assert!(parse_recipe(newer.to_string().as_bytes()).is_err());
+    }
+
+    #[test]
+    fn saved_recipes_gather_in_a_catalog_of_their_own() {
+        let conn = db::open_in_memory().unwrap();
+        let dir = std::env::temp_dir().join(format!("gsl-my-recipes-{}", uuid::Uuid::new_v4()));
+        let file = RecipeFile {
+            format: RECIPE_FILE_FORMAT.into(),
+            format_version: 1,
+            exported_at: 0,
+            app_version: "test".into(),
+            recipe: check_recipe(recipe(RecipeKind::Flow)).unwrap(),
+        };
+        add_to_my_recipes(&conn, &dir, &file).unwrap();
+        let mine = add_to_my_recipes(&conn, &dir, &file).unwrap();
+        assert!(mine.mine && !mine.starter);
+        assert_eq!(mine.name, "My recipes");
+        assert_eq!(mine.items.len(), 2);
+        assert!(mine.items.iter().all(|i| i.problem.is_none()));
+        assert_eq!(list(&conn).unwrap().len(), 1, "saving again updates the same catalog");
+        assert!(dir.join(MY_RECIPES_DIR).join("sublimation-2.recipe.json").exists());
+        let (_, location) = locate(&conn, &mine.id, 1).unwrap();
+        assert!(parse_recipe(&std::fs::read(location.display()).unwrap()).is_ok());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

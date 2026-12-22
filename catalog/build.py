@@ -212,10 +212,20 @@ LOCK_WEAPONS = lambda: switch("lockweapons", "Lock weapons")  # noqa: E731
 BURST = lambda: switch("burst", "Magic burst")  # noqa: E731
 
 # Turns burst back off after one spell, so burst gear is never left on.
+# Written for both frameworks, so the project can switch between them.
 BURST_RESET = (
     "-- Magic burst lasts one spell: turn it back off once that spell is done.\n"
-    'snugs:register_middleware("aftercast",\n'
-    '  create_once_mode_transition("burst", "off", when():mode_is("burst", "on")))'
+    "if snugs then\n"
+    '  snugs:register_middleware("aftercast",\n'
+    '    create_once_mode_transition("burst", "off", when():mode_is("burst", "on")))\n'
+    "else\n"
+    "  -- Mote: the same, once Mote's aftercast hook has run.\n"
+    "  local aftercast = job_aftercast\n"
+    "  function job_aftercast(...)\n"
+    "    if aftercast then aftercast(...) end\n"
+    '    if state.burst and state.burst.value == "on" then state.burst:set("off") end\n'
+    "  end\n"
+    "end"
 )
 
 

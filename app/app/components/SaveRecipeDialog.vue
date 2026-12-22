@@ -41,12 +41,17 @@ const holds = computed(() => {
   const registrations = props.piece.tree.registrations.length
   const code = props.piece.tree.code?.length ?? 0
   const parts = []
-  if (registrations) parts.push(`${registrations} ${registrations === 1 ? 'registration' : 'registrations'}`)
+  if (registrations) parts.push(`${registrations} ${registrations === 1 ? 'event' : 'events'}`)
   if (code) parts.push(`${code} file-level Lua ${code === 1 ? 'block' : 'blocks'}`)
   return `${parts.join(' and ')}, with everything stacked on ${registrations + code === 1 ? 'it' : 'them'}.`
 })
 
-async function save() {
+/**
+ * Saves to My recipes (a catalog of the user's own in the data folder, so the
+ * recipe shows in the picker next time) or, with toFile, to a file of their
+ * choosing, to share.
+ */
+async function save(toFile = false) {
   if (saving.value) return
   if (!name.value.trim()) {
     error.value = 'Give the recipe a name.'
@@ -68,13 +73,18 @@ async function save() {
       context: props.context,
       withDependencies: withDependencies.value,
     })
-    const path = await backend.saveRecipeFile(recipe)
-    // A dismissed save dialog leaves this one open, with what was typed.
-    if (path) {
-      localStorage.setItem(AUTHOR_KEY, author.value.trim())
+    if (toFile) {
+      const path = await backend.saveRecipeFile(recipe)
+      // A dismissed save dialog leaves this one open, with what was typed.
+      if (!path) return
       app.toast(`Saved the recipe to ${path}.`)
-      emit('close')
+    } else {
+      await backend.saveMyRecipe(recipe)
+      await app.loadCatalogs()
+      app.toast(`Saved ${recipe.name} to My recipes. Find it under Recipes in any project.`, 'success', 6000)
     }
+    localStorage.setItem(AUTHOR_KEY, author.value.trim())
+    emit('close')
   } catch (cause) {
     error.value = errorMessage(cause, 'Could not save the recipe')
   } finally {
@@ -84,11 +94,11 @@ async function save() {
 </script>
 
 <template>
-  <EditorDialog title="Save as recipe" confirm-label="Save recipe…" @done="save" @cancel="emit('close')">
-    <form novalidate @submit.prevent="save">
+  <EditorDialog title="Save as recipe" confirm-label="Save to My recipes" @done="save()" @cancel="emit('close')">
+    <form novalidate @submit.prevent="save()">
       <p class="has-text-grey is-size-7 mb-4">
-        A recipe is a piece of flow in a file of its own, for you or anyone else to drop into another
-        project. {{ holds }}
+        A recipe is a piece of flow you can drop into another project from the Recipes button.
+        {{ holds }}
       </p>
 
       <div v-if="error" class="notification is-danger is-light" role="alert">{{ error }}</div>
@@ -162,6 +172,11 @@ async function save() {
           </template>
         </p>
       </div>
+
+      <p class="is-size-7 has-text-grey mt-4">
+        Want to share it?
+        <a href="#" @click.prevent="save(true)">Save it to a file instead…</a>
+      </p>
 
       <button type="submit" class="is-hidden" />
     </form>

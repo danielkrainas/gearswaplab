@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { backend, errorMessage, type ExportDestination, type Project } from '~/lib/backend'
 import { generateLua, luaFileName, type CodegenGearset, type CodegenMode } from '~/lib/codegen'
-import { normalizeTree, type CompositionTree } from '~/lib/tree'
+import { snugswapOnlyCode } from '~/lib/codegen-common'
+import { isEmptyGear, normalizeTree, type CompositionTree } from '~/lib/tree'
 
 /**
  * The project as the file it is for.
@@ -23,11 +24,17 @@ const props = defineProps<{
   gearsets: CodegenGearset[]
   /** The file name the page would export as, when it has an unsaved one. */
   fileName?: string
+  /** The job the page holds, when it has an unsaved one. */
+  job?: string
+  /** The framework the page holds, when it has an unsaved choice. */
+  framework?: { id: string; version: string }
 }>()
 
 const emit = defineEmits<{
   close: []
   exported: [path: string]
+  /** Asked to go and fill in the empty gear sets. */
+  gearsets: []
 }>()
 
 const app = useAppStore()
@@ -38,14 +45,41 @@ const busy = ref<ExportDestination | ''>('')
 /** A file that is already there, waiting on "replace it?". */
 const confirming = ref<{ destination: ExportDestination; path: string } | null>(null)
 
+const framework = computed(() => props.framework ?? props.project.framework)
+const isMote = computed(() => framework.value.id === 'mote')
+const frameworkName = computed(
+  () => app.frameworks.find((target) => target.id === framework.value.id)?.name ?? framework.value.id,
+)
+
+const job = computed(() => (props.job ?? props.project.job ?? '').trim().toUpperCase())
+
 const name = computed(() => {
   const chosen = props.fileName?.trim() || props.project.lua_file_name
   if (!chosen) {
-    return luaFileName({ ...props.project, description: undefined, job: undefined })
+    return luaFileName({ ...props.project, description: undefined, job: job.value || undefined })
   }
   // The Rust side adds the extension too; this is so the dialog says it.
   return chosen.toLowerCase().endsWith('.lua') ? chosen : `${chosen}.lua`
 })
+
+/**
+ * GearSwap loads a job's file by name: JOB.lua, or Name_JOB.lua (a dash
+ * works too). Anything else is never picked up, and the file seems to do
+ * nothing in game, so a name that won't load is worth saying before saving.
+ */
+const loadsItself = computed(() => {
+  if (!job.value) {
+    return true
+  }
+  const escaped = job.value.replace(/[^A-Z0-9]/g, '')
+  return new RegExp(`^(.+[_-])?${escaped}\\.lua$`, 'i').test(name.value)
+})
+
+/** Lua blocks of the author's that only work with SnugSwap. */
+const snugswapCode = computed(() => (isMote.value ? snugswapOnlyCode(normalizeTree(props.tree)) : 0))
+
+/** Gear sets still empty: the file works, but wears nothing for them. */
+const emptySets = computed(() => props.gearsets.filter((set) => isEmptyGear(set.gear)).length)
 
 const lua = computed(() =>
   generateLua({
@@ -54,7 +88,7 @@ const lua = computed(() =>
       description: props.project.description ?? undefined,
       job: props.project.job ?? undefined,
       version: props.project.version,
-      framework: props.project.framework,
+      framework: framework.value,
     },
     tree: normalizeTree(props.tree),
     modes: props.modes,
@@ -132,7 +166,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         <div class="export-code-bar">
           <span class="is-size-7 has-text-grey">
             <AppIcon name="file" :size="14" /> {{ name }} · version {{ project.version }} ·
-            {{ project.framework.id }} {{ project.framework.version }}
+            {{ frameworkName }} {{ framework.version }}
           </span>
           <button class="button is-small" @click="copy">
             <AppIcon :name="copied ? 'check' : 'copy'" :size="14" />
@@ -143,6 +177,31 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
       </div>
 
       <aside class="export-actions">
+        <SnugswapStatus v-if="!isMote" compact />
+        <div v-else class="notification is-info is-light is-size-7 p-3 mb-3" role="status">
+          Written for Mote's include, which comes with GearSwap: nothing else to install. Your modes
+          work with Mote's commands, such as <code>//gs c cycle {{ modes[0]?.name || 'OffenseMode' }}</code>.
+        </div>
+
+        <div v-if="snugswapCode" class="notification is-warning is-light is-size-7 p-3 mb-3" role="status">
+          {{ snugswapCode }} of your Lua {{ snugswapCode === 1 ? 'block calls' : 'blocks call' }}
+          SnugSwap (<code>snugs</code>), which a Mote file doesn't load, so
+          {{ snugswapCode === 1 ? 'it' : 'they' }} will fail in game. Rewrite
+          {{ snugswapCode === 1 ? 'it' : 'them' }} for Mote, or wrap the SnugSwap part in
+          <code>if snugs then … end</code>.
+        </div>
+
+        <div v-if="!loadsItself" class="notification is-warning is-light is-size-7 p-3 mb-3" role="status">
+          GearSwap won't load <strong>{{ name }}</strong> by itself for {{ job }}. Name it
+          <code>{{ job }}.lua</code> or <code>YourName_{{ job }}.lua</code>, under File info in the editor.
+        </div>
+
+        <div v-if="emptySets" class="notification is-info is-light is-size-7 p-3 mb-3" role="status">
+          {{ emptySets }} {{ emptySets === 1 ? 'gear set is' : 'gear sets are' }} still empty, so
+          nothing is worn for {{ emptySets === 1 ? 'it' : 'them' }}.
+          <a href="#" @click.prevent="emit('gearsets')">Fill them in</a>
+        </div>
+
         <p class="label is-small">Save the file</p>
 
         <div v-if="error" class="notification is-danger is-light is-size-7 p-3" role="alert">{{ error }}</div>
@@ -194,8 +253,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
         <div class="export-hint">
           <p class="is-size-7 has-text-grey">
-            The file needs <a href="https://github.com/danielkrainas/snugswap">SnugSwap</a> installed
-            where GearSwap can find it. After saving, run <code>//gs reload</code> in game.
+            After saving, type <code>//gs reload</code> in game to load it.
+            <NuxtLink to="/docs/export" @click="emit('close')">Help with exporting</NuxtLink>
           </p>
         </div>
       </aside>

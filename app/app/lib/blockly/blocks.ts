@@ -8,8 +8,26 @@ import {
   REGISTRATION_PHASES,
   SPELL_TYPES,
   CONTEXT_PHASES,
+  phaseDescriptor,
+  type RegistrationPhase,
   type SlotMap,
 } from '~/lib/tree'
+import type { KnownMode } from '~/lib/references'
+
+/**
+ * The project's own names, for the dropdowns that pick a set, a mode, or one
+ * of a mode's choices. The canvas keeps this up to date as sets and modes are
+ * added and renamed; the dropdowns read it each time they open.
+ */
+export const canvasNames: { gearsets: string[]; modes: KnownMode[] } = { gearsets: [], modes: [] }
+
+/** What the phase dropdown's key box is introduced by, per kind of key. */
+function keysLead(phase: string): string {
+  const keys = phaseDescriptor(phase as RegistrationPhase)?.keys
+  if (phase === 'status') return 'when status is'
+  if (keys === 'one') return 'named'
+  return keys === 'many' ? 'for' : ''
+}
 
 /**
  * The block language.
@@ -199,16 +217,19 @@ export function defineBlocks(
   onEditGear: (blockId: string) => void,
   onEditCode: (blockId: string) => void,
 ) {
+  definePickField(Blockly)
+  defineExtensions(Blockly)
   Blockly.defineBlocksWithJsonArray([
     {
       type: 'gsl_registration',
-      message0: '%1 %2',
+      message0: '%1 %2 %3',
       args0: [
         {
           type: 'field_dropdown',
           name: 'PHASE',
           options: REGISTRATION_PHASES.map((phase) => [phase.label, phase.value]),
         },
+        { type: 'field_label', name: 'KEYS_LEAD', text: '' },
         { type: 'field_input', name: 'KEYS', text: '' },
       ],
       message1: 'wear %1',
@@ -218,50 +239,53 @@ export function defineBlocks(
       previousStatement: CODE_BEFORE,
       nextStatement: CODE_AFTER,
       colour: COLOURS.registration,
-      tooltip:
-        'An event to dress for. Leave the keys blank for the default; separate several with commas.',
+      extensions: ['gsl_registration_phase'],
     },
     {
       type: 'gsl_named_gearset',
-      message0: 'gear set %1 from %2',
+      message0: 'use set %1 %2 from %3',
       args0: [
+        { type: 'field_gsl_pick', name: 'SET', list: 'gearsets' },
         { type: 'field_input', name: 'NAME', text: '' },
         {
           type: 'field_dropdown',
           name: 'SCOPE',
           options: [
-            ['this project', 'project'],
-            ['the library', 'library'],
-            ['a path', 'path'],
+            ['my sets', 'project'],
+            ['the shared library', 'library'],
+            ['a custom path', 'path'],
           ],
         },
       ],
       previousStatement: GEAR,
       nextStatement: GEAR,
       colour: COLOURS.named,
-      tooltip: 'A set defined elsewhere: by name, or by a dotted path such as weapons.th.',
+      tooltip:
+        'Wears one of the gear sets on the Gear sets tab, by name. From the shared library or a custom path (such as weapons.th), type the name instead.',
+      extensions: ['gsl_named_gearset_scope'],
     },
     {
       type: 'gsl_mode_switch',
-      message0: 'switch on mode %1',
-      args0: [{ type: 'field_input', name: 'MODE', text: '' }],
-      message1: 'a branch for each value %1',
+      message0: 'depending on mode %1',
+      args0: [{ type: 'field_gsl_pick', name: 'MODE', list: 'modes' }],
+      message1: 'wear %1',
       args1: [{ type: 'input_statement', name: 'BRANCHES', check: BRANCH }],
       previousStatement: GEAR,
       nextStatement: GEAR,
       colour: COLOURS.mode,
-      tooltip: 'One branch per value of a mode.',
+      tooltip:
+        'Different gear for each choice of a mode. Pick the mode and a slot appears for each of its choices.',
     },
     {
       type: 'gsl_mode_branch',
       message0: 'when it is %1',
-      args0: [{ type: 'field_input', name: 'VALUE', text: '' }],
+      args0: [{ type: 'field_gsl_pick', name: 'VALUE', list: 'branchValues' }],
       message1: 'wear %1',
       args1: [{ type: 'input_statement', name: 'GEAR', check: GEAR }],
       previousStatement: BRANCH,
       nextStatement: BRANCH,
       colour: COLOURS.mode,
-      tooltip: 'One value of a mode, and what to wear for it. Goes in a mode switch.',
+      tooltip: 'One choice of the mode, and what to wear for it. Goes in a "depending on mode" block.',
     },
     {
       type: 'gsl_when',
@@ -335,6 +359,7 @@ export function defineBlocks(
       previousStatement: GEAR,
       nextStatement: GEAR,
       colour: COLOURS.empty,
+      tooltip: 'Changes nothing. Use it where something must be worn but nothing should change.',
     },
 
     {
@@ -346,6 +371,8 @@ export function defineBlocks(
       ],
       output: CONDITION,
       colour: COLOURS.condition,
+      tooltip:
+        'Holds when the name matches, e.g. spell is Cure IV, spell type is WhiteMagic, buff is active Sublimation: Activated, day is Lightsday. "Key matched" takes a key such as AllCure (every tier of Cure).',
     },
     {
       type: 'gsl_cond_any_of',
@@ -374,6 +401,7 @@ export function defineBlocks(
       ],
       output: CONDITION,
       colour: COLOURS.condition,
+      tooltip: 'Holds when the answer is the one picked.',
     },
     {
       type: 'gsl_cond_stat',
@@ -389,16 +417,18 @@ export function defineBlocks(
       ],
       output: CONDITION,
       colour: COLOURS.condition,
+      tooltip: 'Holds when the number compares as picked, at the moment gear is chosen.',
     },
     {
       type: 'gsl_cond_mode',
       message0: 'mode %1 is %2',
       args0: [
-        { type: 'field_input', name: 'MODE', text: '' },
-        { type: 'field_input', name: 'VALUE', text: '' },
+        { type: 'field_gsl_pick', name: 'MODE', list: 'modes' },
+        { type: 'field_gsl_pick', name: 'VALUE', list: 'conditionValues' },
       ],
       output: CONDITION,
       colour: COLOURS.condition,
+      tooltip: 'Holds while the mode is set to that choice.',
     },
   ])
 
@@ -524,7 +554,7 @@ export function defineBlocks(
     init(this: BlocklyType.Block & { slots: SlotMap }) {
       this.slots = {}
       this.appendDummyInput()
-        .appendField('gear set')
+        .appendField('gear:')
         .appendField(new Blockly.FieldLabel(describeSlots({})), 'SUMMARY')
         .appendField(
           new Blockly.FieldImage(EDIT_ICON, 14, 14, 'Edit gear', () => onEditGear(this.id)),
@@ -532,7 +562,9 @@ export function defineBlocks(
       this.setPreviousStatement(true, GEAR)
       this.setNextStatement(true, GEAR)
       this.setColour(COLOURS.gearset)
-      this.setTooltip('Equipment written out slot by slot. Click the pencil to edit it.')
+      this.setTooltip(
+        'Gear typed in right here, slot by slot. Click the pencil to fill it in. To wear one of your saved sets instead, use "use set".',
+      )
     },
 
     saveExtraState(this: BlocklyType.Block & { slots: SlotMap }) {
@@ -552,7 +584,7 @@ export const TOOLBOX = {
   contents: [
     {
       kind: 'category',
-      name: 'Registrations',
+      name: 'When (events)',
       colour: String(COLOURS.registration),
       contents: [{ kind: 'block', type: 'gsl_registration' }],
     },
@@ -621,7 +653,7 @@ export const TOOLBOX = {
  * it is used. The categories are otherwise the flow's, because a set that
  * carries its own conditions carries the same conditions.
  */
-const GEAR_CATEGORIES = ['Registrations', 'Lua']
+const GEAR_CATEGORIES = ['When (events)', 'Lua']
 
 export const GEAR_TOOLBOX = {
   kind: 'categoryToolbox',
@@ -634,4 +666,136 @@ export const CANVAS_SUGGESTIONS = {
   statuses: PLAYER_STATUSES,
   elements: ELEMENTS,
   spellTypes: SPELL_TYPES,
+}
+
+/** Shows or hides a field and redraws the block around it. */
+function showField(field: BlocklyType.Field | null, visible: boolean) {
+  if (!field || field.isVisible() === visible) return
+  field.setVisible(visible)
+  const block = field.getSourceBlock() as BlocklyType.BlockSvg | null
+  if (block?.rendered) block.queueRender()
+}
+
+/**
+ * The behaviour that is more than a definition can say.
+ *
+ * A registration's key box only shows for the phases that take keys, with a
+ * word in front of it that says what goes in it, and its tooltip explains the
+ * phase picked. A named set picks from the project's sets, or takes a typed
+ * name for the library and custom paths, and NAME stays the one the converter
+ * reads: the picker writes into it.
+ */
+function defineExtensions(Blockly: typeof BlocklyType) {
+  if (!Blockly.Extensions.isRegistered('gsl_registration_phase')) {
+    Blockly.Extensions.register('gsl_registration_phase', function (this: BlocklyType.Block) {
+      const update = (phase: string) => {
+        const lead = keysLead(phase)
+        this.getField('KEYS_LEAD')?.setValue(lead)
+        showField(this.getField('KEYS_LEAD'), lead !== '')
+        showField(this.getField('KEYS'), lead !== '')
+      }
+      this.getField('PHASE')?.setValidator((phase: string) => {
+        update(phase)
+        return undefined
+      })
+      update(this.getFieldValue('PHASE'))
+      this.setTooltip(() => {
+        const phase = phaseDescriptor(this.getFieldValue('PHASE') as RegistrationPhase)
+        const many = phase?.keys === 'many' ? ' Separate several names with commas.' : ''
+        return phase ? `${phase.label}: ${phase.help}${many}` : ''
+      })
+    })
+  }
+
+  if (!Blockly.Extensions.isRegistered('gsl_named_gearset_scope')) {
+    Blockly.Extensions.register('gsl_named_gearset_scope', function (this: BlocklyType.Block) {
+      const set = this.getField('SET')
+      const name = this.getField('NAME')
+      const scope = this.getField('SCOPE')
+      const update = (value: string) => {
+        showField(set, value === 'project')
+        showField(name, value !== 'project')
+      }
+      // Each mirrors into the other. Inside a validator the field still holds
+      // its old value, so without the guard the two would echo forever.
+      let mirroring = false
+      const mirror = (into: BlocklyType.Field | null) => (value: string) => {
+        if (!mirroring && into && into.getValue() !== value) {
+          mirroring = true
+          try {
+            into.setValue(value)
+          } finally {
+            mirroring = false
+          }
+        }
+        return undefined
+      }
+      set?.setValidator(mirror(name))
+      name?.setValidator(mirror(set))
+      scope?.setValidator((value: string) => {
+        update(value)
+        return undefined
+      })
+      update(this.getFieldValue('SCOPE'))
+    })
+  }
+}
+
+/** Where each picker gets its choices. */
+const PICK_LISTS: Record<string, (field: BlocklyType.Field) => string[]> = {
+  gearsets: () => canvasNames.gearsets,
+  modes: () => canvasNames.modes.map((mode) => mode.name),
+  /** A branch's choices are those of the mode its switch follows. */
+  branchValues: (field) => {
+    const parent = field.getSourceBlock()?.getSurroundParent()
+    const mode = parent?.type === 'gsl_mode_switch' ? parent.getFieldValue('MODE') : undefined
+    return canvasNames.modes.find((entry) => entry.name === mode)?.values ?? []
+  },
+  conditionValues: (field) => {
+    const mode = field.getSourceBlock()?.getFieldValue('MODE')
+    return canvasNames.modes.find((entry) => entry.name === mode)?.values ?? []
+  },
+}
+
+/**
+ * A dropdown of the project's own names that still holds a name it doesn't
+ * list. A plain dropdown refuses a value it has no option for, which would
+ * empty a block that names a set not made yet, or one from before a rename:
+ * this one keeps it, shows it, and leaves the warning on the block to say it
+ * points at nothing.
+ */
+function definePickField(Blockly: typeof BlocklyType) {
+  if (Blockly.registry.hasItem(Blockly.registry.Type.FIELD, 'field_gsl_pick')) {
+    return
+  }
+
+  class FieldPick extends Blockly.FieldDropdown {
+    constructor(list: string) {
+      super(function (this: BlocklyType.FieldDropdown) {
+        const names = [...new Set((PICK_LISTS[list]?.(this) ?? []).filter(Boolean))]
+        const current = (this.getValue() as string | null) ?? ''
+        const options: [string, string][] = names.map((name) => [name, name])
+        if (current && !names.includes(current)) options.push([current, current])
+        if (!current || options.length === 0) {
+          options.unshift([names.length ? 'pick…' : list === 'gearsets' ? 'no sets yet' : 'none yet', ''])
+        }
+        return options
+      })
+    }
+
+    /** Always asks again: the project's names change while the canvas is open. */
+    override getOptions(): BlocklyType.MenuOption[] {
+      return super.getOptions(false)
+    }
+
+    protected override doClassValidation_(value?: string): string | null {
+      return typeof value === 'string' ? value : null
+    }
+
+    static override fromJson(options: BlocklyType.FieldDropdownFromJsonConfig & { list?: string }) {
+      return new FieldPick(options.list ?? '')
+    }
+  }
+
+  Blockly.fieldRegistry.register('field_gsl_pick', FieldPick)
 }

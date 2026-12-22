@@ -31,6 +31,12 @@ export interface CompositionTree {
    * Absent means a project that has none, which is most of them.
    */
   code?: CodePlacement[]
+  /**
+   * Blocks left on the canvas outside any registration, as the canvas saved
+   * them. They do nothing in the file; they are kept so that setting something
+   * aside mid-edit doesn't lose it on the next save.
+   */
+  loose?: unknown[]
 }
 
 /** Which end of the generated file a run of Lua belongs at. */
@@ -92,28 +98,86 @@ export interface PhaseDescriptor {
   keyLabel: string
   /** Suggestions for the key, where the set of them is known. */
   suggestions?: readonly string[]
+  /** What the phase is for, in a sentence, for the block's tooltip. */
+  help: string
 }
 
 /** Utility sets the framework has its own commands for. */
 export const UTILITY_SETS = ['warp', 'nexus', 'speed'] as const
 
 export const REGISTRATION_PHASES: PhaseDescriptor[] = [
-  { value: 'idle', label: 'Idle', keys: 'none', keyLabel: '' },
-  { value: 'engaged', label: 'Engaged', keys: 'none', keyLabel: '' },
+  {
+    value: 'idle',
+    label: 'Idle',
+    keys: 'none',
+    keyLabel: '',
+    help: 'What you wear standing around, weapon away.',
+  },
+  {
+    value: 'engaged',
+    label: 'Engaged',
+    keys: 'none',
+    keyLabel: '',
+    help: 'What you wear while fighting.',
+  },
   {
     value: 'status',
     label: 'Status',
     keys: 'one',
     keyLabel: 'Status',
     suggestions: ['Idle', 'Engaged', 'Resting', 'Dead'],
+    help: 'What you wear in one status, such as Resting. Type the status in the box.',
   },
-  { value: 'fast_cast', label: 'Fast Cast', keys: 'many', keyLabel: 'Spells or abilities' },
-  { value: 'precast', label: 'Precast', keys: 'many', keyLabel: 'Spells or abilities' },
-  { value: 'midcast', label: 'Midcast', keys: 'many', keyLabel: 'Spells or abilities' },
-  { value: 'pre_midcast', label: 'Pre-Midcast', keys: 'many', keyLabel: 'Spells or abilities' },
-  { value: 'weapon_skill', label: 'Weapon Skill', keys: 'many', keyLabel: 'Weapon skills' },
-  { value: 'weapon_set', label: 'Weapon Set', keys: 'one', keyLabel: 'Set name' },
-  { value: 'util', label: 'Util', keys: 'one', keyLabel: 'Name', suggestions: UTILITY_SETS },
+  {
+    value: 'fast_cast',
+    label: 'Fast Cast',
+    keys: 'many',
+    keyLabel: 'Spells or abilities',
+    help: 'Worn the moment you start casting, to cut casting time. Name spells in the box (e.g. Cure IV, AllCure, WhiteMagic), or leave it blank for every spell.',
+  },
+  {
+    value: 'precast',
+    label: 'Precast',
+    keys: 'many',
+    keyLabel: 'Spells or abilities',
+    help: 'Worn as an action starts: job abilities, ranged attacks, and spells before they are cast. Name actions in the box, or leave it blank for all of them.',
+  },
+  {
+    value: 'midcast',
+    label: 'Midcast',
+    keys: 'many',
+    keyLabel: 'Spells or abilities',
+    help: 'Worn while a spell takes effect: potency, accuracy, duration. Name spells in the box (e.g. Cure IV, AllCure, Healing Magic), or leave it blank for every spell.',
+  },
+  {
+    value: 'pre_midcast',
+    label: 'Pre-Midcast',
+    keys: 'many',
+    keyLabel: 'Spells or abilities',
+    help: 'The same gear for both precast and midcast, for actions that need one set throughout. Name the actions in the box.',
+  },
+  {
+    value: 'weapon_skill',
+    label: 'Weapon Skill',
+    keys: 'many',
+    keyLabel: 'Weapon skills',
+    help: 'Worn when you use a weapon skill. Name weapon skills in the box, or leave it blank for all of them.',
+  },
+  {
+    value: 'weapon_set',
+    label: 'Weapon Set',
+    keys: 'one',
+    keyLabel: 'Set name',
+    help: 'Weapons you can switch to in game. Give the set a name in the box; leave it blank for the weapons you start with.',
+  },
+  {
+    value: 'util',
+    label: 'Util',
+    keys: 'one',
+    keyLabel: 'Name',
+    suggestions: UTILITY_SETS,
+    help: 'Gear you put on by command, such as warp or speed: //gs c util NAME. Type its name in the box.',
+  },
 ]
 
 export interface Registration {
@@ -927,6 +991,9 @@ export function trimTree(tree: CompositionTree): CompositionTree {
   if (code.length > 0) {
     trimmed.code = code
   }
+  if (tree.loose?.length) {
+    trimmed.loose = tree.loose
+  }
   return trimmed
 }
 
@@ -1034,4 +1101,9 @@ export function normalizeSlots(raw: unknown): SlotMap {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** A set with nothing in it yet: what every set in a template starts as. */
+export function isEmptyGear(gear: GearExpression | undefined): boolean {
+  return !gear || (gear.kind === 'gearset' && Object.keys(gear.slots ?? {}).length === 0)
 }

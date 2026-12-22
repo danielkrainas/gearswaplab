@@ -17,6 +17,97 @@
   --shell-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.04);
 }
 
+/*
+ * Bulma's weak text is too faint on the dark scheme for the small help text
+ * this app leans on (under 4.5:1); lift it until it reads comfortably.
+ */
+[data-theme='dark'] {
+  --bulma-text-weak-l: 66%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bulma-text-weak-l: 66%;
+  }
+}
+
+/*
+ * Bulma's light notifications and tags stay pale in the dark scheme, which
+ * leaves pale text on a pale box. A tinted dark box with light text instead.
+ */
+[data-theme='dark'] .notification.is-info.is-light,
+[data-theme='dark'] .tag.is-info.is-light {
+  background-color: hsla(var(--bulma-info-h), var(--bulma-info-s), 40%, 0.22);
+  color: hsl(var(--bulma-info-h), var(--bulma-info-s), 78%);
+}
+
+[data-theme='dark'] .notification.is-warning.is-light,
+[data-theme='dark'] .tag.is-warning.is-light {
+  background-color: hsla(var(--bulma-warning-h), var(--bulma-warning-s), 40%, 0.22);
+  color: hsl(var(--bulma-warning-h), var(--bulma-warning-s), 78%);
+}
+
+[data-theme='dark'] .notification.is-danger.is-light,
+[data-theme='dark'] .tag.is-danger.is-light {
+  background-color: hsla(var(--bulma-danger-h), var(--bulma-danger-s), 40%, 0.22);
+  color: hsl(var(--bulma-danger-h), var(--bulma-danger-s), 78%);
+}
+
+[data-theme='dark'] .notification.is-success.is-light,
+[data-theme='dark'] .tag.is-success.is-light {
+  background-color: hsla(var(--bulma-success-h), var(--bulma-success-s), 40%, 0.22);
+  color: hsl(var(--bulma-success-h), var(--bulma-success-s), 78%);
+}
+
+[data-theme='dark'] .notification.is-primary.is-light,
+[data-theme='dark'] .tag.is-primary.is-light {
+  background-color: hsla(var(--bulma-primary-h), var(--bulma-primary-s), 40%, 0.22);
+  color: hsl(var(--bulma-primary-h), var(--bulma-primary-s), 78%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .notification.is-info.is-light,
+  :root:not([data-theme='light']) .tag.is-info.is-light {
+    background-color: hsla(var(--bulma-info-h), var(--bulma-info-s), 40%, 0.22);
+    color: hsl(var(--bulma-info-h), var(--bulma-info-s), 78%);
+  }
+
+  :root:not([data-theme='light']) .notification.is-warning.is-light,
+  :root:not([data-theme='light']) .tag.is-warning.is-light {
+    background-color: hsla(var(--bulma-warning-h), var(--bulma-warning-s), 40%, 0.22);
+    color: hsl(var(--bulma-warning-h), var(--bulma-warning-s), 78%);
+  }
+
+  :root:not([data-theme='light']) .notification.is-danger.is-light,
+  :root:not([data-theme='light']) .tag.is-danger.is-light {
+    background-color: hsla(var(--bulma-danger-h), var(--bulma-danger-s), 40%, 0.22);
+    color: hsl(var(--bulma-danger-h), var(--bulma-danger-s), 78%);
+  }
+
+  :root:not([data-theme='light']) .notification.is-success.is-light,
+  :root:not([data-theme='light']) .tag.is-success.is-light {
+    background-color: hsla(var(--bulma-success-h), var(--bulma-success-s), 40%, 0.22);
+    color: hsl(var(--bulma-success-h), var(--bulma-success-s), 78%);
+  }
+
+  :root:not([data-theme='light']) .notification.is-primary.is-light,
+  :root:not([data-theme='light']) .tag.is-primary.is-light {
+    background-color: hsla(var(--bulma-primary-h), var(--bulma-primary-s), 40%, 0.22);
+    color: hsl(var(--bulma-primary-h), var(--bulma-primary-s), 78%);
+  }
+}
+
+/* Bulma's grey is one fixed colour; follow the theme's weak text instead. */
+.has-text-grey {
+  color: var(--bulma-text-weak) !important;
+}
+
+/* Icon-only buttons still need a target a finger, or a tired hand, can hit. */
+.button.is-small:has(> .app-icon:only-child) {
+  min-width: 2rem;
+  min-height: 2rem;
+}
+
 /* The window does its own scrolling, a pane at a time. */
 html,
 body {
@@ -481,8 +572,10 @@ a.tag.is-light:hover {
 
 .project-card-more {
   flex: none;
-  display: grid;
-  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.2rem 0.4rem;
+  border-radius: 6px;
   color: var(--bulma-text-weak);
 }
 
@@ -713,6 +806,9 @@ a.tag.is-light:hover {
 
 .editor-pane.is-flow .flow-preview .lua-export {
   height: 100%;
+  /* A narrow preview wraps long lines rather than hiding them off the side. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   border: 1px solid var(--shell-line);
   border-radius: var(--bulma-radius);
 }
@@ -807,13 +903,6 @@ a.tag.is-light:hover {
 .row-item-actions {
   display: flex;
   gap: 0.1rem;
-  opacity: 0.55;
-  transition: opacity 80ms ease;
-}
-
-.row-item:hover .row-item-actions,
-.row-item-actions:focus-within {
-  opacity: 1;
 }
 
 /* --------------------------------------------------------------- overview -- */
@@ -924,22 +1013,12 @@ a.tag.is-light:hover {
 }
 
 .timeline-action {
-  position: absolute;
-  top: 50%;
-  right: 0;
-  transform: translateY(-50%);
+  flex: none;
+  align-self: center;
+  margin-left: auto;
   height: auto;
-  background: var(--bulma-scheme-main);
-  box-shadow: -12px 0 12px var(--bulma-scheme-main);
-  padding: 0.15rem 0.45rem;
+  padding: 0.15rem 0.55rem;
   font-size: 0.75rem;
-  opacity: 0;
-  transition: opacity 0.12s;
-}
-
-.timeline li:hover .timeline-action,
-.timeline-action:focus-visible {
-  opacity: 1;
 }
 
 /* ----------------------------------------------------------------- export -- */
@@ -1008,7 +1087,7 @@ a.tag.is-light:hover {
 }
 
 .confirm-dialog {
-  max-width: 28rem;
+  max-width: 32rem;
 }
 
 /* --------------------------------------------------------------- settings -- */
@@ -1413,4 +1492,81 @@ a.tag.is-light:hover {
 
 .catalog-add .input {
   flex: 1;
+}
+
+/* ---------------------------------------------------------------- snugswap -- */
+
+.snugswap-status {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--bulma-success);
+  margin-top: 0.35rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The first-run choices: the recommended start first, the rest below it. */
+.empty-state-choices {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.empty-state-main {
+  min-width: 18rem;
+}
+
+/*
+ * Dialogs hang from near the top rather than sitting in the middle: a form
+ * that grows as rows are added then grows downward, instead of re-centring
+ * and moving the field someone was about to click.
+ */
+.modal.is-active:has(> .editor-dialog) {
+  justify-content: flex-start;
+  padding-top: 6vh;
+}
+
+.modal.is-active:has(> .editor-dialog) > .modal-card {
+  max-height: 88vh;
+}
+
+.toast .toast-action {
+  flex: none;
+  margin-left: auto;
+  height: auto;
+  padding: 0.15rem 0.6rem;
+}
+
+/* All sixteen slots, two to a row, in equipment-screen order. */
+.gear-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem 0.75rem;
+}
+
+.gear-slot-grid .gear-slot-label {
+  width: 6rem;
+  cursor: pointer;
+}
+
+/* Says so over the canvas, where the loose block is, not under it. */
+.flow-canvas-strays {
+  position: absolute;
+  left: 50%;
+  bottom: 0.75rem;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  max-width: calc(100% - 8rem);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8rem;
+}
+
+.segmented-badge.is-warning {
+  background: hsl(var(--bulma-warning-h) var(--bulma-warning-s) 40%);
 }

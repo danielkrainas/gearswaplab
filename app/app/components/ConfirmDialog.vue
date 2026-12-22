@@ -9,11 +9,13 @@ withDefaults(
     confirmLabel?: string
     danger?: boolean
     busy?: boolean
+    /** A third way out, offered as the main choice (e.g. "Save and leave"). */
+    altLabel?: string
   }>(),
   { confirmLabel: 'Confirm', danger: false, busy: false },
 )
 
-const emit = defineEmits<{ confirm: []; cancel: [] }>()
+const emit = defineEmits<{ confirm: []; cancel: []; alt: [] }>()
 
 function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape') {
@@ -38,11 +40,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           <button class="button" @click="emit('cancel')">Cancel</button>
           <button
             class="button"
-            :class="[danger ? 'is-danger' : 'is-primary', { 'is-loading': busy }]"
+            :class="[danger ? (altLabel ? 'is-danger is-light' : 'is-danger') : 'is-primary', { 'is-loading': busy }]"
             @click="emit('confirm')"
           >
             {{ confirmLabel }}
           </button>
+          <button v-if="altLabel" class="button is-primary" @click="emit('alt')">{{ altLabel }}</button>
         </div>
       </footer>
     </div>

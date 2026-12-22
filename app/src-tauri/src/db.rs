@@ -260,6 +260,14 @@ pub fn save_project(conn: &mut Connection, id: &str, input: SaveProject) -> Resu
     if !input.tree.is_object() {
         return Err(Error::invalid("The flow is not a document the Lab can store."));
     }
+    if let Some(framework) = &input.framework {
+        if !framework_known(framework) {
+            return Err(Error::invalid(format!(
+                "Gearswap Lab can't write Lua for {} {}.",
+                framework.id, framework.version
+            )));
+        }
+    }
 
     let tx = conn.transaction()?;
     let current: i64 = tx
@@ -279,6 +287,12 @@ pub fn save_project(conn: &mut Connection, id: &str, input: SaveProject) -> Resu
          version = ?8, updated_at = ?9 WHERE id = ?1",
         params![id, name, description, job, to_json(&tags), lua_file_name, to_json(&input.tree), version, ts],
     )?;
+    if let Some(framework) = &input.framework {
+        tx.execute(
+            "UPDATE projects SET framework_id = ?2, framework_ver = ?3 WHERE id = ?1",
+            params![id, framework.id, framework.version],
+        )?;
+    }
     tx.execute(
         "INSERT INTO project_versions (project_id, version, reason, created_at) VALUES (?1, ?2, ?3, ?4)",
         params![id, version, reason, ts],
@@ -293,6 +307,20 @@ pub fn save_project(conn: &mut Connection, id: &str, input: SaveProject) -> Resu
 
 /// Puts a project back the way it was at `version`, as a new version: nothing
 /// in between is lost, so a restore can itself be undone.
+/// Puts a note on a version after it was saved: saving doesn't stop to ask,
+/// so the note comes afterwards when there is one. An empty note clears it.
+pub fn set_version_note(conn: &Connection, id: &str, version: i64, reason: Option<String>) -> Result<()> {
+    let reason = normalize_reason(reason)?;
+    let changed = conn.execute(
+        "UPDATE project_versions SET reason = ?3 WHERE project_id = ?1 AND version = ?2",
+        params![id, version, reason],
+    )?;
+    if changed == 0 {
+        return Err(Error::NotFound("That version is no longer there.".into()));
+    }
+    Ok(())
+}
+
 pub fn restore_version(conn: &mut Connection, id: &str, version: i64, reason: Option<String>) -> Result<ProjectDocument> {
     let current = get_project(conn, id)?.version;
     if version == current {
@@ -324,6 +352,7 @@ pub fn restore_version(conn: &mut Connection, id: &str, version: i64, reason: Op
             modes: body.modes,
             gearsets: body.gearsets,
             reason: Some(reason.unwrap_or_else(|| format!("Restored version {version}"))),
+            framework: Some(body.framework),
         },
     )
 }
@@ -690,6 +719,7 @@ mod tests {
                 gear: Some(serde_json::json!({"kind": "gearset", "slots": {"head": {"name": "Ebers Cap"}}})),
             }],
             reason: Some("first pass".into()),
+            framework: None,
         }
     }
 
@@ -787,6 +817,35 @@ mod tests {
         assert_eq!(get_setting(&c, "x").unwrap().as_deref(), Some("2"));
         set_setting(&c, "x", None).unwrap();
         assert_eq!(get_setting(&c, "x").unwrap(), None);
+    }
+
+    #[test]
+    fn a_save_can_move_the_project_to_another_framework() {
+        let mut c = open_in_memory().unwrap();
+        let id = new_project(&mut c, "Fw").id;
+        let mote = FrameworkRef { id: "mote".into(), version: "2".into() };
+        let doc = save_project(&mut c, &id, SaveProject { framework: Some(mote.clone()), ..save_input(1) }).unwrap();
+        assert_eq!(doc.project.framework.id, "mote");
+        // Left out, it stays.
+        let doc = save_project(&mut c, &id, save_input(2)).unwrap();
+        assert_eq!(doc.project.framework.id, "mote");
+        let nope = FrameworkRef { id: "nope".into(), version: "1".into() };
+        assert!(save_project(&mut c, &id, SaveProject { framework: Some(nope), ..save_input(3) }).is_err());
+        // Restoring version 1 brings its framework back.
+        let doc = restore_version(&mut c, &id, 1, None).unwrap();
+        assert_eq!(doc.project.framework.id, "snugswap");
+    }
+
+    #[test]
+    fn a_saved_version_takes_a_note_afterwards() {
+        let mut c = open_in_memory().unwrap();
+        let p = new_project(&mut c, "WHM");
+        save_project(&mut c, &p.id, save_input(1)).unwrap();
+        set_version_note(&c, &p.id, 2, Some("  Faster cures ".into())).unwrap();
+        assert_eq!(project_versions(&c, &p.id).unwrap()[0].reason.as_deref(), Some("Faster cures"));
+        set_version_note(&c, &p.id, 2, Some(" ".into())).unwrap();
+        assert_eq!(project_versions(&c, &p.id).unwrap()[0].reason, None);
+        assert!(set_version_note(&c, &p.id, 9, None).is_err());
     }
 
     #[test]

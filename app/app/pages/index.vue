@@ -100,17 +100,17 @@ function summary(project: Project): string {
 <template>
   <div class="page">
     <PageHeader title="Projects" :subtitle="app.projects.length ? `${app.projects.length} on this computer` : undefined">
-      <button class="button" :class="{ 'is-loading': importing }" title="Read a .gsl.json project file" @click="importFile">
+      <button class="button" :class="{ 'is-loading': importing }" title="Open a Gearswap Lab project file (.gsl.json)" @click="importFile">
         <AppIcon name="import" />
-        <span>Import</span>
+        <span>Import project</span>
       </button>
-      <button class="button" title="Start from a project in one of your catalogs" @click="choosingTemplate = true">
-        <AppIcon name="catalog" />
-        <span>From a template</span>
-      </button>
-      <button class="button is-primary" @click="creating = true">
+      <button class="button" title="Start from a blank project" @click="creating = true">
         <AppIcon name="plus" />
-        <span>New project</span>
+        <span>Blank project</span>
+      </button>
+      <button class="button is-primary" title="Start from a ready-made project for your job" @click="choosingTemplate = true">
+        <AppIcon name="catalog" />
+        <span>From a job template</span>
       </button>
     </PageHeader>
 
@@ -126,23 +126,22 @@ function summary(project: Project): string {
           A project is one job's gear logic, laid out as blocks. The Lab writes the Lua — you drop
           it in your GearSwap folder.
         </p>
-        <div class="buttons is-centered">
-          <button class="button is-primary is-medium" @click="creating = true">
-            <AppIcon name="plus" />
-            <span>New project</span>
-          </button>
-          <button class="button is-medium" @click="importFile">
-            <AppIcon name="import" />
-            <span>Import a file</span>
-          </button>
-          <button class="button is-medium" @click="choosingTemplate = true">
+        <div class="empty-state-choices">
+          <button class="button is-primary is-medium empty-state-main" @click="choosingTemplate = true">
             <AppIcon name="catalog" />
-            <span>From a template</span>
+            <span>Start from a job template</span>
           </button>
+          <p class="is-size-7 has-text-grey">Recommended: a ready-made file for your job, with empty gear sets to fill in.</p>
+          <button class="button is-medium" @click="creating = true">
+            <AppIcon name="plus" />
+            <span>Blank project</span>
+          </button>
+          <a href="#" class="is-size-7" @click.prevent="importFile">Import a Gearswap Lab file (.gsl.json)</a>
         </div>
-        <p class="is-size-7 has-text-grey mt-4">
-          New here? <NuxtLink to="/docs">Read how it works</NuxtLink> — it takes five minutes.
-        </p>
+        <NuxtLink to="/docs" class="button is-text mt-5">
+          <AppIcon name="docs" />
+          <span>New here? Read how it works (five minutes)</span>
+        </NuxtLink>
       </div>
 
       <template v-else-if="app.projects.length">
@@ -197,9 +196,11 @@ function summary(project: Project): string {
               <span class="project-card-meta" :title="new Date(project.updated_at).toLocaleString()">
                 {{ summary(project) }} · {{ relativeTime(project.updated_at) }}
               </span>
-              <NuxtLink :to="`/projects/${project.id}`" class="project-card-more" title="Details and history">
-                <AppIcon name="info" :size="16" />
-              </NuxtLink>
+              <NuxtLink
+                :to="`/projects/${project.id}`"
+                class="project-card-more"
+                title="History, duplicate, export the project file, delete"
+              >History &amp; more</NuxtLink>
             </footer>
           </article>
         </div>

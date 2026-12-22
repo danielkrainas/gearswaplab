@@ -25,7 +25,7 @@ const PROTOCOL_VERSIONS: &[&str] = &["2025-11-25", "2025-06-18", "2025-03-26", "
 const INSTRUCTIONS: &str = "Gearswap Lab builds GearSwap files for Final Fantasy XI (Windower) out of blocks. \
 A project is one generated Lua file for one job. It has a flow (registrations: the moments the player \
 dresses for, such as idle, engaged or midcast on Cure, each with the gear to wear), named gear sets, and \
-modes (toggles the player cycles in game). The Lua is generated for the SnugSwap library.\n\n\
+modes (toggles the player cycles in game). The Lua is generated for the project's framework: the SnugSwap library, or Mote's include (Mote-Include.lua) that comes with GearSwap; the flow means the same either way.\n\n\
 Read before you write: get_project shows everything, get_lua shows the file it produces, and \
 get_flow_reference explains the flow's JSON before you edit one. Prefer set_gear_set for gear changes; \
 update_project replaces whole parts (the flow, the modes) and needs the version you read. \

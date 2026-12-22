@@ -126,6 +126,7 @@ function counts(catalog: Catalog): string {
           <p class="settings-row-label">
             {{ catalog.name }}
             <span v-if="catalog.starter" class="tag is-light is-small ml-1">Comes with the app</span>
+            <span v-if="catalog.mine" class="tag is-light is-small ml-1">Recipes you saved</span>
             <span v-if="catalog.author" class="has-text-grey has-text-weight-normal"> · {{ catalog.author }}</span>
           </p>
           <p v-if="catalog.description" class="settings-row-help">{{ catalog.description }}</p>

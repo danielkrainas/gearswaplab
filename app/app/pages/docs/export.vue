@@ -11,10 +11,49 @@
       you can try something before committing to it.
     </p>
 
+    <h2 class="title is-4">SnugSwap or Mote</h2>
+    <p>
+      The Lab writes the file for one of two GearSwap libraries. Choose which
+      when you create a project, and change it any time under
+      <strong>Write the Lua for</strong> on the editor's
+      <strong>File info</strong> tab. The flow, gear sets and modes stay the same
+      either way: they mean the same things, and only the file is written
+      differently.
+    </p>
+    <ul>
+      <li>
+        <strong>SnugSwap</strong> is a small library that the file loads with
+        <code>include('snugswap')</code>. You install it once; see below.
+      </li>
+      <li>
+        <strong>Mote-Include</strong> is the include that comes with GearSwap,
+        which many job files already use, so there is nothing to install. Your
+        modes become Mote states, so Mote's own commands work on them:
+        <code>//gs c cycle OffenseMode</code>, <code>//gs c set IdleMode DT</code>,
+        <code>//gs c toggle Kiting</code>. Weapon sets become a
+        <code>WeaponSet</code> state (<code>//gs c cycle WeaponSet</code>), and
+        util sets are put on with <code>//gs c util warp</code> or simply
+        <code>//gs c warp</code>.
+      </li>
+    </ul>
+    <p>
+      A Mote file works out each choice as it happens, just as the flow does.
+      So rather than filling Mote's own tables (<code>sets.precast.FC</code>,
+      <code>sets.engaged</code> and the rest), it answers Mote's hooks such as
+      <code>job_post_midcast</code> and <code>customize_idle_set</code>. Two
+      differences you may notice in game. First, weapon skill gear goes on at
+      precast, which is when Mote equips it. Second, Mote binds F9 to F12 to its
+      own modes. A shortcut you give a mode is bound after Mote's, so yours wins
+      when they clash.
+    </p>
+
     <h2 class="title is-4">What the file looks like</h2>
     <p>
       Everything is generated on your computer, and what comes out is
-      self-contained — no part of it calls back to the Lab.
+      self-contained — no part of it calls back to the Lab. This is a SnugSwap
+      file. A Mote file starts the same way, then defines Mote's
+      <code>get_sets</code>, <code>user_setup</code> and
+      <code>init_gear_sets</code>, followed by the hooks that do the choosing.
     </p>
     <pre v-pre><code>-- WHM Endgame
 -- Cure-first build for content
@@ -44,7 +83,7 @@ snugs:wire_all()</code></pre>
 
     <p>
       The order is not arbitrary: Lua reads a file top to bottom, so gear sets
-      come before the modes and registrations that name them. Anything the Lab
+      come before the modes and events that name them. Anything the Lab
       cannot fill in for you is marked with a comment rather than guessed at.
     </p>
 
@@ -52,29 +91,52 @@ snugs:wire_all()</code></pre>
     <p>
       Lua blocks are written out exactly as they were typed, under a comment
       saying where they came from. A placement block puts its code after the
-      <code>include</code> and before <code>get_sets</code>, or after
-      <code>snugs:wire_all()</code> at the very end; a code block attached to a
-      registration is written inside <code>get_sets</code>, immediately above or
-      below that registration's line, indented to match. See
+      <code>include</code> and before <code>get_sets</code>, or at the very end
+      of the file; a code block attached to an event is written beside that
+      event's line (inside <code>get_sets</code> for SnugSwap,
+      <code>init_gear_sets</code> for Mote), indented to match. In a Mote file,
+      a hook you define in code at the end replaces the Lab's own version of
+      it. See
       <NuxtLink to="/docs/blocks">Blocks</NuxtLink>.
     </p>
+
+    <h2 class="title is-4">Install SnugSwap (once)</h2>
+    <p>
+      A file written for SnugSwap starts with <code>include('snugswap')</code>:
+      it is built on the SnugSwap library, and does nothing without it. (Mote
+      files need nothing installed.)
+    </p>
+    <ol>
+      <li>
+        Download <code>snugswap.lua</code> from
+        <a href="https://github.com/danielkrainas/snugswap">SnugSwap on GitHub</a>.
+      </li>
+      <li>
+        Put it in <code>Windower/addons/GearSwap/libs</code> (beside the
+        <code>data</code> folder your job files go in).
+      </li>
+      <li>
+        Choose your <code>data</code> folder in
+        <NuxtLink to="/settings">Settings</NuxtLink>: the Lab then checks for
+        SnugSwap and tells you, there and when you export, if it can't find it.
+      </li>
+    </ol>
 
     <h2 class="title is-4">Putting it in the game</h2>
     <ol>
       <li>
-        Make sure <strong>SnugSwap</strong> is installed where GearSwap can find
-        it — the file's first line is <code>include('snugswap')</code>, and
-        without the library nothing will load.
-      </li>
-      <li>
         Save the export into your GearSwap <code>data</code> folder. Point
         <NuxtLink to="/settings">Settings</NuxtLink> at that folder once and
-        the export dialog offers to write there directly. The file is named
-        after the project unless you give it one of your own on the project's
-        General tab — usually <code>Character_JOB.lua</code> or
-        <code>JOB.lua</code>, whichever your install expects.
+        the export dialog offers to write there directly.
       </li>
-      <li>Reload GearSwap in game and check the log for what it says about the file.</li>
+      <li>
+        Mind the name: GearSwap loads <code>JOB.lua</code> or
+        <code>YourName_JOB.lua</code> by itself (<code>WHM.lua</code>,
+        <code>Snugglez_WHM.lua</code>). A project with a job is exported as
+        <code>JOB.lua</code> unless you give it a name of your own on the
+        editor's <strong>File info</strong> tab.
+      </li>
+      <li>Type <code>//gs reload</code> in game and check the log for what it says about the file.</li>
     </ol>
 
     <h2 class="title is-4">Going the other way</h2>

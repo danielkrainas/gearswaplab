@@ -79,6 +79,12 @@ pub fn restore_version(state: State<'_, AppState>, id: String, version: i64) -> 
     state.db(|c| db::restore_version(c, &id, version, None))
 }
 
+/// Puts a note on a version already saved.
+#[tauri::command(async)]
+pub fn set_version_note(state: State<'_, AppState>, id: String, version: i64, reason: Option<String>) -> Result<()> {
+    state.db(|c| db::set_version_note(c, &id, version, reason))
+}
+
 #[tauri::command(async)]
 pub fn duplicate_project(state: State<'_, AppState>, id: String, name: Option<String>) -> Result<Project> {
     state.db(|c| db::duplicate_project(c, &id, name))
@@ -280,4 +286,47 @@ pub fn update_restart(app: AppHandle) -> Result<()> {
 pub fn app_settings(app: &AppHandle) -> Settings {
     use tauri::Manager;
     app.state::<AppState>().db(|c| settings::load(c)).unwrap_or_default()
+}
+
+// --------------------------------------------------------------- snugswap
+
+/// Where GearSwap would find SnugSwap for the chosen data folder, if it
+/// would: `include('snugswap')` looks in the data folder itself and in
+/// GearSwap's `libs` and `libs-dev`, beside it. None when no folder is set or
+/// the library isn't in any of those places.
+#[tauri::command]
+pub async fn find_snugswap(state: State<'_, AppState>) -> Result<Option<String>> {
+    let dir = state.db(|c| settings::load(c))?.gearswap_dir;
+    Ok(dir.and_then(|d| snugswap_in(Path::new(&d))).map(|p| p.display().to_string()))
+}
+
+fn snugswap_in(data: &Path) -> Option<PathBuf> {
+    let mut places = vec![data.join("snugswap.lua")];
+    if let Some(gearswap) = data.parent() {
+        places.push(gearswap.join("libs").join("snugswap.lua"));
+        places.push(gearswap.join("libs-dev").join("snugswap.lua"));
+    }
+    places.into_iter().find(|p| p.is_file())
+}
+
+#[cfg(test)]
+mod snugswap_tests {
+    use super::*;
+
+    #[test]
+    fn snugswap_is_found_where_gearswap_looks() {
+        let root = std::env::temp_dir().join(format!("gsl-snug-{}", uuid::Uuid::new_v4()));
+        let data = root.join("GearSwap").join("data");
+        std::fs::create_dir_all(&data).unwrap();
+        assert_eq!(snugswap_in(&data), None);
+
+        let libs = root.join("GearSwap").join("libs");
+        std::fs::create_dir_all(&libs).unwrap();
+        std::fs::write(libs.join("snugswap.lua"), "-- lib").unwrap();
+        assert_eq!(snugswap_in(&data), Some(libs.join("snugswap.lua")));
+
+        std::fs::write(data.join("snugswap.lua"), "-- local copy").unwrap();
+        assert_eq!(snugswap_in(&data), Some(data.join("snugswap.lua")));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
 }

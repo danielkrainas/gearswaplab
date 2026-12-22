@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type * as BlocklyType from 'blockly'
 
-import { describeCode, describeSlots } from '~/lib/blockly/blocks'
+import { canvasNames, describeCode, describeSlots } from '~/lib/blockly/blocks'
+import type { BrokenReference, KnownMode } from '~/lib/references'
 import {
-  countFlowStrays,
+  flowStrays,
   type BlockState,
   gearToWorkspace,
   treeToWorkspace,
@@ -44,6 +45,10 @@ const props = withDefaults(
     readonly?: boolean
     /** Offer "Save as recipe…" on the right-click menus. */
     recipes?: boolean
+    /** The project's sets and modes, for the blocks that pick one. */
+    names?: { gearsets: string[]; modes: KnownMode[] }
+    /** Blocks naming something that isn't there, to mark on the canvas. */
+    issues?: BrokenReference[]
   }>(),
   { kind: 'flow' },
 )
@@ -181,11 +186,22 @@ function applyCode(source: string) {
 }
 
 /**
- * Blocks sitting on the canvas outside any registration. The flow is what the
- * registrations hold, so these are not part of the document and would go
- * quietly on the next reload — worth saying out loud rather than discovering.
+ * Blocks sitting on the canvas outside any registration (or, on a gear set's
+ * canvas, outside its one stack). They do nothing in the file, which is worth
+ * saying out loud rather than discovering in game. A flow keeps them with the
+ * project; a gear set has nowhere to, so it says they will go.
  */
-const strays = ref(0)
+const strayIds = ref<string[]>([])
+const strays = computed(() => strayIds.value.length)
+
+/** Brings the first loose block into view and selects it. */
+function showStray() {
+  const block = workspace?.getBlockById(strayIds.value[0] ?? '')
+  if (workspace && block) {
+    workspace.centerOnBlock(block.id)
+    block.select()
+  }
+}
 
 /** Reads the workspace back out as whichever document it holds. */
 function emitTree() {
@@ -199,9 +215,7 @@ function emitTree() {
   // What counts as loose differs: in a flow it is anything that is neither a
   // registration's stack nor Lua the file carries, and in a gear set it is
   // anything not part of the one stack that is the set.
-  strays.value = editingFlow.value
-    ? countFlowStrays(state)
-    : Math.max(0, blocks.length - 1)
+  strayIds.value = straysIn(state)
 
   emit('update:modelValue', editingFlow.value ? workspaceToTree(state) : workspaceToGear(state))
 }
@@ -214,7 +228,96 @@ function onWorkspaceChange(event: BlocklyType.Events.Abstract) {
   if (loading || event.isUiEvent || workspace?.isDragging()) {
     return
   }
+  if (Blockly && event.type === Blockly.Events.BLOCK_CHANGE) {
+    fillBranches(event as BlocklyType.Events.BlockChange)
+  }
+  if (Blockly && event.type === Blockly.Events.BLOCK_CREATE) {
+    noteTooltips()
+  }
   emitTree()
+}
+
+/**
+ * Picking a mode on a "depending on mode" block lays out a slot for each of
+ * its choices, so nobody has to drag in a branch per choice and type each one
+ * to match. Only while the branches are still blank: anything already filled
+ * in is someone's work and is left alone.
+ */
+function fillBranches(event: BlocklyType.Events.BlockChange) {
+  if (!Blockly || !workspace || event.element !== 'field' || event.name !== 'MODE') {
+    return
+  }
+  const block = workspace.getBlockById(event.blockId ?? '')
+  if (block?.type !== 'gsl_mode_switch') {
+    return
+  }
+  const values = props.names?.modes.find((mode) => mode.name === event.newValue)?.values ?? []
+  const input = block.getInput('BRANCHES')?.connection
+  const branches: BlocklyType.Block[] = []
+  for (let branch = input?.targetBlock(); branch; branch = branch.getNextBlock()) {
+    branches.push(branch)
+  }
+  const blank = branches.every((branch) => !branch.getFieldValue('VALUE') && !branch.getInputTargetBlock('GEAR'))
+  if (!input || values.length === 0 || !blank) {
+    return
+  }
+
+  Blockly.Events.setGroup(event.group || true)
+  try {
+    branches.forEach((branch) => branch.dispose(true))
+    let below: BlocklyType.Connection | null = input
+    for (const value of values) {
+      const branch = workspace.newBlock('gsl_mode_branch')
+      branch.setFieldValue(value, 'VALUE')
+      branch.initSvg()
+      branch.render()
+      below?.connect(branch.previousConnection!)
+      below = branch.nextConnection
+    }
+  } finally {
+    Blockly.Events.setGroup(false)
+  }
+}
+
+/**
+ * A note on a block (a comment, in Blockly's words) is shown in its tooltip
+ * too, so the notes a template carries are read by hovering, not only by
+ * finding the small icon that opens them.
+ */
+const NOTED = Symbol('noted')
+function noteTooltips() {
+  for (const block of workspace?.getAllBlocks(false) ?? []) {
+    const marked = block as BlocklyType.Block & { [NOTED]?: boolean }
+    if (marked[NOTED]) continue
+    marked[NOTED] = true
+    const own = block.tooltip
+    block.setTooltip(() => {
+      const base = typeof own === 'function' ? own() : own
+      const note = block.getCommentText()
+      return note ? `${note}\n\n${base}` : base
+    })
+  }
+}
+
+/** What each block was last told, so a warning is only redrawn when it changes. */
+const warned = new Map<string, string>()
+
+/** Puts a warning on each block whose name points at nothing, and takes it off the rest. */
+function markIssues() {
+  if (!workspace) return
+  const byBlock = new Map<string, string[]>()
+  for (const issue of props.issues ?? []) {
+    byBlock.set(issue.id, [...(byBlock.get(issue.id) ?? []), issue.message])
+  }
+  for (const block of workspace.getAllBlocks(false)) {
+    const messages = byBlock.get(block.id)
+    const next = messages?.join('\n') ?? ''
+    if ((warned.get(block.id) ?? '') !== next) {
+      block.setWarningText(next || null)
+      if (next) warned.set(block.id, next)
+      else warned.delete(block.id)
+    }
+  }
 }
 
 /** Fills the workspace from a document, without reporting it straight back. */
@@ -242,6 +345,16 @@ function load(document: CanvasDocument) {
     Blockly.Events.enable()
     loading = false
   }
+  noteTooltips()
+  warned.clear()
+  markIssues()
+  strayIds.value = straysIn(Blockly.serialization.workspaces.save(workspace))
+}
+
+/** What counts as loose: see strayIds. */
+function straysIn(state: ReturnType<typeof BlocklyType.serialization.workspaces.save>): string[] {
+  const blocks = (state.blocks?.blocks ?? []) as BlockState[]
+  return editingFlow.value ? flowStrays(state) : blocks.slice(1).map((block) => block.id ?? '')
 }
 
 onMounted(async () => {
@@ -274,11 +387,14 @@ onMounted(async () => {
     renderer: RENDERER,
     readOnly: props.readonly,
     trashcan: true,
-    zoom: { controls: true, wheel: true, startScale: 0.75, minScale: 0.3, maxScale: 2 },
+    // Editing starts large enough to read block text comfortably; the
+    // read-only overview starts smaller, to show more of the flow at once.
+    zoom: { controls: true, wheel: true, startScale: props.readonly ? 0.75 : 0.9, minScale: 0.3, maxScale: 2 },
     grid: { spacing: 24, length: 3, colour: dark ? '#30313b' : '#e6e6ef', snap: true },
     move: { scrollbars: true, drag: true, wheel: true },
   })
 
+  plainMenus(blockly)
   load(props.modelValue)
   workspace.addChangeListener(onWorkspaceChange)
   if (props.recipes && !props.readonly && editingFlow.value) {
@@ -287,9 +403,62 @@ onMounted(async () => {
 
   // Blockly measures its host when it is injected. This one is on a tab, so
   // it can be injected with no size at all and gain one later.
-  observer = new ResizeObserver(() => workspace && blockly.svgResize(workspace))
+  let width = 0
+  observer = new ResizeObserver(([entry]) => {
+    if (!workspace) {
+      return
+    }
+    blockly.svgResize(workspace)
+    // When the canvas gets narrower (the Lua preview opening, say), keep the
+    // first stack in view rather than leaving it scrolled off behind the
+    // palette. Only on a change of width, so scrolling around is left alone.
+    const now = entry?.contentRect.width ?? 0
+    if (width && now && now < width) {
+      keepFirstInView()
+    }
+    width = now
+  })
   observer.observe(host.value!)
 })
+
+/** Scrolls just enough to show the top-left stack, if it is out of view. */
+function keepFirstInView() {
+  const first = workspace
+    ?.getTopBlocks(true)
+    .reduce<BlocklyType.BlockSvg | null>((best, block) => {
+      const at = block.getRelativeToSurfaceXY()
+      const top = best?.getRelativeToSurfaceXY()
+      return !top || at.y < top.y || (at.y === top.y && at.x < top.x) ? block : best
+    }, null)
+  if (workspace && first) {
+    workspace.scrollBoundsIntoView(first.getBoundingRectangle(), 24)
+  }
+}
+
+/**
+ * The right-click menus in plain words, without the two entries that only
+ * make sense to someone who knows Blockly: inline inputs, and disabling a
+ * block (which the file would silently leave out).
+ */
+function plainMenus(blockly: typeof BlocklyType) {
+  const registry = blockly.ContextMenuRegistry.registry
+  for (const id of ['blockInline', 'blockDisable', 'blockHelp']) {
+    if (registry.getItem(id)) registry.unregister(id)
+  }
+  Object.assign(blockly.Msg, {
+    DUPLICATE_BLOCK: 'Duplicate',
+    ADD_COMMENT: 'Add a note',
+    REMOVE_COMMENT: 'Remove the note',
+    COLLAPSE_BLOCK: 'Fold up',
+    EXPAND_BLOCK: 'Unfold',
+    DELETE_BLOCK: 'Delete',
+    DELETE_X_BLOCKS: 'Delete %1 blocks',
+    CLEAN_UP: 'Tidy up',
+    COLLAPSE_ALL: 'Fold everything up',
+    EXPAND_ALL: 'Unfold everything',
+    DELETE_ALL_BLOCKS: 'Delete all %1 blocks?',
+  })
+}
 
 /** Whether the window is drawn dark: an explicit choice, else the system's. */
 function prefersDark(): boolean {
@@ -391,6 +560,17 @@ function dropGear(gear: GearExpression): boolean {
 
 defineExpose({ addFlow, dropGear })
 
+watch(
+  () => props.names,
+  (names) => {
+    canvasNames.gearsets = names?.gearsets ?? []
+    canvasNames.modes = names?.modes ?? []
+  },
+  { immediate: true, deep: true },
+)
+
+watch(() => props.issues, markIssues, { deep: true })
+
 onBeforeUnmount(() => {
   observer?.disconnect()
   observer = null
@@ -427,8 +607,9 @@ watch(
          on it is not shown to a reader in the first place. -->
     <p v-if="showHint" class="flow-canvas-hint">
       <template v-if="editingFlow">
-        Drag a <strong>Registration</strong> in from the left to start: it is the event you are
-        dressing for. Stack gear blocks under it, and stacked blocks layer over each other.
+        Open <strong>When (events)</strong> on the left and drag an event, such as Idle, onto the
+        canvas. Then drag gear from <strong>Gear</strong> into its "wear" slot. Gear stacked
+        below other gear is layered over it.
       </template>
       <template v-else>
         Drag a <strong>gear set</strong> in from the left to start. Stack more under it to lay
@@ -436,22 +617,24 @@ watch(
       </template>
     </p>
 
-    <p v-if="strays > 0 && !readonly" class="help is-warning-dark mt-2">
-      <template v-if="editingFlow">
-        {{ strays }} {{ strays === 1 ? 'block is' : 'blocks are' }} not under a registration, so
-        {{ strays === 1 ? 'it is' : 'they are' }} not part of the flow and will not be saved.
-      </template>
-      <template v-else>
-        {{ strays }} {{ strays === 1 ? 'block is' : 'blocks are' }} not part of the set — it is
-        the one stack that counts — so {{ strays === 1 ? 'it' : 'they' }} will not be saved.
-      </template>
-    </p>
+    <div v-if="strays > 0 && !readonly" class="flow-canvas-strays notification is-warning is-light">
+      <span v-if="editingFlow">
+        {{ strays }} {{ strays === 1 ? 'block isn\'t' : 'blocks aren\'t' }} attached to an event, so
+        {{ strays === 1 ? 'it does' : 'they do' }} nothing in game. {{ strays === 1 ? 'It is' : 'They are' }}
+        kept with the project until you attach or delete {{ strays === 1 ? 'it' : 'them' }}.
+      </span>
+      <span v-else>
+        {{ strays }} {{ strays === 1 ? 'block isn\'t' : 'blocks aren\'t' }} part of the set: only the
+        first stack counts, so {{ strays === 1 ? 'it' : 'they' }} will not be saved.
+      </span>
+      <button class="button is-small is-warning ml-2" @click="showStray">Show me</button>
+    </div>
 
-    <EditorDialog v-if="editingBlockId" title="Gear set" @done="keepGear" @cancel="discardGear">
+    <EditorDialog v-if="editingBlockId" title="Gear set" confirm-label="Keep changes" @done="keepGear" @cancel="discardGear">
       <GearSlotEditor :model-value="editingSlots" @update:model-value="applyGear" />
     </EditorDialog>
 
-    <EditorDialog v-if="editingCodeId" title="Lua" @done="keepCode" @cancel="discardCode">
+    <EditorDialog v-if="editingCodeId" title="Lua" confirm-label="Keep changes" @done="keepCode" @cancel="discardCode">
       <CodeEditor :model-value="editingCode" @update:model-value="applyCode" />
     </EditorDialog>
   </div>
